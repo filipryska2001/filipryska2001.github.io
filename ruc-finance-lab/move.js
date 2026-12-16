@@ -5,8 +5,8 @@
 // nothing saved yet, then removes it from the link.
 //
 // HOME is where the site lives now. While it is still on this same address, people are just sent on
-// (nothing needs to move). On domain day this becomes 'https://studygreenhouse.me/'.
-var HOME = 'https://filipryska2001.github.io/study-greenhouse/';
+// (nothing needs to move). Since 2026-12-16 it is the site's own domain.
+var HOME = 'https://studygreenhouse.me/';
 (function () {
   var q = new URLSearchParams(location.search);
   var to = q.get('to') || location.hash; // the page inside the site, like #/l/3
