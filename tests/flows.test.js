@@ -89,7 +89,10 @@ async function walk(browser, width) {
   });
   const page = await ctx.newPage();
   page.setDefaultTimeout(8000);
-  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('pageerror', (e) => {
+    console.error('Page error: ' + e.message);
+    problems.push(e.message);
+  });
   page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
   page.on('dialog', (d) => problems.push('unexpected question: ' + d.message()) && d.dismiss());
   page.on('request', (q) => {
