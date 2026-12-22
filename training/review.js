@@ -23,9 +23,13 @@ const Review = (() => {
       planned = (id) => [...plan.values()].find((p) => p.doneBy === id),
       // Runs where most minutes were easy, and runs that were meant to be easy but were not.
       easy = runs.map(([id, a]) => ({ id, a, z: Detail.easy(a), p: planned(id) })).filter((r) => r.z),
-      calm = easy.find((r) => r.z.low >= r.z.high),
-      fast = easy.find((r) => r.p && !r.p.hard && r.z.high > r.z.low),
-      hard = runs.find(([id, a]) => planned(id)?.hard || +a.effort >= 7 || Detail.mixed(a)),
+      calm = easy.find((r) => !r.p?.hard && r.z.low >= r.z.high && !tooFast(r.a)),
+      fast = easy.find((r) => r.p && !r.p.hard && tooFast(r.a)),
+      // An easy run that got hard is not praised as a hard run.
+      hard = runs.find(([id, a]) => {
+        const p = planned(id);
+        return p ? p.hard && isHard(a, p) : isHard(a) || Detail.mixed(a);
+      }),
       fitter = runs.find(([id, a]) => Detail.compare(a, Detail.similar(plan, acts, id)).fitter),
       parts = [
         runs.length && many(runs.length, 'run'),
@@ -34,7 +38,7 @@ const Review = (() => {
       ].filter(Boolean),
       did = A.length
         ? `You trained ${hm(sum)}, with ${parts.join(' and ').replace(/ and (?=.* and )/, ', ')}.`
-        : 'You did not train this week.',
+        : 'There were no trainings.',
       well = !A.length
         ? ''
         : sum >= goal
@@ -51,7 +55,7 @@ const Review = (() => {
                     ? 'You did both running and gym.'
                     : A.length > 1
                       ? `You trained on ${many(new Set(A.map(([, a]) => a.date)).size, 'day')}.`
-                      : `You got out for ${hm(sum)} on ${day(A[0][1].date)}.`;
+                      : `You made time to train on ${day(A[0][1].date)}.`;
     // Advice only makes sense for the week that comes next.
     const n = add(w, 7);
     if (now >= add(n, 7) || now < add(w, 6)) return { did, well, todo: '' };
@@ -67,7 +71,7 @@ const Review = (() => {
           ? ''
           : 'Nothing is planned yet. You can add four weeks at the top.'
         : fast && soft
-          ? `Run ${soft.title} on ${day(soft.date)} slowly enough to talk.`
+          ? `On ${day(soft.date)}, run ${soft.title} so slowly that you can still talk.`
           : short > 0 && short <= 60
             ? `The plan has ${hm(ahead)}. An extra ${Math.max(20, short)} minutes would bring you to your goal.`
             : sharp && !hard

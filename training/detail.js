@@ -122,7 +122,7 @@ const Detail = (() => {
         beats(a) && +a.max && a.kind !== 'run' && fig(a.max, 'bpm', 'Highest heart rate'),
       ].filter(Boolean),
       // Only an easy session in the plan can be run too fast. Without a plan the numbers speak for themselves.
-      slow = z && p && !p.hard && z.high > z.low;
+      slow = z && p && !p.hard && tooFast(a);
     box.innerHTML =
       `<h2 id="tdh" tabindex="-1" autofocus>${E(p?.title || a.name)}</h2><p class="dim">${E(fd(a.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${a.time ? ' at ' + E(a.time) : ''}</p>` +
       `<div class="tf">${F.join('')}</div>` +

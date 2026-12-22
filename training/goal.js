@@ -9,7 +9,7 @@ function goal() {
   $('goal').hidden = n < 2 || !k;
   if (n >= 2)
     $('goal').textContent =
-      `${g.title} on ${fd(g.date, { weekday: 'long', day: 'numeric', month: 'long' })}, in ${n < 14 ? n + ' days' : 'about ' + Math.round(n / 7) + ' weeks'}. ${k} ${k === 1 ? 'training' : 'trainings'} to go before it.`;
+      `${g.title} on ${fd(g.date, { weekday: 'long', day: 'numeric', month: 'long' })}, in ${n < 14 ? n + ' days' : 'about ' + Math.round(n / 7) + ' weeks'}. You have ${k} ${k === 1 ? 'training' : 'trainings'} before it.`;
 }
 
 // When nothing is planned any more: a suggestion for the next four weeks. Pure, so tests/coach.test.js can check it.
@@ -48,16 +48,17 @@ function propose(plan, acts, now) {
     reps = did(hard),
     tried = trial && all.some((p) => TRIAL.test(p.title) && p.status === 'done');
   // Two days of rest after the last hard training, and never before tomorrow.
-  const last = [...acts.values()]
-      .filter((a) => a.date <= now && isHard(a))
+  const by = finished(plan, acts),
+    last = [...acts.values()]
+      .filter((a) => a.date <= now && isHard(a, by.get(a)))
       .map((a) => a.date)
       .sort()
       .at(-1),
     from = [add(now, 1), last ? add(last, 2) : ''].sort().at(-1);
   let w = mon(from);
   if (OFFER_DAYS.filter((n) => add(w, n) >= from).length < 2) w = add(w, 7);
-  const lift = 'Use the weights from last time, and a little more where every rep felt solid.',
-    calm = 'Easy running keeps your base without tiring you.',
+  const lift = 'Use the weights from last time, and a little more where every rep felt good.',
+    calm = 'Easy running keeps you fit without making you tired.',
     A = gyms[0],
     B = gyms.at(-1);
   const weeks = [
@@ -82,9 +83,14 @@ function propose(plan, acts, now) {
     [
       [A, lift],
       [easy[0], 'Kept short, so you are fresh at the end of the week.'],
-      [B, 'Leave two reps in reserve on every set.'],
+      [B, 'Stop every set while you could still do two more reps.'],
       trial
-        ? [trial, tried ? 'Compare it with your last time trial.' : 'Your check-in after four weeks.']
+        ? [
+            trial,
+            tried
+              ? 'Compare your time with the last time trial.'
+              : 'It shows how fast you are after four weeks.',
+          ]
         : [at(easy, long), calm],
     ],
   ];

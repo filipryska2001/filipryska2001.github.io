@@ -83,7 +83,7 @@ function synced() {
   const fault = S.app.get('sync')?.error;
   if (fault === 'key')
     text += ' Garmin refused the key, so new trainings do not come in. Make a new key and save it on GitHub.';
-  else if (fault === 'away') text += ' Garmin does not answer right now. The next hour tries again.';
+  else if (fault === 'away') text += ' Garmin does not answer right now. The app tries again in an hour.';
   else if (late) text += ' New trainings may be missing.';
   const ends = Store.ends(),
     left = ends ? gap(today(), iso(ends)) : NaN;
@@ -144,7 +144,7 @@ function openS(id) {
         `<p class="label" id="mvl">Move it to another day</p><div class="days" role="group" aria-labelledby="mvl">${dayButtons(id, p, from, 14)}</div>`,
       live &&
         p.date === t &&
-        '<p class="dim small">If you wear your watch, this is marked done by itself within the hour.</p>',
+        '<p class="dim small">If you wear your watch, this is marked as done for you within the hour.</p>',
       `<div class="btns">${sets}`,
       live && p.date <= t && `<button${sets ? '' : ' class="ink"'} data-done="${E(id)}">I did this</button>`,
       live && `<button data-skip="${E(id)}">Drop it</button>`,
@@ -157,13 +157,13 @@ function openS(id) {
 }
 const oops = (e) =>
   e.message === 'changed'
-    ? 'This training changed in the meantime, for example because Garmin came in. Look again and retry if you still need to.'
+    ? 'This training has changed in the meantime, for example because new data came in from Garmin. Look at it and try again if you still need to.'
     : e.message === 'broken'
       ? 'That did not save, because data.json on GitHub is damaged. Go back to its last good version there.'
       : e.status === 401 || e.status === 403
         ? 'GitHub refused the save. Your access key may have expired, so log out and set up again.'
         : e.status === 429
-          ? 'GitHub needs a break from this app. Try again in an hour.'
+          ? 'GitHub got too many requests from this app. Try again in an hour.'
           : 'That did not save. Check your connection and try again.';
 // One save at a time, so two quick taps cannot lose each other.
 let line = Promise.resolve();
@@ -184,9 +184,19 @@ const eff = () =>
   ($('efft').textContent =
     $('f-eff').value +
     ' of 10, ' +
-    ['', 'very easy', 'very easy', 'easy', 'easy', 'steady', 'solid', 'hard', 'hard', 'very hard', 'all out'][
-      $('f-eff').value
-    ]);
+    [
+      '',
+      'very easy',
+      'very easy',
+      'easy',
+      'easy',
+      'steady',
+      'a bit hard',
+      'hard',
+      'hard',
+      'very hard',
+      'as hard as you can',
+    ][$('f-eff').value]);
 // Kilometres only for trainings that have them.
 const fields = () => {
   const k = $('f-kind').value;
@@ -450,7 +460,7 @@ const why = (e) =>
         : e.status === 403 || e.status === 404
           ? 'This access key cannot open the training-data repository. Check that you picked that repository.'
           : e.status === 429
-            ? 'GitHub needs a break from this app. Try again in an hour.'
+            ? 'GitHub got too many requests from this app. Try again in an hour.'
             : 'Could not reach GitHub. Check your connection and try again.';
 const wait = (f, on) => {
   f.querySelector('.ink').disabled = on;
