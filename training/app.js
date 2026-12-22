@@ -16,11 +16,11 @@ function rest() {
       .filter((c) => !!c.good === g)
       .map((c) => `<li><b>${E(c.title)}</b>${E(c.text)}</li>`)
       .join('');
-  $('lnote').textContent = L.note || '';
-  $('lifts').innerHTML = (L.rows || [])
+  $('lnote').textContent = Gym.source(L.note);
+  $('lifts').innerHTML = Gym.rows(L.rows)
     .map(
       (r) =>
-        `<tr><td><b>${E(r.n)}</b><br><span class="dim small">Gym ${E(r.day)}</span></td><td>${E(r.last)}<br><span class="dim small">${E(r.sets)}</span></td><td>${E(r.next)}</td></tr>`,
+        `<tr><td><b>${E(r.n)}</b><br><span class="dim small">${r.day ? 'Gym ' + E(r.day) : ''}</span></td><td>${E(r.last)}<br><span class="dim small">${E(r.sets)}</span></td><td>${E(r.next)}</td></tr>`,
     )
     .join('');
   $('changes').innerHTML = [...S.changes.values()]
@@ -76,7 +76,7 @@ function synced() {
 }
 function draw() {
   // One part with odd data must not take the rest of the page down.
-  for (const part of [next, showMissed, lanes, figs, bars, vo2, nights, rest])
+  for (const part of [next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
     try {
       part();
     } catch (e) {
@@ -97,7 +97,7 @@ function openS(id) {
     live = s === 'planned' || s === 'missed',
     h = s === 'planned' && clash(S.plan, S.acts, id, p.date, today());
   $('sbody').innerHTML =
-    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
+    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${Gym.button(id, p)}${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
   const m = $('mv');
   if (m)
     m.onchange = () => {
@@ -200,7 +200,9 @@ $('lf').onsubmit = async (e) => {
       confirm(
         `${NAME[kind]} of ${hm(+twin[1].min)} on ${fd(a.date)} already came in from Garmin. Is this the same training?`,
       ),
-    ch = same ? [] : adapt(S.plan, { ...a, id });
+    // If it is a different training, the one from Garmin must not count as this one.
+    others = twin ? new Map([...S.acts].filter(([k]) => k !== twin[0])) : S.acts,
+    ch = same ? [] : adapt(S.plan, { ...a, id }, others);
   if (
     await (same
       ? act(

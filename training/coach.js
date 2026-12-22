@@ -110,7 +110,7 @@ function missedOne(plan, acts, now) {
 }
 
 // Texts from the data. Same shape as the written summary: {headline, today, coach: [{good, title, text}]}.
-const mean = (a) => a.reduce((t, x) => t + x, 0) / a.length,
+const average = (a) => a.reduce((t, x) => t + x, 0) / a.length,
   newest = (acts, series, now) =>
     [
       ...[...acts.values()].map((a) => a.date),
@@ -148,7 +148,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   // Weekly minutes against the goal.
   const weeks = [-4, -3, -2, -1].map((n) => add(w, n * 7)).filter((m) => first && m >= mon(first));
   if (weeks.length) {
-    const avg = Math.round(mean(weeks.map((m) => minutes(m, add(m, 7)))));
+    const avg = Math.round(average(weeks.map((m) => minutes(m, add(m, 7)))));
     out.headline = `You trained ${hm(avg)} a week on average over the last ${weeks.length > 1 ? weeks.length + ' full weeks' : 'full week'}, and your goal is ${hm(goal)}`;
   }
   const done = minutes(w, add(w, 7)),
@@ -199,8 +199,8 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     recent = N.filter((n) => gap(n.d, now) < 10).slice(-7),
     older = recent.length ? N.filter((n) => n.d < recent[0].d && gap(n.d, recent[0].d) <= 21) : [];
   if (recent.length >= 4 && older.length >= 7) {
-    const a = Math.round(mean(recent.map((n) => +n.bed))),
-      diff = a - Math.round(mean(older.map((n) => +n.bed))),
+    const a = Math.round(average(recent.map((n) => +n.bed))),
+      diff = a - Math.round(average(older.map((n) => +n.bed))),
       base = `Over your last ${recent.length} recorded nights you fell asleep at ${clock(a)} on average`;
     if (diff >= 20)
       tell(false, 'You fall asleep later', `${base}, ${hm(diff)} later than in the three weeks before.`);
@@ -220,7 +220,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       r3.length === 3 &&
       r0.length >= 7 &&
       gap(r3[2].d, now) <= 3 &&
-      mean(r3.map((r) => +r.v)) - mean(r0.map((r) => +r.v));
+      average(r3.map((r) => +r.v)) - average(r0.map((r) => +r.v));
   if (low)
     tell(
       false,
@@ -231,7 +231,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     tell(
       false,
       'Your resting heart rate is up',
-      `It was ${Math.round(mean(r3.map((r) => +r.v)))} over the last three days, against ${Math.round(mean(r0.map((r) => +r.v)))} before. An easy day is a good choice if you feel tired.`,
+      `It was ${Math.round(average(r3.map((r) => +r.v)))} over the last three days, against ${Math.round(average(r0.map((r) => +r.v)))} before. An easy day is a good choice if you feel tired.`,
     );
   if (known && !low && +h.week <= +h.high && up !== false && up < 4)
     tell(

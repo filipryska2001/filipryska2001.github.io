@@ -12,13 +12,15 @@
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="icon-48.png" sizes="48x48" type="image/png" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
+    <link rel="icon" href="icon-96.png?v=2" sizes="96x96" type="image/png" />
+    <link rel="icon" href="icon.svg?v=2" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-180.png?v=2" />
     <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="gym.css?v=3" />
   </head>
   <body>
     <div id="bg" aria-hidden="true"></div>
@@ -116,6 +118,7 @@
             </button>
           </div>
           <div id="lanes"></div>
+          <p id="goal" class="dim" hidden></p>
         </section>
         <section class="figs" id="figs" aria-label="Key figures"></section>
         <section class="two">
@@ -241,11 +244,13 @@
       <div id="tip"></div>
       <div id="msg" role="status" popover="manual"></div>
     </div>
-    <script src="store.js"></script>
-    <script src="util.js"></script>
-    <script src="plan.js"></script>
-    <script src="charts.js"></script>
-    <script src="coach.js"></script>
-    <script src="app.js"></script>
+    <script src="store.js?v=3"></script>
+    <script src="util.js?v=3"></script>
+    <script src="plan.js?v=3"></script>
+    <script src="charts.js?v=3"></script>
+    <script src="coach.js?v=3"></script>
+    <script src="gym.js?v=3"></script>
+    <script src="goal.js?v=3"></script>
+    <script src="app.js?v=3"></script>
   </body>
 </html>
