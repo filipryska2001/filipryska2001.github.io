@@ -32,16 +32,20 @@ function weekText({ rows, full }, goal) {
     b = Math.round(mean(full.slice(-2 * n, -n).map((r) => r.sum))),
     same = Math.abs(a - b) < Math.max(10, b * 0.1),
     hit = full.filter((r) => r.sum >= goal).length,
+    goals = `You reached your goal in ${hit} of the last ${full.length} full weeks.`,
     then = n > 1 ? `the ${n} weeks before` : 'the week before';
+  if (!a && !b) return [`There are no trainings in the last ${2 * n} full weeks.`, goals];
   return [
     (n > 1
       ? `You averaged ${hm(a)} a week over the last ${n} full weeks, `
       : `You trained ${hm(a)} last week, `) +
       (same ? `about the same as ${then}.` : `${a > b ? 'up' : 'down'} from ${hm(b)} in ${then}.`),
-    `You reached your goal in ${hit} of the last ${full.length} full weeks.`,
+    goals,
   ];
 }
 
+// "4 Feb", or "4 Feb 2026" in the year after, when the same day this year could be meant.
+const fdy = (d, t) => fd(d) + (d.slice(0, 4) !== t.slice(0, 4) && gap(d, t) > 180 ? ' ' + d.slice(0, 4) : '');
 // Readings from the last 12 months, and the reading closest to eight weeks before the newest one.
 function vo2Stats(list, t) {
   const y = D(t);
@@ -55,13 +59,14 @@ function vo2Stats(list, t) {
   const off = (p) => Math.abs(gap(p.d, last.d) - 56);
   return {
     v,
+    t,
     last,
     peak: v.reduce((p, q) => (q.v > p.v ? q : p)),
     base: v.filter((p) => gap(p.d, last.d) >= 28).sort((p, q) => off(p) - off(q))[0],
     old: gap(last.d, t) > 28,
   };
 }
-function vo2Text({ v, last, peak, base, old }) {
+function vo2Text({ v, t, last, peak, base, old }) {
   if (!last) return ['There are no VO2 max readings from the last 12 months.', ''];
   const start = old
     ? `Your last reading was ${last.v.toFixed(1)} on ${fd(last.d)}`
@@ -72,10 +77,10 @@ function vo2Text({ v, last, peak, base, old }) {
   return [
     start +
       (Math.abs(x) < 0.3
-        ? `, about the same as on ${fd(base.d)}.`
-        : `, ${x > 0 ? 'up' : 'down'} ${Math.abs(x).toFixed(1)} since ${fd(base.d)}.`),
+        ? `, about the same as on ${fdy(base.d, t)}.`
+        : `, ${x > 0 ? 'up' : 'down'} ${Math.abs(x).toFixed(1)} since ${fdy(base.d, t)}.`),
     last.v < peak.v
-      ? `Your best in 12 months was ${peak.v.toFixed(1)} on ${fd(peak.d)}, ${below} higher.`
+      ? `Your best in 12 months was ${peak.v.toFixed(1)} on ${fdy(peak.d, t)}, ${below} higher.`
       : v.some((p) => p.v < last.v)
         ? 'That is your best in 12 months.'
         : '',
@@ -105,7 +110,11 @@ function monthTicks(a, z, max) {
 
 // 28 calendar nights up to the newest one. A night without a recording stays empty. `now` holds the newest `size`
 // nights and `before` the same number before them, so the text can speak about the nights a phone shows.
+// The 8 hours are a mark to read the nights by, not a verdict. Advice for adults is 7 hours or more (Watson et al.
+// 2015, doi.org/10.5665/sleep.4716) or 7 to 9, and people who train may need more, but the need differs from person
+// to person (Walsh et al. 2021, doi.org/10.1136/bjsports-2020-102025). 8 is the middle, and what Garmin starts from.
 const BED = -30, // 23:30, in minutes from midnight
+  FULL = 8,
   AWAKE = 15; // shorter times awake are not drawn
 function nightStats(list, size = 14) {
   const all = list
@@ -175,7 +184,8 @@ function nightText({ slots, last, now, before, size }, t, older) {
       : `in the ${gap(last.d, t) > 2 ? `${words} to ${fd(last.d)}` : 'last ' + words}`;
   if (shown.length < 5) return ['There are too few recorded nights to show a trend.', ''];
   const start = `You usually fell asleep around ${clock(bed(shown))} ${when}`,
-    detail = `You were asleep by 23:30 on ${shown.filter((n) => n.bed <= BED).length} of ${shown.length} recorded nights.`;
+    // A bar that says 8.0 counts, also when it was a minute less.
+    detail = `Of ${shown.length} recorded nights, you were asleep by 23:30 on ${shown.filter((n) => n.bed <= BED).length} and slept ${FULL} hours or more on ${shown.filter((n) => +n.h.toFixed(1) >= FULL).length}.`;
   if ((older ? now : before).length < 5) return [start + '.', detail];
   const x = bed(shown) - bed(older ? now : before),
     other = `the ${words} ${older ? 'after' : 'before'}`;
@@ -195,8 +205,11 @@ function figs() {
     goal = +sum.weekTarget || 160,
     v = vo2Stats(s.vo2 || [], today()),
     n = (s.nights || []).at(-1),
-    r = (s.rhr || []).slice(-14),
-    h = s.hrv || {},
+    all = s.rhr || [],
+    rest = all.at(-1),
+    r = all.filter((x) => gap(x.d, rest.d) < 14),
+    // The variability comes without a date. It is measured at night, so it is as old as the last night.
+    h = (!(n && gap(n.d, today()) > 7) && s.hrv) || {},
     unit = (t) => `<small> ${t}</small>`,
     units = (t) => t.replace(/ (h|min)/g, (_, u) => unit(u));
   const F = [[units(hm(m)), 'Trained this week', `Goal is ${hm(goal)}`]];
@@ -204,7 +217,7 @@ function figs() {
     F.push([
       v.last.v.toFixed(1) + '<small class="long"> ml/kg/min</small>',
       'VO2 max',
-      `Oxygen you can use. 12-month best ${v.peak.v.toFixed(1)}, ${fd(v.peak.d)}`,
+      `${v.old ? `Last reading ${fd(v.last.d)}` : 'Oxygen you can use'}. 12-month best ${v.peak.v.toFixed(1)}, ${fdy(v.peak.d, today())}`,
     ]);
   if (n)
     F.push([
@@ -218,13 +231,14 @@ function figs() {
       'Heart rate variability',
       `7-day average. ${E(h.status)}, normal is ${E(h.low)} to ${E(h.high)}`,
     ]);
-  if (r.length)
+  if (rest)
     F.push([
-      E(r.at(-1).v) + unit('bpm'),
+      E(rest.v) + unit('bpm'),
       'Resting heart rate',
-      r.length > 1
-        ? `Beats per minute. ${r.length}-day average ${Math.round(mean(r.map((x) => +x.v)))}`
-        : `Beats per minute, ${fd(r[0].d)}`,
+      `Beats per minute${gap(rest.d, today()) > 2 ? ' on ' + fd(rest.d) : ''}.` +
+        (r.length > 1
+          ? ` Average over ${gap(r[0].d, rest.d) + 1} days ${Math.round(mean(r.map((x) => +x.v)))}`
+          : ''),
     ]);
   $('figs').innerHTML = F.map(
     (f) => `<div><p>${f[1]}</p><div class="num">${f[0]}</div><p class="dim">${f[2]}</p></div>`,
@@ -489,7 +503,14 @@ function nights() {
   $('navg').innerHTML = (count === 28 ? [slots.slice(0, 14), slots.slice(14)] : [slots])
     .map((part) => {
       const h = part.filter((s) => s.n).map((s) => s.n.h);
-      return `<p>${h.length ? `<b>${mean(h).toFixed(1)} hours</b> on average` : 'Not recorded'}, ${tie(span(part[0].d, part.at(-1).d))}</p>`;
+      // Like in the text above, an average needs at least five nights.
+      const said =
+        h.length > 4
+          ? `<b>${mean(h).toFixed(1)} hours</b> on average`
+          : h.length
+            ? `${h.length} recorded night${h.length > 1 ? 's' : ''}`
+            : 'Not recorded';
+      return `<p>${said}, ${tie(span(part[0].d, part.at(-1).d))}</p>`;
     })
     .join('');
   $('ngap').hidden = !N.some((n) => sleepParts(n).length > 1);
