@@ -110,3 +110,8 @@ const Arrived = (() => {
   });
   return { latest, line, useful, draw };
 })();
+// Gyms often have no reception, so the page itself is kept for opening without it. See sw.js, also to switch it off.
+if (document.querySelector('meta[name="offline"]'))
+  addEventListener('load', () =>
+    navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch(() => {}),
+  );

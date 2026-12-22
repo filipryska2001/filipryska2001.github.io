@@ -11,6 +11,8 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
+    <!-- Remove this line to switch off opening without a connection, on every device. See sw.js. -->
+    <meta name="offline" content="on" />
     <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
