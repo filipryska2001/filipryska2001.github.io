@@ -284,6 +284,70 @@ const checks = {
     );
     assert.equal(d.plan[run].status, 'planned');
   },
+  async 'a training you already gave an effort is not logged as a second one'() {
+    const { page, hub, msg } = await open((d) => {
+      d.app.garmin.acts.g900 = { ...d.app.garmin.acts.g2, date: '2026-12-22', min: 31, effort: 5 };
+    });
+    await ready(page);
+    page.on('dialog', (d) => d.accept());
+    await logRun(page, 33, '2026-12-22', 7);
+    await msg();
+    assert.deepEqual([hub.data().acts, hub.data().app.garmin.acts.g900.effort], [{}, 7]);
+  },
+  async 'a training that Garmin brings in while you log it is counted once'() {
+    const { page, hub, msg } = await open();
+    await ready(page);
+    let asked = 0;
+    page.on('dialog', (d) => (asked++, d.accept()));
+    // The page does not know of it yet.
+    hub.edit(
+      (d) => (d.app.garmin.acts.g900 = { ...d.app.garmin.acts.g2, date: '2026-12-22', min: 31, note: '' }),
+    );
+    await logRun(page, 33, '2026-12-22', 4);
+    assert.match(await msg(), /added to the training from Garmin/);
+    assert.deepEqual([hub.data().acts, hub.data().app.garmin.acts.g900.effort, asked], [{}, 4, 1]);
+    assert.equal(hub.data().plan[run].status, 'planned');
+  },
+  async 'a move, a drop and an undo use the day that Garmin has by now'() {
+    const { page, hub } = await open();
+    await ready(page);
+    const settle = () => page.evaluate(() => line),
+      follow = () => hub.edit((d) => (d.plan[run].garmin = 'synced')),
+      now = () => {
+        const p = hub.data().plan[run];
+        return [p.date, p.oldDate, p.garmin, p.status];
+      };
+    await page.click('[data-day="2026-12-26"]');
+    await settle();
+    assert.deepEqual(now(), ['2026-12-26', '2026-12-23', 'pending', 'planned']);
+    // Garmin's calendar follows, and this page has not heard of it.
+    follow();
+    await page.evaluate((id) => move(id, '2026-12-28'), run);
+    await settle();
+    assert.deepEqual(now(), ['2026-12-28', '2026-12-26', 'pending', 'planned']);
+    follow();
+    await page.click('#msg button');
+    await settle();
+    assert.deepEqual(now(), ['2026-12-26', '2026-12-28', 'pending', 'planned']);
+    follow();
+    await page.evaluate((id) => drop(id), run);
+    await settle();
+    assert.deepEqual(now(), ['2026-12-26', '2026-12-26', 'pending', 'skipped']);
+    assert.deepEqual(hub.errors, []);
+  },
+  async 'a second quick tap cannot open a session again that Garmin has finished'() {
+    const { page, hub } = await open();
+    await ready(page);
+    hub.edit((d) => Object.assign(d.plan[run], { status: 'done', doneBy: 'g999' }));
+    await page.evaluate((id) => {
+      move(id, '2026-12-25');
+      move(id, '2026-12-26');
+      return line;
+    }, run);
+    const p = hub.data().plan[run];
+    assert.deepEqual([p.status, p.doneBy, p.date], ['done', 'g999', '2026-12-23']);
+    assert.match(await page.textContent('#msg'), /changed in the meantime/);
+  },
   async 'an expired key is named while the page is open'() {
     const { page, hub } = await open();
     await ready(page);

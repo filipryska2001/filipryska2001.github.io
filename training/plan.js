@@ -195,18 +195,24 @@ function dayButtons(id, p, from, n) {
 async function change(id, make) {
   let p, f, was, noteId, c;
   const undo = () => {
-    const q = S.plan.get(id);
-    if (!q || Object.keys(f).some((k) => k !== 'garmin' && q[k] !== f[k]))
-      return say('This training has changed again since then, so it stays as it is.');
-    // If Garmin already followed, it has to follow back.
-    const back =
-      q.garmin === f.garmin ? was : { ...was, garmin: 'pending', ...(f.date ? { oldDate: f.date } : {}) };
+    let done;
     act(
       async () => {
+        const q = S.plan.get(id);
+        done = !!q && Object.keys(f).every((k) => k === 'garmin' || q[k] === f[k]);
+        if (!done) return;
+        // If Garmin already followed, it has to follow back.
+        const back =
+          q.garmin === f.garmin ? was : { ...was, garmin: 'pending', ...(f.date ? { oldDate: f.date } : {}) };
         await save('plan/' + id, back, 'update');
         await db.doc('changes/' + noteId).delete();
       },
-      `${p.title} is back ${wd(p.date)}.`,
+      () =>
+        say(
+          done
+            ? `${p.title} is back ${wd(p.date)}.`
+            : 'This training has changed again since then, so it stays as it is.',
+        ),
     );
   };
   await act(
@@ -225,6 +231,8 @@ async function change(id, make) {
 async function move(id, v) {
   await change(id, (p) => {
     if (!v || v === p.date) return;
+    // Garmin may have finished it while this tap was waiting in the queue.
+    if (p.status === 'done') throw new Error('changed');
     const h = hint(S.plan, S.acts, id, v, today());
     return {
       f: { ...moved(p, v), status: 'planned' },
