@@ -82,16 +82,10 @@ function adapt(plan, a, acts = S.acts, now = today()) {
 }
 function lanes() {
   const t = today();
-  $('wkname').textContent =
-    (week === mon(t)
-      ? 'This week'
-      : week === add(mon(t), 7)
-        ? 'Next week'
-        : week === add(mon(t), -7)
-          ? 'Last week'
-          : 'Week of ' + fd(week)) +
-    ', ' +
-    `${fd(week)} to ${fd(add(week, 6))}`.replace(/ /g, '\u00a0');
+  const n = gap(mon(t), week) / 7;
+  $('wkname').innerHTML =
+    `${n === 0 ? 'This week' : n === 1 ? 'Next week' : n === -1 ? 'Last week' : n > 0 ? `In ${n} weeks` : `${-n} weeks ago`} <small>${fd(week)} to ${fd(add(week, 6))}</small>`;
+  $('now').hidden = !n;
   $('lanes').innerHTML = [0, 1, 2, 3, 4, 5, 6]
     .map((i) => {
       const d = add(week, i),
@@ -108,7 +102,7 @@ function lanes() {
         ex
           .map(
             ([, a]) =>
-              `<div class="bib done"><b>${E(a.name)}</b><i style="background:${col(a.kind)}"></i>${E(hm(+a.min))}<span class="st">Done</span></div>`,
+              `<div class="bib done"><b>${E(named(a))}</b><i style="background:${col(a.kind)}"></i>${E(hm(+a.min))}<span class="st">Done</span></div>`,
           )
           .join('');
       return `<div class="lane${d === t ? ' today' : ''}"><div class="day"><span>${d === t ? 'Today' : fd(d, { weekday: 'short' })}</span><span class="num">${D(d).getDate()}</span></div>${b || '<p class="rest">Rest</p>'}</div>`;
@@ -128,28 +122,39 @@ function next() {
       .filter(([, p]) => p.status === 'planned' && p.date >= t)
       .sort((a, b) => (a[1].date < b[1].date ? -1 : 1)),
     [id, p] = P[0] || [];
-  for (const x of ['pick', 'nopen', 'ndone', 'nst']) $(x).hidden = !p;
+  for (const x of ['pick', 'nopen', 'ndone', 'nst', 'nsets']) $(x).hidden = !p;
   if (!p) {
     $('head').textContent = 'Nothing planned yet';
     $('nsub').textContent = 'Tell Claude when you want to train again.';
     return;
   }
-  $('head').textContent = `${p.title} ${wd(p.date)}`;
+  // The day stays together on one line.
+  $('head').innerHTML = `${E(p.title)} <span class="when">${E(wd(p.date))}</span>`;
   $('nsub').textContent = `About ${hm(+p.min)}. ${p.why || ''}`;
   $('nst').textContent = p.garmin === 'synced' ? 'In your Garmin calendar' : 'Waiting to go to Garmin';
   $('nst').className = p.garmin === 'synced' ? 'ok' : '';
   $('nopen').dataset.s = id;
   $('ndone').dataset.done = id;
-  $('ndone').hidden = p.date !== t;
-  const n = Math.max(7, Math.min(14, gap(t, p.date) + 1));
-  $('days').innerHTML = [...Array(n)]
+  // On a gym day the sets are what you need. Any other training can be ticked off here.
+  $('nsets').innerHTML = p.date === t ? Gym.button(id, p) : '';
+  $('ndone').hidden = p.date !== t || !!$('nsets').innerHTML;
+  $('days').innerHTML = dayButtons(id, p, t, Math.max(7, Math.min(14, gap(t, p.date) + 1)));
+}
+// Day buttons to move a session with, the same at the top of the page and in the workout window.
+// Each says what else is on that day, in full on a wide screen and as one word on a phone.
+function dayButtons(id, p, from, n) {
+  const t = today(),
+    word = (k) => ({ run: 'Run', gym: 'Gym', bike: 'Bike' })[k] || 'Busy';
+  return [...Array(n)]
     .map((_, i) => {
-      const d = add(t, i),
+      const d = add(from, i),
         on = d === p.date,
-        o = [...S.plan]
-          .filter(([k, q]) => k !== id && q.date === d && q.status !== 'skipped')
-          .map(([, q]) => q.title);
-      return `<button data-day="${d}" data-id="${E(id)}" aria-pressed="${on}" aria-label="${E(fd(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (o.length ? ', also ' + o.join(', ') : ', free'))}"><span>${i ? fd(d, { weekday: 'short' }) : 'Today'}</span><b>${D(d).getDate()}</b><small${o.length ? ' class="has"' : ''}>${on ? 'Planned' : o.length ? E(o.join(', ')) : 'Free'}</small></button>`;
+        o = onDay(S.plan, S.acts, d, id, t),
+        names = o.map((x) => x.title.replace(/^Plan\s*·\s*/, '')).join(', '),
+        plus = on && names ? '+ ' : '',
+        long = names ? plus + names : on ? 'Planned' : 'Free',
+        short = names ? plus + word(o[0].kind) + (o.length > 1 ? ' +' + (o.length - 1) : '') : '';
+      return `<button data-day="${d}" data-id="${E(id)}" aria-pressed="${on}" aria-label="${E(fd(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (names ? ', also ' + names : on ? ', planned' : ', free'))}"><span>${d === t ? 'Today' : fd(d, { weekday: 'short' })}</span><b>${D(d).getDate()}</b><small class="long">${E(long)}</small><small class="short">${E(short)}</small></button>`;
     })
     .join('');
 }

@@ -1,12 +1,8 @@
 /* Logging gym sets, and the line about the next time trial. */
-#sbody [data-sets] ~ .ink {
-  background: none;
-  color: var(--blue);
-}
-#gd {
-  width: min(520px, calc(100vw - 20px));
-  max-height: calc(100dvh - 20px);
-  padding: 22px 20px;
+@media (min-width: 561px) {
+  #gd {
+    width: min(520px, calc(100vw - 32px));
+  }
 }
 #gd section {
   padding: 14px 0 16px;
@@ -34,7 +30,7 @@
   padding: 0;
   font-size: 24px;
   color: var(--blue);
-  border-color: var(--line);
+  border-color: var(--rim);
 }
 .gkg label {
   display: flex;

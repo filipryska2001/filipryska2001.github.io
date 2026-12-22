@@ -95,11 +95,11 @@
           <p id="nsub"></p>
           <div id="pick">
             <p id="plabel">Pick the day you want to do it</p>
-            <div id="days" role="group" aria-labelledby="plabel"></div>
+            <div id="days" class="days" role="group" aria-labelledby="plabel"></div>
           </div>
           <div class="nact">
-            <button class="main" id="nopen">See the workout</button><button id="ndone">I did this</button
-            ><span id="nst"></span>
+            <button class="main" id="nopen">See the workout</button><span id="nsets"></span
+            ><button id="ndone">I did this</button><span id="nst"></span>
           </div>
           <div id="missed" hidden></div>
         </section>
@@ -109,10 +109,10 @@
       <main id="main" hidden>
         <section class="card week">
           <div class="wk">
-            <h2 id="wkname">This week</h2>
+            <h2 id="wkname" aria-live="polite">This week</h2>
+            <button id="now">Today</button>
             <button id="prev" aria-label="Previous week">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button
-            ><button id="now">This week</button
             ><button id="next7" aria-label="Next week">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
             </button>
@@ -121,6 +121,37 @@
           <p id="goal" class="dim" hidden></p>
         </section>
         <section class="figs" id="figs" aria-label="Key figures"></section>
+        <section class="two">
+          <div class="card">
+            <h2>Your lifts</h2>
+            <p class="dim small" id="lnote"></p>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Lift</th>
+                  <th scope="col">Last logged</th>
+                  <th scope="col">Next time</th>
+                </tr>
+              </thead>
+              <tbody id="lifts"></tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h2>How you are doing</h2>
+            <p class="lead" id="lead"></p>
+            <p class="dim small" id="basis"></p>
+            <div class="coach">
+              <div>
+                <h3>Going well</h3>
+                <ul id="good"></ul>
+              </div>
+              <div>
+                <h3>Work on this</h3>
+                <ul id="fix"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
         <section class="two">
           <div class="card">
             <h2>Training time per week</h2>
@@ -145,21 +176,6 @@
           </div>
         </section>
         <section class="card">
-          <h2>How you are doing</h2>
-          <p class="lead" id="lead"></p>
-          <p class="dim small" id="basis"></p>
-          <div class="coach">
-            <div>
-              <h3>Going well</h3>
-              <ul id="good"></ul>
-            </div>
-            <div>
-              <h3>Work on this</h3>
-              <ul id="fix"></ul>
-            </div>
-          </div>
-        </section>
-        <section class="card">
           <h2>When you sleep</h2>
           <p class="dim take" id="ssub"></p>
           <div id="nbox">
@@ -176,35 +192,23 @@
         </section>
         <section class="two">
           <div class="card">
-            <h2>Your lifts</h2>
-            <p class="dim small" id="lnote"></p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Lift</th>
-                  <th scope="col">Last logged</th>
-                  <th scope="col">Next time</th>
-                </tr>
-              </thead>
-              <tbody id="lifts"></tbody>
-            </table>
+            <h2>Training log</h2>
+            <ul class="log" id="list"></ul>
+            <div class="btns"><button id="more">Show more</button></div>
           </div>
           <div class="card">
             <h2>What changed in the plan</h2>
             <ul class="log" id="changes"></ul>
           </div>
         </section>
-        <section class="card">
-          <h2>Training log</h2>
-          <ul class="log" id="list"></ul>
-          <div class="btns"><button id="more">Show more</button></div>
-        </section>
       </main>
       <dialog id="sd" aria-label="Workout"><div id="sbody" tabindex="-1" autofocus></div></dialog>
       <dialog id="ld" aria-labelledby="ldh">
         <form id="lf">
           <h2 id="ldh" tabindex="-1" autofocus>Log a training</h2>
-          <p class="dim small">The plan adjusts as soon as you save.</p>
+          <p class="dim small">
+            Trainings from your watch come in by themselves within the hour. Use this for the others.
+          </p>
           <div class="row">
             <label
               >Type<select id="f-kind">
@@ -217,7 +221,7 @@
             ><label>Date<input type="date" id="f-date" required /></label>
             <label
               >Minutes<input type="number" id="f-min" min="1" max="600" inputmode="numeric" required /></label
-            ><label
+            ><label id="f-kml"
               >Kilometres<input
                 type="number"
                 id="f-km"
@@ -233,11 +237,8 @@
             ><input type="range" id="f-eff" min="1" max="10" value="6"
           /></label>
           <label
-            >Notes, weights or how it felt<textarea
-              id="f-note"
-              rows="3"
-              placeholder="Bench 100 kg 3 × 8, last set hard"
-            ></textarea>
+            ><span id="f-notel">How it felt</span
+            ><textarea id="f-note" rows="3" placeholder="Optional"></textarea>
           </label>
           <div class="btns">
             <button class="ink" type="submit">Save training</button

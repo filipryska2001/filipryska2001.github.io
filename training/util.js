@@ -21,11 +21,13 @@ const fd = (s, o = { day: 'numeric', month: 'short' }) => D(s).toLocaleDateStrin
 const COL = { run: 'var(--run)', gym: 'var(--gym)' },
   col = (k) => COL[k] || 'var(--oth)',
   NAME = { run: 'Run', gym: 'Gym session', football: 'Football', bike: 'Bike ride', cardio: 'Cardio' };
+// Names from Garmin start with the name of the calendar entry, which says nothing here.
+const named = (a) => String(a.name ?? '').replace(/^Plan\s*·\s*/, '');
 const S = { plan: new Map(), acts: new Map(), changes: new Map(), app: new Map() };
 let mine = new Map(),
   db,
   week = mon(iso(new Date())),
-  shown = 12;
+  shown = 5;
 const today = () => iso(new Date()),
   // A short message at the bottom. With an undo it stays longer, and it waits while you point at it or focus it.
   say = (t, undo) => {
