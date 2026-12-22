@@ -162,7 +162,7 @@ const gym = (date, more) => ({
 
   // The phone reloads the page halfway: nothing is lost
   await enter();
-  await open('now');
+  await page.waitForSelector('#gd[open]');
   assert.equal(await page.locator('#gd .gsets [aria-pressed="true"]').count(), 4);
   assert.equal(await page.inputValue('#gd input[data-i="0"]'), '60');
 
@@ -250,7 +250,7 @@ const gym = (date, more) => ({
   );
   await shot('gym-short');
   await enter();
-  await open('now');
+  await page.waitForSelector('#gd[open]');
   assert.equal(await count(), 2, 'still short after a reload');
   await page.click('[data-g="short"]');
   assert.equal(await count(), 3);

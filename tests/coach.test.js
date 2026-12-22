@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
-const ctx = vm.createContext({ console, document: { addEventListener() {} } });
+const ctx = vm.createContext({ console, addEventListener() {}, document: { addEventListener() {} } });
 const el = () => ({ after() {}, append() {}, setAttribute() {}, addEventListener() {} });
 Object.assign(ctx.document, { createElement: el, getElementById: el });
 for (const f of ['util', 'plan', 'charts', 'coach', 'gym', 'detail', 'review', 'goal'])

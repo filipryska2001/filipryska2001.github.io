@@ -123,3 +123,60 @@
 #unoffer {
   margin-top: 12px;
 }
+/* The bar with the next thing to press. The window has no space under it, so the bar carries that itself. */
+#gd {
+  padding-bottom: 0;
+}
+#gbar {
+  position: sticky;
+  bottom: 0;
+  margin: 18px -26px 0;
+  padding: 10px 26px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 18px rgb(6 40 74/0.08);
+}
+#gbar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#gbar > div:first-child {
+  min-height: 46px;
+}
+#gbar p {
+  font-size: 16px;
+  line-height: 1.3;
+}
+#gbar b {
+  font-weight: 600;
+}
+#gbar button {
+  color: var(--blue);
+  border-color: var(--rim);
+}
+#gbar > div + div {
+  margin-top: 8px;
+}
+#gbar > div + div button {
+  flex: 1 1 0;
+  min-height: 60px;
+  padding: 0 8px;
+  font-size: 21px;
+}
+#gbar .ink {
+  flex-grow: 2;
+  color: #fff;
+  border-color: var(--fill);
+}
+#gd section,
+#gd .err {
+  scroll-margin: 12px 0 170px;
+}
+@media (max-width: 560px) {
+  #gbar {
+    margin-inline: -18px;
+    padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+}

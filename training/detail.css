@@ -215,3 +215,78 @@
 #wrev b {
   font-weight: 600;
 }
+/* A training that just came in (arrived.js), above the next training and low enough to leave that in view. */
+#came {
+  max-width: 560px;
+  margin-top: 14px;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: rgb(255 255 255/0.88);
+}
+#came:not([hidden]) + #next {
+  padding-top: 18px;
+}
+#came .copen {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 0;
+  border: 0;
+  font:
+    500 17px/1.3 Barlow,
+    sans-serif;
+  text-align: left;
+}
+#came .copen span {
+  color: var(--blue);
+  font-weight: 600;
+  white-space: nowrap;
+}
+#came .copen span::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 2px 5px;
+  border: solid;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.cask {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.cask p {
+  font-weight: 600;
+}
+.cask button {
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0 10px;
+  border: 0;
+  color: var(--blue);
+}
+#came .feel {
+  margin-top: 0;
+  gap: 6px;
+}
+#came .feel button {
+  background: #fff;
+  border-color: var(--rim);
+}
+#came .feel [aria-pressed='true'] {
+  background: var(--fill);
+}
+#came [role='status'] b {
+  font-weight: 600;
+}
+.cbtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.cbtns [data-no] {
+  color: var(--blue);
+  border-color: var(--rim);
+}

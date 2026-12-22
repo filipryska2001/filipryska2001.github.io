@@ -125,7 +125,7 @@ function synced() {
 let opened = 0;
 function draw() {
   // One part with odd data must not take the rest of the page down.
-  for (const part of [next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
+  for (const part of [Arrived.draw, Gym.tidy, next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
     try {
       part();
     } catch (e) {
