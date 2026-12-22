@@ -396,20 +396,6 @@ document.addEventListener(
   },
   true,
 );
-const tip = (e) => {
-  const t = e.target.closest?.('[data-tip]');
-  $('tip').style.display = t ? 'block' : 'none';
-  if (!t) return;
-  $('tip').textContent = t.dataset.tip;
-  const r = t.getBoundingClientRect(),
-    w = $('tip').offsetWidth,
-    h = $('tip').offsetHeight,
-    cx = e.clientX ?? r.left + r.width / 2,
-    cy = e.clientY ?? r.top;
-  $('tip').style.left = Math.max(8, Math.min(innerWidth - w - 8, cx - w / 2)) + 'px';
-  $('tip').style.top = Math.max(8, cy - h - 14) + 'px';
-};
-document.addEventListener('pointermove', tip);
 // A tap beside the workout window closes it.
 $('sd').onclick = (e) => {
   const r = $('sd').getBoundingClientRect();
@@ -419,8 +405,6 @@ $('sd').onclick = (e) => {
   )
     $('sd').close();
 };
-document.addEventListener('focusin', (e) => e.target.dataset?.tip && tip(e));
-document.addEventListener('focusout', () => ($('tip').style.display = 'none'));
 const ro = new ResizeObserver(vo2);
 ro.observe($('vo2'));
 lanes();

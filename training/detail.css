@@ -31,6 +31,9 @@
   grid-column: 2;
   justify-self: start;
   margin-top: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
 }
 @media (hover: hover) {
   #list .open:hover b {
@@ -173,19 +176,17 @@
 }
 .feel button {
   padding: 0 2px;
+  background: #fff;
   font-size: 17px;
   color: var(--blue);
   border-color: var(--line);
 }
-.feel [aria-pressed='true'] {
-  background: var(--fill);
-  border-color: var(--fill);
-  color: #fff;
-}
 #td details {
-  font-size: 16px;
+  margin-top: 12px;
 }
 #td summary {
+  cursor: pointer;
+  min-height: 44px;
   line-height: 44px;
   color: var(--blue);
   font-weight: 500;
@@ -261,11 +262,7 @@
   gap: 6px;
 }
 #came .feel button {
-  background: #fff;
   border-color: var(--rim);
-}
-#came .feel [aria-pressed='true'] {
-  background: var(--fill);
 }
 #came [role='status'] b {
   font-weight: 600;

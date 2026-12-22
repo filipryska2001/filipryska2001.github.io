@@ -1,11 +1,233 @@
-/* Charts: what round 3 added. The older chart styles are still in style.css. */
-/* A number sits right on its bar. Where the goal or the 23:30 line would cross it, the line stops for it. */
+/* Everything about the charts. */
+.leg {
+  display: flex;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+  margin: 8px 0 14px;
+  font-size: 14px;
+}
+.leg i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+/* Charts: the takeaway above, one tab stop to explore, and a line below that reads out the picked point. */
+.take b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.read {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+[role='slider'] {
+  touch-action: pan-y;
+  cursor: default;
+}
+[role='slider']:focus:not(:focus-visible) {
+  outline: none;
+}
+.leg .dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--ink);
+  border-radius: 0;
+  vertical-align: 4px;
+}
+.bars > .now i {
+  opacity: 0.55;
+}
+#barx span {
+  display: flex;
+  justify-content: center;
+}
+.bars > .on,
+#nights .n.on {
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--soft);
+  border-radius: 4px;
+}
+/* Says what the numbers in a chart are. */
+.cap {
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.leg + .cap {
+  margin-top: -4px;
+}
+/* A bar in two parts, like a night with a gap. */
+.leg .gap {
+  height: 16px;
+  background: linear-gradient(var(--oth) 5px, transparent 5px 11px, var(--oth) 11px);
+  vertical-align: -3px;
+}
+#nx {
+  gap: 4px;
+  height: 36px;
+  margin-left: 36px;
+}
+#nx span {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.3;
+}
+#nx b {
+  font-weight: 600;
+  color: var(--ink);
+}
+svg text.val {
+  fill: var(--ink);
+}
+svg text.key {
+  font-weight: 600;
+}
+svg text.end {
+  fill: var(--ink);
+  font-weight: 600;
+  font-size: 16px;
+}
+.bars {
+  display: flex;
+  gap: 6px;
+  height: 230px;
+  align-items: stretch;
+  position: relative;
+  margin-top: 22px;
+}
+.bars > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  position: relative;
+}
+.bars i {
+  display: block;
+}
+.bars i:first-of-type {
+  border-radius: 4px 4px 0 0;
+}
+/* The number on top of a bar. The condensed letters leave room for a readable size on a phone. Where the goal or
+   the 23:30 line would cross a number, the line stops for it. */
 .bars .v,
 #nights .v {
+  font:
+    600 16px/16px 'Barlow Condensed',
+    sans-serif;
+  z-index: 3;
   background: linear-gradient(transparent 3px, var(--card) 3px);
 }
 .bars .v {
   padding: 0 3px;
+  align-self: center;
+  position: relative;
+}
+#nights .v {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.xl {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--dim);
+  margin-top: 6px;
+}
+.xl span {
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+  overflow: visible;
+}
+.goal {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--ink);
+  pointer-events: none;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: 266px;
+  overflow: visible;
+}
+svg text {
+  font:
+    500 13px Barlow,
+    sans-serif;
+  fill: var(--dim);
+  stroke: var(--card);
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+#nights {
+  position: relative;
+  height: 320px;
+  margin: 12px 0 0 36px;
+  display: flex;
+  gap: 4px;
+}
+#nights .n {
+  flex: 1;
+  position: relative;
+}
+#nights .n i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 4px;
+  background: var(--oth);
+}
+#nights .n.ok i {
+  background: var(--gym);
+}
+#nights .g {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line);
+}
+#nights .g span {
+  position: absolute;
+  left: -36px;
+  top: -10px;
+  font-size: 13px;
+  color: var(--dim);
+}
+#nights .g.t {
+  border-top: 2px solid var(--run);
+  z-index: 2;
+}
+#nights .g.t span {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* Narrow charts, on a phone or two side by side on a tablet. */
+@media (max-width: 560px), (min-width: 700px) and (max-width: 900px) {
+  .bars,
+  #barx {
+    gap: 4px;
+  }
+  #barx span:nth-last-child(even) {
+    visibility: hidden;
+  }
+  .bars .v {
+    font-size: 14px;
+  }
 }
 .bars > .on .v,
 #nights .on .v {
@@ -35,13 +257,28 @@
   border-color: var(--rim);
 }
 @media (max-width: 900px) {
-  #navg {
+  #navg,
+  #nights,
+  #nx {
     gap: 2px;
   }
 }
 @media (max-width: 560px) {
+  #nights .v {
+    font-size: 14px;
+  }
+  #bars-read {
+    min-height: 2.8em;
+  }
   /* Room for the longest line, so the button below does not jump while you slide over the nights. */
   #nights-read {
     min-height: 4.2em;
+  }
+}
+@media (forced-colors: active) {
+  .leg i,
+  .bars i,
+  #nights .n i {
+    forced-color-adjust: none;
   }
 }

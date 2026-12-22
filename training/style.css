@@ -194,7 +194,7 @@ button {
 .wk button,
 #missed button,
 .btns button,
-.log button {
+[data-del] {
   color: var(--blue);
   border-color: var(--rim);
 }
@@ -277,7 +277,6 @@ main {
 h1 {
   font-size: clamp(44px, 7.4vw, 88px);
   line-height: 0.98;
-  font-weight: 700;
   max-width: 22ch;
   overflow-wrap: anywhere;
   margin-top: 4px;
@@ -347,12 +346,14 @@ h1 .when {
     box-shadow: 0 2px 10px rgb(6 40 74/0.24);
   }
 }
+/* The picked day, the picked answer and a finished set. */
+:is(.days, .feel, .gsets) button[aria-pressed='true'] {
+  background: var(--fill);
+  border-color: var(--fill);
+  color: #fff;
+}
 button:active {
   transform: scale(0.98);
-}
-.days button[aria-pressed='true'] {
-  background: var(--fill);
-  color: #fff;
 }
 #nsets {
   display: contents;
@@ -395,9 +396,6 @@ button:active {
 }
 #upd a {
   color: inherit;
-}
-.hint {
-  margin-top: 12px;
 }
 .wk {
   display: flex;
@@ -472,7 +470,6 @@ button:active {
   text-align: left;
   margin-top: 10px;
   background: var(--card);
-  color: var(--ink);
   border: 0;
   border-radius: 10px;
   padding: 9px 10px 10px;
@@ -569,7 +566,6 @@ button:active {
   }
   .coach {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px;
   }
   .two > .card {
     display: flex;
@@ -583,184 +579,6 @@ button:active {
     margin-top: auto;
     padding-top: 20px;
   }
-}
-.leg {
-  display: flex;
-  gap: 6px 18px;
-  flex-wrap: wrap;
-  margin: 8px 0 14px;
-  font-size: 14px;
-}
-.leg i {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  margin-right: 6px;
-  vertical-align: -1px;
-}
-/* Charts: the takeaway above, one tab stop to explore, and a line below that reads out the picked point. */
-.take b {
-  display: block;
-  color: var(--ink);
-  font-weight: 600;
-}
-.read {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.4;
-  min-height: 1.4em;
-}
-[role='slider'] {
-  touch-action: pan-y;
-  cursor: default;
-  -webkit-tap-highlight-color: transparent;
-}
-[role='slider']:focus:not(:focus-visible) {
-  outline: none;
-}
-.leg .dash {
-  width: 18px;
-  height: 0;
-  border-top: 2px dashed var(--ink);
-  border-radius: 0;
-  vertical-align: 4px;
-}
-.bars > .now i {
-  opacity: 0.55;
-}
-#barx span {
-  display: flex;
-  justify-content: center;
-}
-.bars > .on .v,
-#nights .on .v {
-  background: var(--soft);
-}
-.bars > .on,
-#nights .n.on {
-  background: var(--soft);
-  box-shadow: 0 0 0 2px var(--soft);
-  border-radius: 4px;
-}
-/* Says what the numbers in a chart are. */
-.cap {
-  margin-top: 10px;
-  color: var(--dim);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.leg + .cap {
-  margin-top: -4px;
-}
-/* A bar in two parts, like a night with a gap. */
-.leg .gap {
-  height: 16px;
-  background: linear-gradient(var(--oth) 5px, transparent 5px 11px, var(--oth) 11px);
-  vertical-align: -3px;
-}
-#nx {
-  gap: 4px;
-  height: 36px;
-  margin-left: 36px;
-}
-#nx span {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  line-height: 1.3;
-}
-#nx b {
-  font-weight: 600;
-  color: var(--ink);
-}
-svg text.val {
-  fill: var(--ink);
-}
-svg text.key {
-  font-weight: 600;
-}
-svg text.end {
-  fill: var(--ink);
-  font-weight: 600;
-  font-size: 16px;
-}
-.bars {
-  display: flex;
-  gap: 6px;
-  height: 230px;
-  align-items: stretch;
-  position: relative;
-  margin-top: 22px;
-}
-.bars > div {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 2px;
-  position: relative;
-}
-.bars i {
-  display: block;
-}
-.bars i:first-of-type {
-  border-radius: 4px 4px 0 0;
-}
-/* The number on top of a bar. The condensed letters leave room for a readable size on a phone. */
-.bars .v,
-#nights .v {
-  font:
-    600 16px/16px 'Barlow Condensed',
-    sans-serif;
-  z-index: 3;
-  background: var(--card);
-}
-.bars .v {
-  align-self: center;
-  position: relative;
-}
-#nights .v {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-}
-.xl {
-  display: flex;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--dim);
-  margin-top: 6px;
-}
-.xl span {
-  flex: 1;
-  text-align: center;
-  white-space: nowrap;
-  overflow: visible;
-}
-.goal {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 2px dashed var(--ink);
-  pointer-events: none;
-}
-svg {
-  display: block;
-  width: 100%;
-  height: 266px;
-  overflow: visible;
-}
-svg text {
-  font:
-    500 13px Barlow,
-    sans-serif;
-  fill: var(--dim);
-  stroke: var(--card);
-  stroke-width: 4px;
-  paint-order: stroke;
 }
 .lead {
   font-size: 18px;
@@ -795,48 +613,6 @@ svg text {
     sans-serif;
   margin-bottom: 3px;
 }
-#nights {
-  position: relative;
-  height: 320px;
-  margin: 12px 0 0 36px;
-  display: flex;
-  gap: 4px;
-}
-#nights .n {
-  flex: 1;
-  position: relative;
-}
-#nights .n i {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-radius: 4px;
-  background: var(--oth);
-}
-#nights .n.ok i {
-  background: var(--gym);
-}
-#nights .g {
-  position: absolute;
-  left: 0;
-  right: 0;
-  border-top: 1px solid var(--line);
-}
-#nights .g span {
-  position: absolute;
-  left: -36px;
-  top: -10px;
-  font-size: 13px;
-  color: var(--dim);
-}
-#nights .g.t {
-  border-top: 2px solid var(--run);
-  z-index: 2;
-}
-#nights .g.t span {
-  color: var(--ink);
-  font-weight: 600;
-}
 .log li:last-child,
 tbody tr:last-child td {
   border-bottom: 0;
@@ -868,37 +644,18 @@ td {
   border-bottom: 1px solid var(--line);
 }
 .log .small {
-  grid-column: 2/4;
   line-height: 1.45;
 }
 .log .small:empty {
   display: none;
 }
-.log button {
-  grid-column: 2/4;
-  justify-self: start;
-  margin-top: 8px;
-}
 .log {
   font-variant-numeric: tabular-nums;
   padding: 0;
-  margin-top: 10px !important;
+  margin-top: 10px;
 }
 .log b {
   font-weight: 600;
-}
-.log button {
-  min-height: 44px;
-  font-size: 16px;
-  padding: 0 12px;
-}
-details {
-  margin-top: 12px;
-  font-size: 14px;
-}
-summary {
-  cursor: pointer;
-  min-height: 44px;
 }
 .sr {
   position: absolute;
@@ -926,11 +683,6 @@ dialog::backdrop {
 }
 dialog h2 {
   font-size: 30px;
-  margin-bottom: 4px;
-}
-dialog ol {
-  padding-left: 20px;
-  margin: 14px 0;
 }
 dialog li {
   margin: 4px 0;
@@ -980,7 +732,6 @@ dialog .days .long {
 dialog .days .short {
   display: block;
   font-size: 12px;
-  line-height: 1.2;
 }
 dialog p + .small {
   margin-top: 10px;
@@ -1013,18 +764,6 @@ input[type='range'] {
   gap: 10px;
   margin-top: 20px;
   flex-wrap: wrap;
-}
-#tip {
-  position: fixed;
-  z-index: 20;
-  pointer-events: none;
-  background: var(--ink);
-  color: var(--bg);
-  padding: 7px 10px;
-  border-radius: 8px;
-  font-size: 14px;
-  max-width: 240px;
-  display: none;
 }
 #msg {
   position: fixed;
@@ -1113,10 +852,6 @@ input[type='range'] {
   }
   .figs > div:first-child:nth-last-child(odd) p:first-child {
     grid-column: 1 / 3;
-  }
-  #nights,
-  #nx {
-    gap: 2px;
   }
   /* The week becomes a list: one row per day, and rest days stay thin. */
   #lanes {
@@ -1270,15 +1005,7 @@ input[type='range'] {
   .days .short {
     display: block;
     font-size: 12px;
-    line-height: 1.2;
     min-height: 1.2em;
-  }
-  #bars-read,
-  #nights-read {
-    min-height: 2.8em;
-  }
-  #nights .v {
-    font-size: 14px;
   }
   table {
     font-size: 15px;
@@ -1369,19 +1096,6 @@ input[type='range'] {
     text-align: right;
   }
 }
-/* Narrow charts, on a phone or two side by side on a tablet. */
-@media (max-width: 560px), (min-width: 700px) and (max-width: 900px) {
-  .bars,
-  #barx {
-    gap: 4px;
-  }
-  #barx span:nth-last-child(even) {
-    visibility: hidden;
-  }
-  .bars .v {
-    font-size: 14px;
-  }
-}
 /* A tablet held upright has room for two columns where the content is short. */
 @media (min-width: 700px) and (max-width: 900px) {
   .trend2,
@@ -1458,10 +1172,7 @@ input[type='range'] {
   .days button[aria-pressed='true'] {
     outline: 3px solid Highlight;
   }
-  .leg i,
-  .bars i,
-  .bib i,
-  #nights .n i {
+  .bib i {
     forced-color-adjust: none;
   }
 }
@@ -1487,7 +1198,6 @@ input[type='range'] {
 }
 .box {
   background: var(--card);
-  color: var(--ink);
   width: min(460px, 100%);
   border-radius: 16px;
   padding: 28px;
