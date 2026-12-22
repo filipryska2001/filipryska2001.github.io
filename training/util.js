@@ -1,0 +1,44 @@
+// Shared helpers and the data the page works with.
+const $ = (i) => document.getElementById(i),
+  E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const pad = (n) => String(n).padStart(2, '0'),
+  iso = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+  D = (s) => {
+    const [a, b, c] = String(s).split('-').map(Number);
+    return new Date(a, b - 1, c);
+  },
+  add = (s, n) => {
+    const d = D(s);
+    d.setDate(d.getDate() + n);
+    return iso(d);
+  },
+  mon = (s) => add(s, -((D(s).getDay() + 6) % 7)),
+  gap = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+const fd = (s, o = { day: 'numeric', month: 'short' }) => D(s).toLocaleDateString('en-GB', o),
+  hm = (m) =>
+    m >= 60
+      ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + Math.round(m % 60) + ' min' : '')
+      : Math.round(m) + ' min',
+  clock = (m) => pad(Math.floor(((m + 1440) % 1440) / 60)) + ':' + pad((m + 1440) % 60);
+const COL = { run: 'var(--run)', gym: 'var(--gym)' },
+  col = (k) => COL[k] || 'var(--oth)',
+  NAME = { run: 'Run', gym: 'Gym session', football: 'Football', bike: 'Bike ride', cardio: 'Cardio' };
+const S = { plan: new Map(), acts: new Map(), changes: new Map(), app: new Map() };
+let mine = new Map(),
+  db,
+  week = mon(iso(new Date())),
+  shown = 12;
+const today = () => iso(new Date()),
+  say = (t) => {
+    $('msg').textContent = t;
+    clearTimeout(say.t);
+    say.t = setTimeout(() => ($('msg').textContent = ''), 6000);
+  };
+async function save(path, data, op = 'set') {
+  await db.doc(path)[op](data);
+}
+async function note(text) {
+  const id = today() + '-' + Date.now();
+  await save('changes/' + id, { at: new Date().toISOString(), text });
+}
+const state = (p) => (p.status === 'planned' && p.date < today() ? 'missed' : p.status);

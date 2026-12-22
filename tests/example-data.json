@@ -1,0 +1,1138 @@
+{
+ "app": {
+  "garmin": {
+   "acts": {
+    "g1": {
+     "date": "2026-10-09",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 37,
+     "km": null,
+     "hr": 115,
+     "max": 168,
+     "load": 22,
+     "easyMin": 22.2,
+     "hardMin": 7.4,
+     "src": "garmin"
+    },
+    "g2": {
+     "date": "2026-10-11",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 46,
+     "km": 7.67,
+     "hr": 161,
+     "max": 190,
+     "load": 27,
+     "easyMin": 27.6,
+     "hardMin": 9.2,
+     "src": "garmin"
+    },
+    "g3": {
+     "date": "2026-10-14",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 45,
+     "km": 7.5,
+     "hr": 159,
+     "max": 171,
+     "load": 33,
+     "easyMin": 27.0,
+     "hardMin": 9.0,
+     "src": "garmin"
+    },
+    "g4": {
+     "date": "2026-10-16",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 29,
+     "km": null,
+     "hr": 163,
+     "max": 186,
+     "load": 53,
+     "easyMin": 17.4,
+     "hardMin": 5.8,
+     "src": "garmin"
+    },
+    "g5": {
+     "date": "2026-10-18",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 40,
+     "km": 6.67,
+     "hr": 120,
+     "max": 175,
+     "load": 57,
+     "easyMin": 24.0,
+     "hardMin": 8.0,
+     "src": "garmin"
+    },
+    "g6": {
+     "date": "2026-10-19",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 51,
+     "km": null,
+     "hr": 115,
+     "max": 185,
+     "load": 63,
+     "easyMin": 30.6,
+     "hardMin": 10.2,
+     "src": "garmin"
+    },
+    "g7": {
+     "date": "2026-10-21",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 60,
+     "km": 10.0,
+     "hr": 125,
+     "max": 171,
+     "load": 51,
+     "easyMin": 36.0,
+     "hardMin": 12.0,
+     "src": "garmin"
+    },
+    "g8": {
+     "date": "2026-10-23",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 33,
+     "km": null,
+     "hr": 162,
+     "max": 183,
+     "load": 58,
+     "easyMin": 19.8,
+     "hardMin": 6.6,
+     "src": "garmin"
+    },
+    "g9": {
+     "date": "2026-10-26",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 47,
+     "km": null,
+     "hr": 164,
+     "max": 190,
+     "load": 85,
+     "easyMin": 28.2,
+     "hardMin": 9.4,
+     "src": "garmin"
+    },
+    "g10": {
+     "date": "2026-10-30",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 46,
+     "km": null,
+     "hr": 137,
+     "max": 180,
+     "load": 40,
+     "easyMin": 27.6,
+     "hardMin": 9.2,
+     "src": "garmin"
+    },
+    "g11": {
+     "date": "2026-11-02",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 30,
+     "km": null,
+     "hr": 115,
+     "max": 167,
+     "load": 79,
+     "easyMin": 18.0,
+     "hardMin": 6.0,
+     "src": "garmin"
+    },
+    "g12": {
+     "date": "2026-11-04",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 45,
+     "km": 7.5,
+     "hr": 143,
+     "max": 183,
+     "load": 102,
+     "easyMin": 27.0,
+     "hardMin": 9.0,
+     "src": "garmin"
+    },
+    "g13": {
+     "date": "2026-11-06",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 49,
+     "km": null,
+     "hr": 119,
+     "max": 187,
+     "load": 45,
+     "easyMin": 29.4,
+     "hardMin": 9.8,
+     "src": "garmin"
+    },
+    "g14": {
+     "date": "2026-11-09",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 68,
+     "km": null,
+     "hr": 150,
+     "max": 180,
+     "load": 55,
+     "easyMin": 40.8,
+     "hardMin": 13.6,
+     "src": "garmin"
+    },
+    "g15": {
+     "date": "2026-11-13",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 65,
+     "km": null,
+     "hr": 130,
+     "max": 186,
+     "load": 91,
+     "easyMin": 39.0,
+     "hardMin": 13.0,
+     "src": "garmin"
+    },
+    "g16": {
+     "date": "2026-11-16",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 31,
+     "km": null,
+     "hr": 155,
+     "max": 173,
+     "load": 55,
+     "easyMin": 18.6,
+     "hardMin": 6.2,
+     "src": "garmin"
+    },
+    "g17": {
+     "date": "2026-11-18",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 67,
+     "km": 11.17,
+     "hr": 165,
+     "max": 173,
+     "load": 35,
+     "easyMin": 40.2,
+     "hardMin": 13.4,
+     "src": "garmin"
+    },
+    "g18": {
+     "date": "2026-11-20",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 39,
+     "km": null,
+     "hr": 128,
+     "max": 180,
+     "load": 23,
+     "easyMin": 23.4,
+     "hardMin": 7.8,
+     "src": "garmin"
+    },
+    "g19": {
+     "date": "2026-11-23",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 46,
+     "km": null,
+     "hr": 157,
+     "max": 187,
+     "load": 61,
+     "easyMin": 27.6,
+     "hardMin": 9.2,
+     "src": "garmin"
+    },
+    "g20": {
+     "date": "2026-11-27",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 37,
+     "km": null,
+     "hr": 159,
+     "max": 186,
+     "load": 72,
+     "easyMin": 22.2,
+     "hardMin": 7.4,
+     "src": "garmin"
+    },
+    "g21": {
+     "date": "2026-11-29",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 67,
+     "km": 11.17,
+     "hr": 153,
+     "max": 168,
+     "load": 57,
+     "easyMin": 40.2,
+     "hardMin": 13.4,
+     "src": "garmin"
+    },
+    "g22": {
+     "date": "2026-11-30",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 56,
+     "km": null,
+     "hr": 128,
+     "max": 170,
+     "load": 52,
+     "easyMin": 33.6,
+     "hardMin": 11.2,
+     "src": "garmin"
+    },
+    "g23": {
+     "date": "2026-12-02",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 38,
+     "km": 6.33,
+     "hr": 131,
+     "max": 184,
+     "load": 21,
+     "easyMin": 22.8,
+     "hardMin": 7.6,
+     "src": "garmin"
+    },
+    "g24": {
+     "date": "2026-12-04",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 57,
+     "km": null,
+     "hr": 120,
+     "max": 177,
+     "load": 120,
+     "easyMin": 34.2,
+     "hardMin": 11.4,
+     "src": "garmin"
+    },
+    "g25": {
+     "date": "2026-12-06",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 46,
+     "km": 7.67,
+     "hr": 146,
+     "max": 169,
+     "load": 76,
+     "easyMin": 27.6,
+     "hardMin": 9.2,
+     "src": "garmin"
+    },
+    "g26": {
+     "date": "2026-12-07",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 55,
+     "km": null,
+     "hr": 123,
+     "max": 169,
+     "load": 27,
+     "easyMin": 33.0,
+     "hardMin": 11.0,
+     "src": "garmin"
+    },
+    "g27": {
+     "date": "2026-12-11",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 66,
+     "km": null,
+     "hr": 153,
+     "max": 170,
+     "load": 97,
+     "easyMin": 39.6,
+     "hardMin": 13.2,
+     "src": "garmin"
+    },
+    "g28": {
+     "date": "2026-12-14",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 43,
+     "km": null,
+     "hr": 130,
+     "max": 167,
+     "load": 35,
+     "easyMin": 25.8,
+     "hardMin": 8.6,
+     "src": "garmin"
+    },
+    "g29": {
+     "date": "2026-12-16",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 46,
+     "km": 7.67,
+     "hr": 159,
+     "max": 179,
+     "load": 103,
+     "easyMin": 27.6,
+     "hardMin": 9.2,
+     "src": "garmin"
+    },
+    "g30": {
+     "date": "2026-12-18",
+     "time": "17:30",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 58,
+     "km": null,
+     "hr": 122,
+     "max": 173,
+     "load": 76,
+     "easyMin": 34.8,
+     "hardMin": 11.6,
+     "src": "garmin"
+    },
+    "g31": {
+     "date": "2026-12-20",
+     "time": "17:30",
+     "kind": "run",
+     "name": "Run",
+     "min": 30,
+     "km": 5.0,
+     "hr": 124,
+     "max": 179,
+     "load": 76,
+     "easyMin": 18.0,
+     "hardMin": 6.0,
+     "src": "garmin"
+    },
+    "g100": {
+     "date": "2026-12-21",
+     "time": "11:00",
+     "kind": "gym",
+     "name": "Gym session",
+     "min": 60,
+     "km": null,
+     "hr": 120,
+     "max": 160,
+     "load": 30,
+     "easyMin": 50,
+     "hardMin": 1,
+     "src": "garmin"
+    }
+   }
+  },
+  "series": {
+   "vo2": [
+    {
+     "d": "2026-01-12",
+     "v": 50.2
+    },
+    {
+     "d": "2026-01-21",
+     "v": 50.9
+    },
+    {
+     "d": "2026-01-30",
+     "v": 50.9
+    },
+    {
+     "d": "2026-02-08",
+     "v": 50.6
+    },
+    {
+     "d": "2026-02-17",
+     "v": 50.2
+    },
+    {
+     "d": "2026-02-26",
+     "v": 50.5
+    },
+    {
+     "d": "2026-03-07",
+     "v": 50.5
+    },
+    {
+     "d": "2026-03-16",
+     "v": 50.6
+    },
+    {
+     "d": "2026-03-25",
+     "v": 50.6
+    },
+    {
+     "d": "2026-04-03",
+     "v": 51.3
+    },
+    {
+     "d": "2026-04-12",
+     "v": 50.6
+    },
+    {
+     "d": "2026-04-21",
+     "v": 50.6
+    },
+    {
+     "d": "2026-04-30",
+     "v": 51.5
+    },
+    {
+     "d": "2026-05-09",
+     "v": 51.2
+    },
+    {
+     "d": "2026-05-18",
+     "v": 51.7
+    },
+    {
+     "d": "2026-05-27",
+     "v": 51.2
+    },
+    {
+     "d": "2026-06-05",
+     "v": 51.7
+    },
+    {
+     "d": "2026-06-14",
+     "v": 51.5
+    },
+    {
+     "d": "2026-06-23",
+     "v": 51.7
+    },
+    {
+     "d": "2026-07-02",
+     "v": 51.7
+    },
+    {
+     "d": "2026-07-11",
+     "v": 51.5
+    },
+    {
+     "d": "2026-07-20",
+     "v": 51.1
+    },
+    {
+     "d": "2026-07-29",
+     "v": 51.3
+    },
+    {
+     "d": "2026-08-07",
+     "v": 52.0
+    },
+    {
+     "d": "2026-08-16",
+     "v": 52.1
+    },
+    {
+     "d": "2026-08-25",
+     "v": 52.2
+    },
+    {
+     "d": "2026-09-03",
+     "v": 51.6
+    },
+    {
+     "d": "2026-09-12",
+     "v": 52.0
+    },
+    {
+     "d": "2026-09-21",
+     "v": 52.2
+    },
+    {
+     "d": "2026-09-30",
+     "v": 52.1
+    },
+    {
+     "d": "2026-10-09",
+     "v": 52.3
+    },
+    {
+     "d": "2026-10-18",
+     "v": 52.1
+    },
+    {
+     "d": "2026-10-27",
+     "v": 52.3
+    },
+    {
+     "d": "2026-11-05",
+     "v": 52.3
+    },
+    {
+     "d": "2026-11-14",
+     "v": 52.0
+    },
+    {
+     "d": "2026-11-23",
+     "v": 52.7
+    },
+    {
+     "d": "2026-12-02",
+     "v": 52.8
+    },
+    {
+     "d": "2026-12-11",
+     "v": 51.9
+    }
+   ],
+   "nights": [
+    {
+     "d": "2026-11-12",
+     "bed": 11,
+     "up": "07:50",
+     "h": 7.67,
+     "s": 57
+    },
+    {
+     "d": "2026-11-13",
+     "bed": 41,
+     "up": "07:49",
+     "h": 6.32,
+     "s": 72
+    },
+    {
+     "d": "2026-11-14",
+     "bed": -45,
+     "up": "07:20",
+     "h": 7.72,
+     "s": 84
+    },
+    {
+     "d": "2026-11-15",
+     "bed": 85,
+     "up": "07:40",
+     "h": 7.87,
+     "s": 79
+    },
+    {
+     "d": "2026-11-16",
+     "bed": -5,
+     "up": "07:10",
+     "h": 6.53,
+     "s": 65
+    },
+    {
+     "d": "2026-11-17",
+     "bed": -57,
+     "up": "07:49",
+     "h": 8.19,
+     "s": 62
+    },
+    {
+     "d": "2026-11-18",
+     "bed": 41,
+     "up": "07:34",
+     "h": 8.19,
+     "s": 90
+    },
+    {
+     "d": "2026-11-19",
+     "bed": -47,
+     "up": "07:22",
+     "h": 6.4,
+     "s": 76
+    },
+    {
+     "d": "2026-11-20",
+     "bed": 83,
+     "up": "07:40",
+     "h": 8.29,
+     "s": 83
+    },
+    {
+     "d": "2026-11-21",
+     "bed": -54,
+     "up": "07:15",
+     "h": 6.09,
+     "s": 62
+    },
+    {
+     "d": "2026-11-22",
+     "bed": 65,
+     "up": "07:45",
+     "h": 8.16,
+     "s": 63
+    },
+    {
+     "d": "2026-11-23",
+     "bed": -50,
+     "up": "07:33",
+     "h": 6.2,
+     "s": 88
+    },
+    {
+     "d": "2026-11-24",
+     "bed": -58,
+     "up": "07:29",
+     "h": 8.09,
+     "s": 59
+    },
+    {
+     "d": "2026-11-25",
+     "bed": -39,
+     "up": "07:44",
+     "h": 7.13,
+     "s": 68
+    },
+    {
+     "d": "2026-11-26",
+     "bed": 19,
+     "up": "07:34",
+     "h": 6.58,
+     "s": 86
+    },
+    {
+     "d": "2026-11-27",
+     "bed": 42,
+     "up": "07:16",
+     "h": 6.19,
+     "s": 78
+    },
+    {
+     "d": "2026-11-28",
+     "bed": 71,
+     "up": "07:37",
+     "h": 7.04,
+     "s": 83
+    },
+    {
+     "d": "2026-11-29",
+     "bed": -43,
+     "up": "07:50",
+     "h": 8.2,
+     "s": 67
+    },
+    {
+     "d": "2026-11-30",
+     "bed": 17,
+     "up": "07:40",
+     "h": 7.06,
+     "s": 90
+    },
+    {
+     "d": "2026-12-01",
+     "bed": -18,
+     "up": "07:33",
+     "h": 8.19,
+     "s": 66
+    },
+    {
+     "d": "2026-12-02",
+     "bed": -22,
+     "up": "07:30",
+     "h": 7.24,
+     "s": 76
+    },
+    {
+     "d": "2026-12-03",
+     "bed": 6,
+     "up": "07:44",
+     "h": 8.43,
+     "s": 55
+    },
+    {
+     "d": "2026-12-04",
+     "bed": -17,
+     "up": "07:10",
+     "h": 7.62,
+     "s": 62
+    },
+    {
+     "d": "2026-12-05",
+     "bed": 79,
+     "up": "07:17",
+     "h": 7.22,
+     "s": 85
+    },
+    {
+     "d": "2026-12-06",
+     "bed": 74,
+     "up": "07:14",
+     "h": 7.3,
+     "s": 81
+    },
+    {
+     "d": "2026-12-07",
+     "bed": 15,
+     "up": "07:32",
+     "h": 6.57,
+     "s": 66
+    },
+    {
+     "d": "2026-12-08",
+     "bed": -60,
+     "up": "07:13",
+     "h": 7.52,
+     "s": 75
+    },
+    {
+     "d": "2026-12-09",
+     "bed": 79,
+     "up": "07:39",
+     "h": 7.96,
+     "s": 91
+    },
+    {
+     "d": "2026-12-10",
+     "bed": 18,
+     "up": "07:42",
+     "h": 7.97,
+     "s": 83
+    },
+    {
+     "d": "2026-12-11",
+     "bed": 40,
+     "up": "07:19",
+     "h": 6.63,
+     "s": 78
+    },
+    {
+     "d": "2026-12-12",
+     "bed": 27,
+     "up": "07:18",
+     "h": 7.08,
+     "s": 64
+    },
+    {
+     "d": "2026-12-13",
+     "bed": -15,
+     "up": "07:28",
+     "h": 8.25,
+     "s": 78
+    },
+    {
+     "d": "2026-12-14",
+     "bed": -10,
+     "up": "07:46",
+     "h": 7.98,
+     "s": 60
+    },
+    {
+     "d": "2026-12-15",
+     "bed": -41,
+     "up": "07:35",
+     "h": 7.61,
+     "s": 66
+    },
+    {
+     "d": "2026-12-16",
+     "bed": 24,
+     "up": "07:33",
+     "h": 6.82,
+     "s": 74
+    },
+    {
+     "d": "2026-12-17",
+     "bed": -55,
+     "up": "07:48",
+     "h": 6.05,
+     "s": 60
+    },
+    {
+     "d": "2026-12-18",
+     "bed": 31,
+     "up": "07:16",
+     "h": 6.4,
+     "s": 92
+    },
+    {
+     "d": "2026-12-19",
+     "bed": 66,
+     "up": "07:46",
+     "h": 8.48,
+     "s": 59
+    },
+    {
+     "d": "2026-12-20",
+     "bed": -31,
+     "up": "07:21",
+     "h": 7.63,
+     "s": 69
+    },
+    {
+     "d": "2026-12-21",
+     "bed": 17,
+     "up": "07:35",
+     "h": 8.2,
+     "s": 70
+    },
+    {
+     "d": "2026-12-22",
+     "bed": 65,
+     "up": "07:24",
+     "h": 6.77,
+     "s": 69
+    }
+   ],
+   "hrv": {
+    "last": 60,
+    "week": 62,
+    "low": 55,
+    "high": 80,
+    "status": "Balanced"
+   },
+   "rhr": [
+    {
+     "d": "2026-12-09",
+     "v": 55
+    },
+    {
+     "d": "2026-12-10",
+     "v": 52
+    },
+    {
+     "d": "2026-12-11",
+     "v": 54
+    },
+    {
+     "d": "2026-12-12",
+     "v": 55
+    },
+    {
+     "d": "2026-12-13",
+     "v": 54
+    },
+    {
+     "d": "2026-12-14",
+     "v": 53
+    },
+    {
+     "d": "2026-12-15",
+     "v": 56
+    },
+    {
+     "d": "2026-12-16",
+     "v": 53
+    },
+    {
+     "d": "2026-12-17",
+     "v": 54
+    },
+    {
+     "d": "2026-12-18",
+     "v": 53
+    },
+    {
+     "d": "2026-12-19",
+     "v": 56
+    },
+    {
+     "d": "2026-12-20",
+     "v": 52
+    },
+    {
+     "d": "2026-12-21",
+     "v": 52
+    },
+    {
+     "d": "2026-12-22",
+     "v": 53
+    }
+   ]
+  },
+  "lifts": {
+   "note": "Example lifts.",
+   "rows": [
+    {
+     "n": "Bench press",
+     "day": "A",
+     "last": "60 kg",
+     "sets": "3 × 8",
+     "next": "62.5 kg × 8"
+    }
+   ]
+  },
+  "summary": {
+   "updatedAt": "2026-12-22T10:00:00+01:00",
+   "weekTarget": 160,
+   "headline": "Example headline",
+   "today": {
+    "date": "2026-12-22",
+    "title": "Rest today",
+    "text": "Example text."
+   },
+   "coach": [
+    {
+     "good": true,
+     "title": "Example good",
+     "text": "Example text."
+    },
+    {
+     "good": false,
+     "title": "Example to work on",
+     "text": "Example text."
+    }
+   ]
+  }
+ },
+ "plan": {
+  "2026-12-21-gym": {
+   "date": "2026-12-21",
+   "kind": "gym",
+   "title": "Gym session",
+   "min": 60,
+   "hard": false,
+   "status": "done",
+   "garmin": "none",
+   "garminName": "Plan · Gym session",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason.",
+   "doneBy": "g100"
+  },
+  "2026-12-23-run": {
+   "date": "2026-12-23",
+   "kind": "run",
+   "title": "Easy 5 km",
+   "min": 32,
+   "hard": false,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Easy 5 km",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2026-12-24-gym": {
+   "date": "2026-12-24",
+   "kind": "gym",
+   "title": "Gym A",
+   "min": 50,
+   "hard": false,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Gym A",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2026-12-25-gym": {
+   "date": "2026-12-25",
+   "kind": "gym",
+   "title": "Gym B",
+   "min": 50,
+   "hard": false,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Gym B",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2026-12-27-run": {
+   "date": "2026-12-27",
+   "kind": "run",
+   "title": "Intervals 3 × 4 min",
+   "min": 31,
+   "hard": true,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Intervals 3 × 4 min",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2026-12-29-gym": {
+   "date": "2026-12-29",
+   "kind": "gym",
+   "title": "Gym A",
+   "min": 50,
+   "hard": false,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Gym A",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2027-01-03-run": {
+   "date": "2027-01-03",
+   "kind": "run",
+   "title": "Easy 6 km",
+   "min": 38,
+   "hard": false,
+   "status": "planned",
+   "garmin": "synced",
+   "garminName": "Plan · Easy 6 km",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  },
+  "2027-01-06-run": {
+   "date": "2027-01-06",
+   "kind": "run",
+   "title": "Intervals 4 × 4 min",
+   "min": 38,
+   "hard": true,
+   "status": "planned",
+   "garmin": "pending",
+   "garminName": "Plan · Intervals 4 × 4 min",
+   "steps": [
+    "Warm up",
+    "Main part",
+    "Cool down"
+   ],
+   "why": "Example reason."
+  }
+ },
+ "changes": {
+  "2026-12-22-a": {
+   "at": "2026-12-22T09:00:00+01:00",
+   "text": "Example first plan."
+  }
+ },
+ "acts": {}
+}
