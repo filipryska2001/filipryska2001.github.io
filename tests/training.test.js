@@ -106,6 +106,63 @@ const server = http.createServer((q, r) => {
   );
   await shot('desktop', { fullPage: true });
 
+  // Charts: one tab stop each, arrow keys and pointer both pick a point, and the line below reads it out.
+  for (const id of ['bars', 'vo2', 'nights']) {
+    const read = () => text(`#${id}-read`),
+      newest = await read();
+    await page.focus('#' + id);
+    await page.keyboard.press('ArrowLeft');
+    const before = await read();
+    assert.notEqual(before, newest, id + ' answers to the arrow keys');
+    assert.equal(
+      (await page.getAttribute('#' + id, 'aria-valuetext')).replace(/\s/g, ' '),
+      before.replace(/\s/g, ' '),
+    );
+    await page.keyboard.press('Home');
+    assert.notEqual(await read(), before);
+    await page.$eval('#' + id, (e) => e.blur());
+    assert.equal(await read(), newest);
+    await page.hover('#' + id, { position: { x: 60, y: 100 } });
+    assert.notEqual(await read(), newest, id + ' answers to the pointer');
+    await page.mouse.move(0, 0);
+  }
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.waitForTimeout(150);
+  const clash = await page.evaluate(() => {
+    const bad = [];
+    for (const sel of ['#vo2 text', '#barx span', '#nx span', '#nights .g span', '#bars .v']) {
+      const r = [...document.querySelectorAll(sel)]
+        .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.textContent)
+        .map((e) => {
+          const g = document.createRange();
+          g.selectNodeContents(e);
+          return [e.textContent, g.getBoundingClientRect()];
+        });
+      for (const [i, [t, a]] of r.entries()) {
+        if (a.right > innerWidth - 14 || a.left < 14) bad.push(t + ' leaves the card');
+        for (const [u, b] of r.slice(i + 1))
+          if (a.left < b.right && b.left < a.right && a.top + 3 < b.bottom && b.top + 3 < a.bottom)
+            bad.push(t + ' touches ' + u);
+      }
+    }
+    return bad;
+  });
+  assert.deepEqual(clash, [], 'chart labels at 320 px');
+  // Few or no data must give a sentence, not an empty or broken chart.
+  await page.evaluate(() => {
+    S.app.set('series', { vo2: [{ d: '2026-12-20', v: 47 }] });
+    S.app.set('garmin', {});
+    S.acts = new Map();
+    draw();
+  });
+  assert.match(await text('#vsub'), /47\.0.*four weeks apart/);
+  assert.match(await text('#wsub'), /no trainings/);
+  assert.match(await text('#ssub'), /no recorded nights/);
+  assert.ok((await page.isHidden('#vo2')) && (await page.isHidden('#nights')));
+  await page.reload();
+  await page.waitForSelector('#main:not([hidden])');
+  await page.setViewportSize({ width: 1280, height: 900 });
+
   conflicts = 1; // someone else saved in between: the app must retry on top of the new version
   await page.click('#log');
   await page.selectOption('#f-kind', 'run');

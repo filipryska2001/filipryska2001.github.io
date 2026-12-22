@@ -15,10 +15,8 @@ const pad = (n) => String(n).padStart(2, '0'),
   mon = (s) => add(s, -((D(s).getDay() + 6) % 7)),
   gap = (a, b) => Math.round((D(b) - D(a)) / 864e5);
 const fd = (s, o = { day: 'numeric', month: 'short' }) => D(s).toLocaleDateString('en-GB', o),
-  hm = (m) =>
-    m >= 60
-      ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + Math.round(m % 60) + ' min' : '')
-      : Math.round(m) + ' min',
+  hm = (min, m = Math.round(min)) =>
+    m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min',
   clock = (m) => pad(Math.floor(((m + 1440) % 1440) / 60)) + ':' + pad((m + 1440) % 60);
 const COL = { run: 'var(--run)', gym: 'var(--gym)' },
   col = (k) => COL[k] || 'var(--oth)',
