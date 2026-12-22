@@ -26,6 +26,12 @@ const Gym = (() => {
         .replace(/^./, (c) => c.toUpperCase()),
     };
   }
+  // "Rest 2 min" or "rest 90 sec" in the plan, in seconds. Of "rest 2-3 min" the first counts. Without it: 0.
+  function pause(text) {
+    const m = String(text).match(/\brest (\d+(?:\.\d+)?)(?: ?(?:-|–|to) ?\d+)? ?(min|sec|s\b)/i),
+      s = m ? Math.round(m[1] * (/^m/i.test(m[2]) ? 60 : 1)) : 0;
+    return s <= 600 ? s : 0;
+  }
   const list = (p) => (p.kind === 'gym' ? (p.steps || []).map(read).filter(Boolean) : []);
   // Every logged lift, newest first, for one exercise or for all of them.
   const past = (n, skip) =>
@@ -84,7 +90,7 @@ const Gym = (() => {
     return { kg: m ? +m[1] : /^bodyweight$/i.test(r.last) ? 0 : null, old: r };
   }
 
-  let id, ex, busy, short, others, send, cur, back;
+  let id, ex, busy, short, others, send, cur, back, rest;
   const box = document.createElement('dialog');
   box.id = 'gd';
   box.setAttribute('aria-labelledby', 'gt');
@@ -131,7 +137,14 @@ const Gym = (() => {
   }
   const ticked = (d) => !!d?.ex.some((e) => e.r.some((r) => r !== ''));
   const keep = () => {
-    put(id, { at: Date.now(), open: true, send, short, ex: ex.map((e) => ({ n: e.n, kg: e.kg, r: e.r })) });
+    put(id, {
+      at: Date.now(),
+      open: true,
+      send,
+      short,
+      rest,
+      ex: ex.map((e) => ({ n: e.n, kg: e.kg, r: e.r })),
+    });
   };
   const word = (r) => (r == null ? 'done' : r + ' reps');
   function part(e, i) {
@@ -185,15 +198,20 @@ const Gym = (() => {
     others = (p.steps || []).filter((s) => !read(s));
     short = d ? !!d.short : (p.sets || []).some((x) => x.short);
     send = !!d?.send;
-    cur = Math.max(
-      0,
-      ex.findLastIndex((e) => e.r.some((r) => r !== '')),
-    );
+    rest = d?.rest;
+    // The exercise you are resting from, or else the last one with a set.
+    cur = ex.findIndex((e) => e.n === rest?.n);
+    if (cur < 0)
+      cur = Math.max(
+        0,
+        ex.findLastIndex((e) => e.r.some((r) => r !== '')),
+      );
     back = null;
     box.innerHTML = `<h2 id="gt">${E(p.title)}</h2><p class="dim">Press the blue button after each set. Tap a set to change it, and set the weight to 0 for bodyweight.</p><div id="gshort"></div>${ex.map((e, i) => `<section data-part="${i}"></section>`).join('')}<div id="gmore"></div><p class="err" role="alert"></p><div class="btns"><button type="button" data-g="save">Save your sets</button><button type="button" data-close>Close</button></div><div id="gbar"></div>`;
     size();
     box.showModal();
     box.scrollTop = 0;
+    tick();
     if (d) {
       put(pid, { ...d, open: true });
       look();
@@ -210,15 +228,35 @@ const Gym = (() => {
       left = e?.r.filter((r) => r === '').length;
     cur = at ?? cur;
     $('gbar').innerHTML =
-      `<div><p>${e ? `<b>${E(e.n)}</b><br>${E([`Set ${k + 1} of ${e.r.length}`, e.goal && e.goal + ' reps', e.kg == null ? 'no weight yet' : kilo(e.kg).toLowerCase()].filter(Boolean).join(', '))}` : '<b>All sets are done</b>'}</p>${back ? '<button type="button" data-g="undo">Undo</button>' : ''}</div>` +
+      `<div><p>${e ? `<b>${E(e.n)}</b><br><span></span>${E([e.goal && e.goal + ' reps', e.kg == null ? 'no weight yet' : kilo(e.kg).toLowerCase()].filter(Boolean).join(', '))}` : '<b>All sets are done</b>'}</p>${back ? '<button type="button" data-g="undo">Undo</button>' : ''}</div>` +
       (e
         ? `<div><button type="button" class="ink" data-g="next">Set ${k + 1} done</button>${left > 1 ? `<button type="button" data-g="all">${left === e.r.length ? `All ${left}` : `Last ${left}`} done</button>` : ''}</div>`
         : '<div><button type="button" class="ink" data-g="save">Save your sets</button></div>');
+    tick();
     if (focus)
       ($('gbar').querySelector(`[data-g="${focus}"]`) || $('gbar').querySelector('.ink')).focus({
         preventScroll: true,
       });
   }
+  // The rest from the plan, between two sets of the same exercise. It takes the place of "Set 2 of 4", which the blue
+  // button says as well, so the bar gets no fuller. It counts from the clock, so a locked phone or a new page changes
+  // nothing, and when it is over the line is simply back. You can always go on earlier.
+  function tick() {
+    clearTimeout(tick.t);
+    const s = $('gbar').querySelector('span'),
+      e = ex[cur];
+    if (!s) return;
+    const left = rest?.n === e.n ? Math.ceil((rest.till - Date.now()) / 1000) : 0,
+      on = left > 0 && left <= pause(e.more);
+    s.textContent = on
+      ? `Rest ${Math.floor(left / 60)}:${pad(left % 60)}, `
+      : `Set ${e.r.indexOf('') + 1} of ${e.r.length}, `;
+    if (on && box.open) tick.t = setTimeout(tick, 250);
+  }
+  const relax = (e) => {
+    const s = pause(e.more);
+    rest = s && e.r.includes('') ? { n: e.n, till: Date.now() + s * 1000 } : null;
+  };
   // Brings the exercise of the bar into view, and moves no more than needed, so the last one can still be corrected.
   const look = () =>
     box.querySelector(`[data-part="${cur}"]`)?.scrollIntoView({
@@ -274,7 +312,7 @@ const Gym = (() => {
       e.r = back.r;
       e.at = null;
       cur = back.i;
-      back = null;
+      back = rest = null;
     }
     if (b.g === 'next' || b.g === 'all') {
       const e = ex[cur];
@@ -283,6 +321,7 @@ const Gym = (() => {
         e.at = e.r.indexOf('');
         e.r[e.at] = e.goal ?? e.was?.reps[e.at] ?? null;
       } while (b.g === 'all' && e.r.includes(''));
+      relax(e);
     }
     if (['undo', 'next', 'all'].includes(b.g)) {
       ex.forEach((e, i) => (box.querySelector(`[data-part="${i}"]`).innerHTML = part(e, i)));
@@ -307,9 +346,10 @@ const Gym = (() => {
       if (e.r[v] === '') {
         e.r[v] = e.goal ?? e.was?.reps[v] ?? null;
         e.at = v;
+        relax(e);
       } else if (e.at === v) {
         e.r[v] = '';
-        e.at = null;
+        e.at = rest = null;
       } else e.at = v;
     }
     fresh(b.i, b);
@@ -463,5 +503,5 @@ const Gym = (() => {
       return `You did ${sum(more[0]) - sum(more[1])} more reps of ${more[0].n} than last time, at the same weight.`;
     return ready ? `You did every rep of ${ready[0].n}. Next time: ${advice(ready[0])}.` : '';
   }
-  return { read, few, rows, source, button, news, open, tidy };
+  return { read, pause, few, rows, source, button, news, open, tidy };
 })();

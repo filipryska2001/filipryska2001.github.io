@@ -260,6 +260,71 @@ const gym = (date, more) => ({
   });
   assert.match(await page.textContent('#lifts'), /8, 8 on 22 Dec, short session.*?Same weight, 3 × 8/);
 
+  // The rest from the plan: only between sets of an exercise that has one, counted from the clock, silent
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [
+        'Rest 2 min',
+        'heavy, rest 90 sec',
+        'rest 2-3 min',
+        'Rest 1.5 min',
+        'rest 45 s',
+        'Rest 2 sets',
+        'rest 90 min',
+        '',
+      ].map(Gym.pause),
+    ),
+    [120, 90, 120, 90, 45, 0, 0, 0],
+  );
+  const line = () => page.textContent('#gbar p'),
+    begin = new Date('2026-12-22T14:00:00+01:00').getTime(),
+    clock = (s) => ctx.clock.setFixedTime(begin + s * 1000),
+    shows = (t) =>
+      page.waitForFunction((t) => document.querySelector('#gbar p').textContent.includes(t), t, {
+        polling: 50,
+        timeout: 3000,
+      }),
+    next = async () => {
+      await page.waitForTimeout(400);
+      await page.click('#gbar [data-g="next"]');
+    },
+    height = () => page.$eval('#gbar', (b) => b.offsetHeight);
+  await clock(0);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => Gym.open('old'));
+  for (const k of [0, 1, 2]) {
+    await set(0, k);
+    await set(0, k);
+  }
+  assert.equal(await line(), 'Bench pressSet 1 of 3, 8 reps, 55 kg', 'no rest before the first set');
+  const high = await height();
+  await next();
+  assert.equal(await line(), 'Bench pressRest 2:00, 8 reps, 55 kg');
+  assert.equal(await height(), high, 'the bar stays as high as it was at 320 px');
+  await shot('gym-rest-320');
+  await page.$eval('#gbar .ink', (b) => (b.mine = true));
+  await clock(35);
+  await shows('Rest 1:25');
+  assert.ok(await page.$eval('#gbar .ink', (b) => b.mine), 'counting never redraws the buttons');
+  await enter();
+  await page.waitForSelector('#gd[open]');
+  await clock(61);
+  await shows('Rest 0:59');
+  await page.click('[data-g="kg"][data-i="0"][data-v="1"]');
+  await shows('Rest 0:59, 8 reps, 57.5 kg');
+  await clock(1200);
+  await shows('Set 2 of 3, 8 reps');
+  await next();
+  await shows('Rest 2:00');
+  await next();
+  await shows('Split squatSet 1 of 2');
+  await page.waitForTimeout(400);
+  await page.click('#gbar [data-g="undo"]');
+  await shows('Set 3 of 3');
+  await page.click('#gd [data-close]');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => localStorage.clear());
+
   // Names are shown as text, never as code
   const evil = saved();
   evil.plan.now.steps = ['<img src=x onerror=alert()> press 3 × 8'];
