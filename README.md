@@ -14,3 +14,14 @@ and `index.html` to the new domain.
 
 The mountain photo in `training/` is "Sharp mountain ridge against blue sky" by Giovanni Corte, released under CC0
 ([source](https://commons.wikimedia.org/wiki/File:Sharp_mountain_ridge_against_blue_sky_(Unsplash).jpg)).
+
+### Checking the training app
+
+Run these before every push. They use made-up data and a stand-in for GitHub, so nothing real is touched. Give the browser tests a free port.
+
+- `node tests/coach.test.js` and `node tests/charts.test.js`: the rules and the calculations.
+- `node tests/<name>.test.js 8125` for training, flows, gym, detail, arrived and reliability: the app in a browser.
+- `node tests/monkey.test.js 8125`: random taps. Set `TRAINING_SYNC` to the private `sync.py` to include the Garmin job.
+- `node tests/judge.js`: compares every number in the charts with the raw data.
+
+Raise all `?v=` numbers in `training/index.html` together when a css or js file changes.

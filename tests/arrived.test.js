@@ -281,7 +281,7 @@ const checks = {
     assert.equal(r.alone, '');
     assert.match(r.two, /^Intervals is tomorrow, and that makes two hard days/);
     assert.deepEqual(r.lines, [
-      'Your gym session came in: 1 h 13 min.',
+      'Your gym session came in: 1\u00a0h\u00a013\u00a0min.',
       'Your training from Sunday came in: 20 minutes.',
     ]);
   },
