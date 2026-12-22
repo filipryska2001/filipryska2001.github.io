@@ -259,8 +259,8 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       'You did a hard run this past week',
       `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : `, with ${Math.round(lastHard.hardMin)} minutes in heart rate zones 4 and 5`}.${then}`,
     );
-  // A hard run in the coming week is in the plan already, so there is nothing to work on.
-  else if (runs.length && (!hard || since > 10) && !offered && !(soon && gap(now, soon.date) <= 7))
+  // A hard run in the coming days is in the plan already, so there is nothing to work on.
+  else if (runs.length && (!hard || since > 10) && !offered && !(soon && gap(now, soon.date) <= 10))
     tell(
       false,
       hard ? `Your last hard run was ${since} days ago` : 'No hard run in your data yet',
