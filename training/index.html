@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="style.css?v=4" />
     <link rel="stylesheet" href="gym.css?v=4" />
     <link rel="stylesheet" href="detail.css?v=4" />
+    <link rel="stylesheet" href="charts.css?v=4" />
   </head>
   <body>
     <div id="bg" aria-hidden="true"></div>
@@ -176,7 +177,9 @@
           <div class="card">
             <h2>VO2 max</h2>
             <p class="dim take" id="vsub"></p>
-            <p class="cap" id="vcap">The numbers are your best, lowest and latest, and most month ends.</p>
+            <p class="cap" id="vcap">
+              Higher is better. The numbers are your best, lowest and latest, and most month ends.
+            </p>
             <svg id="vo2"></svg>
             <p class="read" id="vo2-read"></p>
           </div>
@@ -191,9 +194,11 @@
               ><span id="ngap"><i class="gap"></i>Gap: awake 15 min or more</span>
             </div>
             <p class="cap" id="ncap"></p>
+            <div id="navg"></div>
             <div id="nights"></div>
             <div class="xl" id="nx" aria-hidden="true"></div>
             <p class="read" id="nights-read"></p>
+            <button type="button" id="nold" hidden></button>
           </div>
         </section>
         <section class="two">

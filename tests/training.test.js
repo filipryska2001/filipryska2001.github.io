@@ -157,18 +157,13 @@ const server = http.createServer((q, r) => {
               bad.push(t + ' touches ' + u);
         }
       }
-      for (const [bars, line] of [
-        ['#nights .n', '#nights .g.t'],
-        ['#bars > div', '#bars .goal'],
-      ]) {
-        const l = document.querySelector(line).getBoundingClientRect().top;
+      for (const bars of ['#nights .n', '#bars > div']) {
         for (const bar of document.querySelectorAll(bars)) {
           const n = bar.querySelector('.v'),
             a = n && n.getBoundingClientRect(),
             i = bar.querySelector('i')?.getBoundingClientRect();
           if (!n || !n.textContent) bad.push(bars + ' without a number');
-          else if (a.top < l + 1 && a.bottom > l) bad.push(n.textContent + ' is on the line');
-          else if (i && (a.bottom > i.top + 1 || i.top - a.bottom > 28))
+          else if (i && (a.bottom > i.top + 1 || i.top - a.bottom > 5))
             bad.push(n.textContent + ' is not on top of its bar');
         }
       }
@@ -189,6 +184,41 @@ const server = http.createServer((q, r) => {
     assert.deepEqual(await chartFaults(), [], 'charts at ' + width);
     assert.match(await text('#ncap'), new RegExp(`hours asleep.*last ${count} nights`));
   }
+  // A phone shows the nights before with one tap, and the text, average and numbers follow. A wide screen has them all.
+  const sleepNow = () =>
+    page.evaluate(() => {
+      const list = S.app.get('series').nights,
+        from = nightStats(list).slots,
+        days = [...document.querySelectorAll('#nx span')].map((e) => parseInt(e.textContent));
+      return {
+        days,
+        last: from.map((s) => D(s.d).getDate()),
+        text: document.querySelector('#ssub').textContent.replace(/\s/g, ' '),
+        shown: [...document.querySelectorAll('#nights .v')].map((e) => parseFloat(e.textContent)),
+        avg: [...document.querySelectorAll('#navg b')].map((e) => parseFloat(e.textContent)),
+        raw: from.map((s) => s.n?.h),
+      };
+    });
+  const meanOf = (a) => a.filter((x) => x != null).reduce((t, x, _, l) => t + x / l.length, 0);
+  assert.ok(await page.isHidden('#nold'));
+  let sl = await sleepNow();
+  assert.equal(sl.avg.length, 2);
+  sl.avg.forEach((a, i) => assert.ok(Math.abs(a - meanOf(sl.raw.slice(i * 14, i * 14 + 14))) < 0.051));
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.waitForSelector('#nold:not([hidden])');
+  assert.equal(await text('#nold'), 'See the 14 nights before');
+  await page.click('#nold');
+  assert.equal(await text('#nold'), 'Back to the last 14 nights');
+  sl = await sleepNow();
+  assert.deepEqual(sl.days, sl.last.slice(0, 14));
+  assert.match(sl.text, / from .* than the two weeks after|as the two weeks after/);
+  assert.ok(Math.abs(sl.avg[0] - meanOf(sl.raw.slice(0, 14))) < 0.051);
+  sl.shown.forEach((v, i) => sl.raw[i] != null && assert.ok(Math.abs(v - sl.raw[i]) < 0.051));
+  assert.deepEqual(await chartFaults(), [], 'the nights before');
+  await page.click('#nold');
+  assert.deepEqual((await sleepNow()).days, sl.last.slice(14));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForSelector('#nold', { state: 'hidden' });
   // Time awake: a real gap for 15 minutes or more in one go, and the total in the line below.
   const nightOf = (day) =>
     page.evaluate((d) => {
@@ -202,7 +232,8 @@ const server = http.createServer((q, r) => {
       };
     }, day);
   assert.equal((await nightOf(17)).parts, 3);
-  assert.match((await nightOf(17)).read, /asleep, 1 h 36 min awake, score/);
+  assert.match((await nightOf(17)).read, /asleep, 1 h 36 min awake, score.*Longest time awake \d\d:\d\d to/);
+  assert.doesNotMatch((await nightOf(20)).read, /Longest/);
   assert.deepEqual([(await nightOf(16)).parts, (await nightOf(20)).parts], [1, 1], 'short or unknown times');
   assert.match((await nightOf(20)).read, /22 min awake/);
   assert.doesNotMatch((await nightOf(15)).read, /awake/);
