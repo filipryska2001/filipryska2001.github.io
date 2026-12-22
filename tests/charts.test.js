@@ -8,7 +8,7 @@ const box = vm.createContext({});
 for (const f of ['util.js', 'charts.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'training', f), 'utf8'), box);
 const X = vm.runInContext(
-  '({ add, mon, hm, weekStats, weekText, vo2Stats, vo2Text, axis, monthTicks, nightStats, nightText })',
+  '({ add, mon, hm, weekStats, weekText, vo2Stats, vo2Text, axis, monthTicks, nightStats, nightText, sleepParts, awakeMin, nightCount, above, vo2Labels })',
   box,
 );
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
@@ -137,4 +137,68 @@ assert.equal(
   undefined,
   'broken nights are left out',
 );
+
+// Times awake. The bar is split only by 15 minutes or more in one go.
+{
+  const night = (wake, more) => ({ bed: -20, end: 420, wake, ...more });
+  const parts = (wake) => X.sleepParts(night(wake));
+  for (const none of [undefined, null, 'x', [], [null], [[100, 114]], [[100, 'x']], [[500, 600]], [[90, 60]]])
+    same(parts(none), [[-20, 420]]);
+  same(parts([[100, 115]]), [[-20, 100], [115, 420]]); // prettier-ignore
+  same(
+    parts([
+      [300, 330],
+      [100, 110],
+      [110, 120],
+      [105, 108],
+    ]),
+    [
+      [-20, 100],
+      [120, 300],
+      [330, 420],
+    ],
+    'any order, and periods that touch are one period',
+  );
+  // Awake at the very start or end leaves an empty part there, which is drawn as a thin edge.
+  same(parts([[-40, 10], [400, 420]]), [[-20, -20], [10, 400], [420, 420]]); // prettier-ignore
+  assert.equal(X.awakeMin({ aw: 47, wake: [[1, 2]] }), 47);
+  assert.equal(X.awakeMin({ aw: 0 }), 0);
+  assert.equal(X.awakeMin({ wake: [[1, 21]] }), 20);
+  assert.equal(X.awakeMin({}), null);
+}
+same(
+  [224, 264, 294, 688, 1190].map((w) => X.nightCount(w)),
+  [10, 14, 14, 28, 28],
+);
+assert.equal(X.nightCount(294, true), 10, 'fewer nights when wide numbers stand side by side');
+// A number never touches the line, and otherwise sits just above its bar.
+for (let bar = 0; bar < 120; bar++) {
+  const b = X.above(bar, 60, 16);
+  assert.ok(b <= 58 || b - 16 >= 62, 'number on the line for a bar at ' + bar);
+  assert.ok(b <= bar && bar - b <= 26);
+}
+// VO2 max numbers: always the best and the lowest, then month ends, and none on top of another.
+{
+  const list = [...Array(37)].map((_, i) => ({
+    d: X.add('2026-01-10', i * 10),
+    v: 50 + 3 * Math.sin(i / 3),
+  }));
+  const st = X.vo2Stats(list, T);
+  for (const W of [258, 330, 540]) {
+    const x = (d) => 34 + ((Date.parse(d) - Date.parse(list[0].d)) / 864e5 / 361) * (W - 84),
+      y = (n) => 22 + ((53 - n) / 6) * 194,
+      out = X.vo2Labels(st, x, y, W);
+    same(
+      out.slice(0, 2).map((o) => o.text.split(' ')[0]),
+      ['Best', 'Lowest'],
+    );
+    assert.ok(out.length >= 6, `only ${out.length} numbers at ${W}`);
+    for (const [i, a] of out.entries())
+      for (const b of out.slice(i + 1))
+        assert.ok(
+          Math.abs(a.y - b.y) >= 12 || Math.abs(a.x - b.x) >= (a.text.length + b.text.length) * 3.3,
+          `${a.text} touches ${b.text} at ${W}`,
+        );
+  }
+}
 console.log('chart calculations good');

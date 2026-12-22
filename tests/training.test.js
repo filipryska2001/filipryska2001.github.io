@@ -126,28 +126,116 @@ const server = http.createServer((q, r) => {
     assert.notEqual(await read(), newest, id + ' answers to the pointer');
     await page.mouse.move(0, 0);
   }
-  await page.setViewportSize({ width: 320, height: 800 });
-  await page.waitForTimeout(150);
-  const clash = await page.evaluate(() => {
-    const bad = [];
-    for (const sel of ['#vo2 text', '#barx span', '#nx span', '#nights .g span', '#bars .v']) {
-      const r = [...document.querySelectorAll(sel)]
-        .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.textContent)
-        .map((e) => {
+  // Every bar carries its number, big enough to read, clear of the other numbers, the lines and the card's edge.
+  const chartFaults = () =>
+    page.evaluate(() => {
+      const bad = [],
+        rect = (e) => {
           const g = document.createRange();
           g.selectNodeContents(e);
-          return [e.textContent, g.getBoundingClientRect()];
-        });
-      for (const [i, [t, a]] of r.entries()) {
-        if (a.right > innerWidth - 14 || a.left < 14) bad.push(t + ' leaves the card');
-        for (const [u, b] of r.slice(i + 1))
-          if (a.left < b.right && b.left < a.right && a.top + 3 < b.bottom && b.top + 3 < a.bottom)
-            bad.push(t + ' touches ' + u);
+          return g.getBoundingClientRect();
+        };
+      for (const sel of [
+        '#vo2 text',
+        '#barx span',
+        '#nx span',
+        '#nights .g span',
+        '#bars .v',
+        '#nights .v',
+        '.figs .num',
+      ]) {
+        const r = [...document.querySelectorAll(sel)]
+          .filter((e) => getComputedStyle(e).visibility !== 'hidden' && e.textContent)
+          .map((e) => {
+            if (parseFloat(getComputedStyle(e).fontSize) < 11) bad.push(e.textContent + ' is too small');
+            return [e.textContent, rect(e)];
+          });
+        for (const [i, [t, a]] of r.entries()) {
+          if (a.right > innerWidth - 14 || a.left < 14) bad.push(t + ' leaves the card');
+          for (const [u, b] of r.slice(i + 1))
+            if (a.left < b.right && b.left < a.right && a.top + 2 < b.bottom && b.top + 2 < a.bottom)
+              bad.push(t + ' touches ' + u);
+        }
       }
-    }
-    return bad;
+      for (const [bars, line] of [
+        ['#nights .n', '#nights .g.t'],
+        ['#bars > div', '#bars .goal'],
+      ]) {
+        const l = document.querySelector(line).getBoundingClientRect().top;
+        for (const bar of document.querySelectorAll(bars)) {
+          const n = bar.querySelector('.v'),
+            a = n && n.getBoundingClientRect(),
+            i = bar.querySelector('i')?.getBoundingClientRect();
+          if (!n || !n.textContent) bad.push(bars + ' without a number');
+          else if (a.top < l + 1 && a.bottom > l) bad.push(n.textContent + ' is on the line');
+          else if (i && (a.bottom > i.top + 1 || i.top - a.bottom > 28))
+            bad.push(n.textContent + ' is not on top of its bar');
+        }
+      }
+      return bad;
+    });
+  for (const [width, count] of [
+    [320, 10],
+    [360, 14],
+    [390, 14],
+    [768, 28],
+    [1280, 28],
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForFunction((n) => document.querySelectorAll('#nights .n').length === n, count, {
+      polling: 50,
+    });
+    await page.waitForTimeout(100);
+    assert.deepEqual(await chartFaults(), [], 'charts at ' + width);
+    assert.match(await text('#ncap'), new RegExp(`hours asleep.*last ${count} nights`));
+  }
+  // Time awake: a real gap for 15 minutes or more in one go, and the total in the line below.
+  const nightOf = (day) =>
+    page.evaluate((d) => {
+      const i = [...document.querySelectorAll('#nx span')].findLastIndex(
+        (e) => parseInt(e.textContent) === d,
+      );
+      document.querySelector('#nights').go(i);
+      return {
+        parts: document.querySelectorAll('#nights .n')[i].querySelectorAll('i').length,
+        read: document.querySelector('#nights-read').textContent.replace(/\s/g, ' '),
+      };
+    }, day);
+  assert.equal((await nightOf(17)).parts, 3);
+  assert.match((await nightOf(17)).read, /asleep, 1 h 36 min awake, score/);
+  assert.deepEqual([(await nightOf(16)).parts, (await nightOf(20)).parts], [1, 1], 'short or unknown times');
+  assert.match((await nightOf(20)).read, /22 min awake/);
+  assert.doesNotMatch((await nightOf(15)).read, /awake/);
+  // Hard cases: awake at the very start and end, long nights side by side, nights that start around 23:30, no gaps.
+  await page.evaluate(() => {
+    const s = S.app.get('series'),
+      night = (i, more) => ({ d: add('2026-12-22', -i), bed: 0, up: '08:00', h: 7, s: 70, ...more });
+    S.app.set('series', {
+      ...s,
+      nights: [
+        night(0, { bed: -20, wake: [[-20, 10]], aw: 30 }),
+        night(1, { wake: [[450, 480]], aw: 30 }),
+        night(2, { bed: -150, up: '09:00', h: 10.5 }),
+        night(3, { bed: -150, up: '09:00', h: 11.2 }),
+        ...[-60, -45, -31, -30, -29, -15, 0, 15, 200].map((bed, i) => night(i + 4, { bed })),
+      ],
+    });
+    nights();
   });
-  assert.deepEqual(clash, [], 'chart labels at 320 px');
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(150);
+    assert.deepEqual(
+      (await chartFaults()).filter((b) => !/without a number/.test(b)),
+      [],
+      'hard nights at ' + width,
+    );
+    const ends = await page.$$eval('#nights .n', (a) =>
+      a.slice(-2).map((n) => [...n.querySelectorAll('i')].map((i) => i.getBoundingClientRect().height)),
+    );
+    assert.ok(ends[1][0] >= 2 && ends[1][0] < 4 && ends[0].at(-1) >= 2 && ends[0].at(-1) < 4);
+    if (shots) await (await page.$('#nbox')).screenshot({ path: `${shots}/hard-nights-${width}.png` });
+  }
   // Few or no data must give a sentence, not an empty or broken chart.
   await page.evaluate(() => {
     S.app.set('series', { vo2: [{ d: '2026-12-20', v: 47 }] });
@@ -232,7 +320,7 @@ const server = http.createServer((q, r) => {
   await page.click('#missed [data-skip]');
   await page.waitForSelector('#msg button');
   assert.equal(saved().plan['2026-12-24-gym'].status, 'skipped');
-  assert.ok(await page.isHidden('#missed'));
+  await page.waitForSelector('#missed', { state: 'hidden' });
   file = kept;
   sha++;
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));

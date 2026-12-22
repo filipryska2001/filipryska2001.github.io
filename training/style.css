@@ -578,7 +578,8 @@ button:active {
   display: flex;
   justify-content: center;
 }
-.bars > .on .v {
+.bars > .on .v,
+#nights .on .v {
   background: var(--soft);
 }
 .bars > .on,
@@ -587,14 +588,43 @@ button:active {
   box-shadow: 0 0 0 2px var(--soft);
   border-radius: 4px;
 }
+/* Says what the numbers in a chart are. */
+.cap {
+  margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.leg + .cap {
+  margin-top: -4px;
+}
+/* A bar in two parts, like a night with a gap. */
+.leg .gap {
+  height: 16px;
+  background: linear-gradient(var(--oth) 5px, transparent 5px 11px, var(--oth) 11px);
+  vertical-align: -3px;
+}
 #nx {
-  position: relative;
-  height: 20px;
-  margin-left: 48px;
+  gap: 4px;
+  height: 36px;
+  margin-left: 36px;
 }
 #nx span {
-  position: absolute;
-  transform: translateX(-50%);
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.3;
+}
+#nx b {
+  font-weight: 600;
+  color: var(--ink);
+}
+svg text.val {
+  fill: var(--ink);
+}
+svg text.key {
+  font-weight: 600;
 }
 svg text.end {
   fill: var(--ink);
@@ -623,15 +653,23 @@ svg text.end {
 .bars i:first-of-type {
   border-radius: 4px 4px 0 0;
 }
+/* The number on top of a bar. The condensed letters leave room for a readable size on a phone. */
+.bars .v,
+#nights .v {
+  font:
+    600 16px/16px 'Barlow Condensed',
+    sans-serif;
+  z-index: 3;
+  background: var(--card);
+}
 .bars .v {
-  font-size: 13px;
-  line-height: 1.3;
   align-self: center;
   position: relative;
-  z-index: 1;
-  background: var(--card);
-
-  font-weight: 500;
+}
+#nights .v {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
 }
 .xl {
   display: flex;
@@ -704,8 +742,8 @@ svg text {
 }
 #nights {
   position: relative;
-  height: 300px;
-  margin: 20px 0 0 48px;
+  height: 320px;
+  margin: 12px 0 0 36px;
   display: flex;
   gap: 4px;
 }
@@ -731,7 +769,7 @@ svg text {
 }
 #nights .g span {
   position: absolute;
-  left: -48px;
+  left: -36px;
   top: -10px;
   font-size: 13px;
   color: var(--dim);
@@ -947,7 +985,8 @@ input[type='range'] {
   .figs > div {
     flex-basis: 40%;
   }
-  #nights {
+  #nights,
+  #nx {
     gap: 2px;
   }
   /* The week becomes a list: one row per day, and rest days stay thin. */
@@ -1061,6 +1100,10 @@ input[type='range'] {
   }
   .figs .num {
     font-size: 40px;
+    white-space: nowrap;
+  }
+  .figs .num .long {
+    font-size: 15px;
   }
   .nact {
     gap: 8px 10px;
@@ -1104,8 +1147,9 @@ input[type='range'] {
   #nights-read {
     min-height: 2.8em;
   }
-  .bars .v {
-    font-size: 12px;
+  .bars .v,
+  #nights .v {
+    font-size: 14px;
   }
   table {
     font-size: 15px;
@@ -1132,6 +1176,9 @@ input[type='range'] {
   }
 }
 @media (max-width: 340px) {
+  .figs .num .long {
+    font-size: 12px;
+  }
   #days button {
     font-size: 13px;
   }
