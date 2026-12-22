@@ -108,6 +108,20 @@ const logRun = async (page, min, date, effort) => {
   await page.click('#lf .ink');
 };
 const run = '2026-12-23-run';
+// Waits until this device has kept a copy of the data.
+const kept = async (page) => {
+  await ready(page);
+  await page.waitForFunction(() => localStorage.getItem('training-copy'), null, { polling: 50 });
+};
+// GitHub does not answer until the function this gives back is called.
+const hold = (hub) => {
+  let go;
+  const free = new Promise((ok) => (go = ok));
+  hub.before = async () => {
+    await free;
+  };
+  return go;
+};
 const checks = {
   async 'text from the data never becomes markup, and odd entries are left out'() {
     const bad = '"><img src=x onerror=boom()>';
@@ -216,8 +230,8 @@ const checks = {
   async 'a damaged file is named and never written over'() {
     for (const raw of ['', '{"app": ', 'null', '[]']) {
       const { page, hub, ctx } = await open(undefined, { raw });
-      await page.waitForSelector('#setup:not([hidden])');
-      assert.match(await page.textContent('#serr'), /damaged/);
+      await page.waitForSelector('#sorry:not([hidden])');
+      assert.match(await page.textContent('#swhy'), /damaged/);
       assert.equal(hub.puts, 0);
       await ctx.close();
     }
@@ -282,10 +296,12 @@ const checks = {
     const { page, ctx } = await open();
     await ready(page);
     await ctx.route('https://api.github.com/**', (r) => r.abort('internetdisconnected'));
+    await page.evaluate(() => Store.wipe());
     await page.reload();
-    await page.waitForSelector('#setup:not([hidden])');
-    assert.match(await page.textContent('#serr'), /Could not reach GitHub/);
-    await ctx.unroute('https://api.github.com/**');
+    await page.waitForSelector('#sorry:not([hidden])');
+    assert.match(await page.textContent('#swhy'), /Could not reach GitHub/);
+    assert.ok(await page.isHidden('#app'));
+    if (shots) await page.screenshot({ path: path.join(shots, 'sorry.png') });
     assert.ok(await page.evaluate(() => sessionStorage.getItem('training-session')));
   },
   async 'the login page explains setting up again and has a way back'() {
@@ -553,6 +569,246 @@ const checks = {
     await page.waitForTimeout(100);
     assert.ok(await page.isVisible('#msg'));
     assert.deepEqual(hub.errors, []);
+  },
+  async 'old data shows at once, and newer data takes its place'() {
+    const { page, hub } = await open();
+    await kept(page);
+    hub.edit((d) => Object.assign(d.plan[run], { date: '2026-12-26' }));
+    const go = hold(hub);
+    await page.reload();
+    await ready(page);
+    assert.match(await page.textContent('#head'), /Easy 5 km tomorrow/);
+    assert.match(await page.textContent('#upd'), /last read today at 12:30/);
+    await page.waitForFunction(() => /This is from last time/.test($('upd').textContent), null, {
+      polling: 50,
+    });
+    if (shots) await page.screenshot({ path: path.join(shots, 'old-data.png') });
+    // A window that was opened on the old data closes, because its buttons may be wrong now.
+    await page.click('#nopen');
+    const before = await page.evaluate(() => localStorage.getItem('training-copy'));
+    go();
+    await page.waitForFunction(() => !/tomorrow/.test($('head').textContent), null, { polling: 50 });
+    assert.equal(await page.locator('dialog[open]').count(), 0);
+    assert.match(await page.textContent('#msg'), /this window closed/);
+    assert.match(await page.textContent('#upd'), /last read today at 12:30\. *$/);
+    await page.waitForFunction((b) => localStorage.getItem('training-copy') !== b, before, { polling: 50 });
+    assert.deepEqual(hub.errors, []);
+  },
+  async 'when nothing is newer, the page does not move'() {
+    const { page, hub } = await open();
+    await kept(page);
+    const go = hold(hub);
+    await page.reload();
+    await ready(page);
+    await page.focus('#days button:nth-child(3)');
+    await page.evaluate(() => (document.activeElement.mark = 1));
+    go();
+    await page.waitForFunction(() => !db.old(), null, { polling: 50 });
+    assert.equal(await page.evaluate(() => document.activeElement.mark), 1);
+  },
+  async 'a save while old data shows is built on the newest data'() {
+    const { page, hub, msg } = await open();
+    await kept(page);
+    // Only a night came in, so your tap still means the same.
+    hub.edit((d) => (d.app.series.extra = 'new'));
+    const go = hold(hub);
+    await page.reload();
+    await ready(page);
+    await page.click('[data-day="2026-12-26"]');
+    await msg();
+    assert.match(await page.textContent('#msg'), /Checking for newer data/);
+    await page.waitForTimeout(200);
+    assert.equal(hub.puts, 0);
+    go();
+    await page.waitForFunction(() => /is now/.test($('msg').textContent), null, { polling: 50 });
+    assert.equal(hub.data().plan[run].date, '2026-12-26');
+    assert.equal(hub.data().app.series.extra, 'new');
+    assert.equal(hub.puts, 1);
+  },
+  async 'a tap on old trainings that have changed saves nothing and says so'() {
+    const { page, hub } = await open();
+    await kept(page);
+    // On the phone the same run was moved, and Garmin followed.
+    hub.edit((d) => Object.assign(d.plan[run], { date: '2026-12-25', garmin: 'synced', oldDate: null }));
+    const go = hold(hub);
+    await page.reload();
+    await ready(page);
+    await page.evaluate((id) => {
+      move(id, '2026-12-26');
+      move(id, '2026-12-27');
+    }, run);
+    await page.waitForTimeout(200);
+    go();
+    await page.waitForFunction(() => /Newer trainings came in/.test($('msg').textContent), null, {
+      polling: 50,
+    });
+    await page.waitForTimeout(300);
+    assert.equal(hub.puts, 0);
+    assert.equal(hub.data().plan[run].date, '2026-12-25');
+    // The same tap again counts, now that you have seen the new day.
+    await page.evaluate((id) => move(id, '2026-12-26'), run);
+    assert.deepEqual([hub.data().plan[run].date, hub.data().plan[run].oldDate], ['2026-12-26', '2026-12-25']);
+  },
+  async 'without GitHub the old data stays readable, a save fails clearly and trying again works'() {
+    const { page, hub } = await open();
+    await kept(page);
+    hub.before = async (q, route) => (await route.abort('internetdisconnected'), true);
+    await page.reload();
+    await ready(page);
+    await page.waitForSelector('#upd button');
+    assert.match(await page.textContent('#upd'), /cannot reach your data right now/);
+    if (shots) await page.screenshot({ path: path.join(shots, 'offline.png') });
+    await page.click('[data-day="2026-12-26"]');
+    await page.waitForFunction(() => /did not save/.test($('msg').textContent), null, { polling: 50 });
+    assert.match(await page.textContent('#head'), /tomorrow/);
+    hub.before = async () => {};
+    await page.click('#upd button');
+    await page.waitForFunction(() => !$('upd').querySelector('button'), null, { polling: 50 });
+    assert.equal(await page.evaluate(() => db.old()), false);
+    assert.equal(hub.puts, 0);
+  },
+  async 'a first open that fails can be tried again without the password'() {
+    const { page, hub } = await open();
+    await kept(page);
+    await page.evaluate(() => Store.wipe());
+    hub.before = async (q, route) => (
+      await route.fulfill({ status: 502, headers: { 'access-control-allow-origin': '*' }, body: '{}' }),
+      true
+    );
+    await page.reload();
+    await page.waitForSelector('#sorry:not([hidden])');
+    hub.before = async () => {};
+    await page.click('#retry');
+    await ready(page);
+    assert.match(await page.textContent('#head'), /tomorrow/);
+    assert.ok(await page.isHidden('#gate'));
+  },
+  async 'the empty dashboard shows while GitHub is slow'() {
+    const { page, hub } = await open();
+    await kept(page);
+    await page.evaluate(() => Store.wipe());
+    const go = hold(hub);
+    await page.reload();
+    await page.waitForSelector('#ghost');
+    assert.ok(await page.isHidden('#gate'));
+    assert.ok(await page.isHidden('#log'));
+    assert.ok(await page.isVisible('#lock'));
+    await page.waitForFunction(() => /slow to answer/.test($('nsub').textContent), null, {
+      polling: 50,
+      timeout: 8000,
+    });
+    if (shots) await page.screenshot({ path: path.join(shots, 'empty.png') });
+    go();
+    await ready(page);
+    assert.ok(await page.isHidden('#ghost'));
+    assert.doesNotMatch(await page.textContent('#nsub'), /slow/);
+  },
+  async 'a page in the background is drawn too'() {
+    const { page, ctx } = await open();
+    await ctx.addInitScript(() => (window.requestAnimationFrame = () => 0));
+    await page.reload();
+    await ready(page);
+    assert.match(await page.textContent('#head'), /Easy 5 km tomorrow/);
+  },
+  async 'the copy on this device is encrypted, and only the right key opens it'() {
+    const { page } = await open();
+    await kept(page);
+    const all = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    for (const word of ['Easy 5 km', 'garmin', 'plan', 'good', '2026-12-23'])
+      assert.ok(!all.includes(word), word + ' is readable');
+    assert.deepEqual(await page.evaluate(() => Object.keys(sessionStorage).sort()), [
+      'training-seen',
+      'training-session',
+      'training-since',
+      'was',
+    ]);
+    const read = (key) => page.evaluate((k) => Store.open(k).peek(), key);
+    assert.equal(await read('good'), true);
+    assert.equal(await read('goof'), false);
+    assert.equal(await page.evaluate(() => localStorage.getItem('training-copy')), null);
+  },
+  async 'logging out throws the copy away, also when a save arrives later'() {
+    const { page, hub, ctx } = await open();
+    await kept(page);
+    const other = await ctx.newPage();
+    await other.goto(`http://localhost:${port}/training-none`);
+    const copy = () => other.evaluate(() => localStorage.getItem('training-copy'));
+    let arrived;
+    hub.before = async (q) => {
+      if (q.method() !== 'PUT') return;
+      await new Promise((ok) => (arrived = ok));
+    };
+    await page.click('[data-day="2026-12-26"]');
+    await page.waitForTimeout(200);
+    await page.click('#lock');
+    assert.equal(await copy(), null);
+    arrived();
+    await page.waitForSelector('#setup:not([hidden])');
+    assert.equal(hub.data().plan[run].date, '2026-12-26');
+    await page.waitForTimeout(200);
+    assert.equal(await copy(), null);
+    assert.doesNotMatch(await page.evaluate(() => document.body.textContent), /Easy 5 km/);
+  },
+  async 'a copy from before logging out, or older than two weeks, is not opened'() {
+    const { page, ctx } = await open();
+    await kept(page);
+    const copy = await page.evaluate(() => localStorage.getItem('training-copy'));
+    const left = async (change) => {
+      await page.evaluate((c) => {
+        sessionStorage.removeItem('training-session');
+        localStorage.setItem('training-copy', c);
+      }, copy);
+      await change();
+      await page.reload();
+      await page.waitForSelector('#setup:not([hidden])');
+      return page.evaluate(() => localStorage.getItem('training-copy'));
+    };
+    assert.equal(await left(() => {}), copy);
+    await ctx.clock.setFixedTime(new Date('2027-01-06T13:00:00+01:00'));
+    assert.equal(await left(() => {}), null);
+    await ctx.clock.setFixedTime(new Date('2026-12-22T14:00:00+01:00'));
+    assert.equal(
+      await left(() => page.evaluate(() => localStorage.setItem('training-out', Date.now()))),
+      null,
+    );
+  },
+  async 'a key that GitHub no longer accepts closes the old data'() {
+    const { page, hub } = await open();
+    await kept(page);
+    hub.key = 'new';
+    await page.reload();
+    await page.waitForSelector('#setup:not([hidden])');
+    assert.match(await page.textContent('#serr'), /did not accept this access key/);
+    assert.ok(await page.isHidden('#app'));
+    assert.deepEqual(
+      await page.evaluate(() => [
+        localStorage.getItem('training-copy'),
+        sessionStorage.getItem('training-session'),
+      ]),
+      [null, null],
+    );
+  },
+  async 'after the password the data from last time shows before GitHub answers'() {
+    const { page, hub, ctx } = await open();
+    await kept(page);
+    await page.evaluate(() => Store.lock('good', 'password-123'));
+    await page.reload();
+    await kept(page);
+    const go = hold(hub),
+      tab = await ctx.newPage();
+    await tab.goto(`http://localhost:${port}/`);
+    await tab.waitForSelector('#login:not([hidden])');
+    await tab.fill('#pw', 'wrong-password');
+    await tab.click('#login .ink');
+    await tab.waitForFunction(() => /not right/.test($('lerr').textContent), null, { polling: 50 });
+    assert.ok(await tab.isHidden('#app'));
+    await tab.fill('#pw', 'password-123');
+    await tab.click('#login .ink');
+    await ready(tab);
+    assert.equal(await tab.evaluate(() => db.old()), true);
+    assert.equal(await tab.inputValue('#pw'), '');
+    go();
+    await tab.waitForFunction(() => !db.old(), null, { polling: 50 });
   },
 };
 (async () => {

@@ -8,6 +8,9 @@ const Store = (() => {
     SINCE = 'training-since',
     SEEN = 'training-seen',
     OUT = 'training-out',
+    COPY = 'training-copy',
+    // An older copy is more confusing than helpful, and private data should not lie around.
+    COPY_AGE = 14 * 864e5,
     // An open page logs out after this long without a tap. A look once a day, at any hour, never reaches it.
     IDLE = 36 * 36e5,
     YEAR = 366 * 864e5,
@@ -55,7 +58,66 @@ const Store = (() => {
     const r = await call(t, base);
     if (!r.private) throw new Error('public');
   }
+  // The last data this device has seen, so the page opens at once. It is encrypted with a key made from the GitHub
+  // access key, which itself is only kept behind the password. So the copy opens for nobody who could not open the
+  // data on GitHub, and it is thrown away on logging out. It is only for looking at: saves always start from GitHub.
+  const copyKey = async (t, salt) =>
+    crypto.subtle.deriveKey(
+      { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode(COPY) },
+      await crypto.subtle.importKey('raw', new TextEncoder().encode(t), 'HKDF', false, ['deriveKey']),
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt'],
+    );
+  const wipe = () => localStorage.removeItem(COPY);
+  let writes = 0;
+  // `mine` tells if this page may still keep a copy. It is asked again after encrypting, right before writing,
+  // so a save that ends after logging out leaves nothing behind.
+  async function keepCopy(t, data, sha, mine) {
+    const n = ++writes;
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16)),
+        iv = crypto.getRandomValues(new Uint8Array(12)),
+        ct = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv },
+          await copyKey(t, salt),
+          new TextEncoder().encode(JSON.stringify([sha, data])),
+        );
+      if (n === writes && mine())
+        localStorage.setItem(
+          COPY,
+          JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(ct), at: Date.now() }),
+        );
+    } catch {
+      // Full or blocked storage: the page works without a copy.
+      wipe();
+    }
+  }
+  // Gives [sha, data], or nothing when there is no copy that this key may open.
+  async function readCopy(t) {
+    try {
+      const s = JSON.parse(localStorage.getItem(COPY));
+      if (!s) return;
+      const text = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: un(s.iv) },
+        await copyKey(t, un(s.salt)),
+        un(s.ct),
+      );
+      return JSON.parse(new TextDecoder().decode(text));
+    } catch {
+      wipe();
+    }
+  }
+  // A copy that is too old, or from before the last time you logged out, is never opened.
+  try {
+    const { at } = JSON.parse(localStorage.getItem(COPY)) ?? { at: Date.now() },
+      age = Date.now() - at;
+    if (!(age >= -36e5 && age < COPY_AGE) || at < +localStorage.getItem(OUT)) wipe();
+  } catch {
+    wipe();
+  }
   async function lock(t, pw) {
+    wipe();
     const salt = crypto.getRandomValues(new Uint8Array(16)),
       iv = crypto.getRandomValues(new Uint8Array(12)),
       ct = await crypto.subtle.encrypt(
@@ -84,7 +146,20 @@ const Store = (() => {
       cb = () => {},
       busy = false,
       saves = 0,
-      trouble = null;
+      trouble = null,
+      // True while the page shows the copy and GitHub has not answered yet.
+      old = false,
+      // Goes up when GitHub turned out to have other trainings than the copy on the screen.
+      era = 0,
+      asking,
+      live = false,
+      gone = () => {};
+    // Shows the data and keeps the copy up to date. `same` says that only the line about loading has to change,
+    // so nothing moves under your finger.
+    const tell = (same) => {
+      cb(data, same);
+      if (!old && live) keepCopy(t, data, sha, () => sessionStorage.getItem(SES) === t && !ended());
+    };
     const get = async () => {
       let f = await call(t, base + '/contents/data.json');
       const id = f.sha;
@@ -101,9 +176,46 @@ const Store = (() => {
       if (e.status !== 404) throw e;
       return [{}, undefined];
     };
+    // One more try when GitHub has a hiccup. Without a connection there is no point in asking again at once.
+    const twice = (f) =>
+      f().catch(async (e) => {
+        if (!(e.status >= 500)) throw e;
+        await new Promise((ok) => setTimeout(ok, 500));
+        return f();
+      });
     const load = async () => {
-      [, [data, sha]] = await Promise.all([check(t), get().catch(missing)]);
-      cb(data);
+      [, [data, sha]] = await Promise.all([twice(() => check(t)), twice(get).catch(missing)]);
+    };
+    // What decides about a move or a log. Other changes, such as a new night, do not matter for a save.
+    const trainings = (d) => JSON.stringify([d.plan, d.acts, d.app?.garmin?.acts]);
+    // Gets the data behind the copy on the screen. Everyone who needs it waits for the same answer.
+    const renew = () =>
+      (asking ??= (async () => {
+        try {
+          const [, [d, id]] = await Promise.all([twice(() => check(t)), twice(get)]),
+            same = id === sha;
+          if (trainings(d) !== trainings(data)) era++;
+          [data, sha, old, trouble] = [d, id, false, null];
+          tell(same);
+        } catch (e) {
+          if (denied(e)) {
+            wipe();
+            gone();
+          }
+          trouble = e;
+          cb(data, true);
+          throw e;
+        } finally {
+          asking = null;
+        }
+      })());
+    // Tries again by itself, first soon and then less often.
+    const chase = async () => {
+      for (const s of [0, 5, 15, 40]) {
+        await new Promise((ok) => setTimeout(ok, s * 1000));
+        if (!old) return;
+        if (await renew().then(() => 1, denied)) return;
+      }
     };
     // 'app/garmin/acts/g1' names one entry; 'parent' is the object that holds it.
     const find = (d, p, make) => {
@@ -135,6 +247,8 @@ const Store = (() => {
       }
     };
     async function commit() {
+      // Never build a save on the copy.
+      if (old) await renew();
       const list = ops,
         was = sha;
       ops = [];
@@ -172,9 +286,9 @@ const Store = (() => {
           }
         }
         trouble = null;
-        cb(data);
+        tell();
       } catch (e) {
-        if (sha !== was) cb(data);
+        if (sha !== was) tell();
         throw e;
       } finally {
         busy = false;
@@ -182,6 +296,7 @@ const Store = (() => {
     }
     const fresh = async () => {
       if (document.hidden || busy || ops.length) return;
+      if (old) return renew().catch(() => {});
       const n = saves,
         was = sha,
         had = trouble;
@@ -193,25 +308,41 @@ const Store = (() => {
         trouble = null;
       } catch (e) {
         if (n !== saves) return;
+        if (denied(e)) wipe();
         trouble = e;
       }
-      if (sha !== was || trouble !== had) cb(data);
+      if (sha !== was) tell();
+      else if (trouble !== had) cb(data, true);
     };
     return {
-      load: async () => {
-        await load();
+      // Shows the copy when there is one. Without one, load() has to come first.
+      peek: async () => {
+        const c = await readCopy(t);
+        if (c) [sha, data, old] = [...c, true];
+        return old;
+      },
+      load,
+      // From here on the page shows this data. `f` runs on every change, `g` when GitHub no longer lets this key in.
+      onData(f, g) {
+        [cb, gone, live] = [f, g, true];
+        tell();
+        if (old) chase();
         document.addEventListener('visibilitychange', fresh);
         addEventListener('online', fresh);
         setInterval(fresh, 120000);
       },
       commit,
+      // Waits for GitHub while the copy is on the screen. Gives false when that brought other trainings.
+      settled: async (seen) => {
+        if (old) await renew();
+        return seen === era;
+      },
+      era: () => era,
+      old: () => old,
+      retry: () => (old ? renew().catch(() => {}) : fresh()),
       trouble: () => trouble,
       drop() {
         ops = [];
-      },
-      onData(f) {
-        cb = f;
-        f(data);
       },
       doc: (p) => ({
         set: async (v) => {
@@ -226,8 +357,19 @@ const Store = (() => {
       }),
     };
   }
+  // GitHub says this key may not see the data (any more), or the data is not private.
+  const denied = (e) => [401, 403, 404].includes(e.status) || e.message === 'public';
+  // Why this page has to close: 'out' after logging out in any tab, 'idle' after a long time without a tap.
+  const ended = () =>
+    !sessionStorage.getItem(SES) || +localStorage.getItem(OUT) > +sessionStorage.getItem(SINCE)
+      ? 'out'
+      : Date.now() - (sessionStorage.getItem(SEEN) ?? Date.now()) > IDLE
+        ? 'idle'
+        : '';
   return {
     owner,
+    denied,
+    wipe,
     jobs: `https://github.com/${owner}/${repo}/actions`,
     secrets: `https://github.com/${owner}/${repo}/settings/secrets/actions`,
     check,
@@ -244,16 +386,13 @@ const Store = (() => {
       if (Date.now() - sessionStorage.getItem(SEEN) > 60000) sessionStorage.setItem(SEEN, Date.now());
     },
     session: () => sessionStorage.getItem(SES),
-    // Why this page has to close: 'out' after logging out in any tab, 'idle' after a long time without a tap.
-    ended: () =>
-      !sessionStorage.getItem(SES) || +localStorage.getItem(OUT) > +sessionStorage.getItem(SINCE)
-        ? 'out'
-        : Date.now() - (sessionStorage.getItem(SEEN) ?? Date.now()) > IDLE
-          ? 'idle'
-          : '',
+    ended,
     leave: () => [SES, SINCE, SEEN].forEach((k) => sessionStorage.removeItem(k)),
     // Other tabs notice this and close too.
-    leaveAll: () => localStorage.setItem(OUT, Date.now()),
+    leaveAll: () => {
+      localStorage.setItem(OUT, Date.now());
+      wipe();
+    },
     // GitHub does not let a web page read when a key ends, so this counts a year from the setup, as the link asks for.
     ends: () => {
       try {
@@ -265,3 +404,5 @@ const Store = (() => {
     },
   };
 })();
+// With a login in this tab the page starts as the dashboard itself, still empty, instead of as the login box.
+if (Store.session() && !Store.ended()) document.documentElement.className = 'in';

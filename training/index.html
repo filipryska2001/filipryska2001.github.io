@@ -11,6 +11,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
+    <link rel="preconnect" href="https://api.github.com" crossorigin />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="favicon.ico?v=2" sizes="48x48" />
     <link rel="icon" href="icon-96.png?v=2" sizes="96x96" type="image/png" />
@@ -22,6 +23,73 @@
     <link rel="stylesheet" href="style.css?v=4" />
     <link rel="stylesheet" href="gym.css?v=4" />
     <link rel="stylesheet" href="detail.css?v=4" />
+    <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
+         ahead for scripts further down, and those would load one after another. store.js is not deferred, because
+         it knows if you are logged in and so what to show while the rest loads. -->
+    <script defer src="util.js?v=4"></script>
+    <script defer src="plan.js?v=4"></script>
+    <script defer src="charts.js?v=4"></script>
+    <script defer src="coach.js?v=4"></script>
+    <script defer src="gym.js?v=4"></script>
+    <script defer src="detail.js?v=4"></script>
+    <script defer src="review.js?v=4"></script>
+    <script defer src="goal.js?v=4"></script>
+    <script defer src="app.js?v=4"></script>
+    <script src="store.js?v=4"></script>
+    <style>
+      /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
+      .in #gate,
+      html:not(.in) #ghost,
+      .in #log,
+      .in #upd {
+        display: none;
+      }
+      .in #app {
+        display: block !important;
+      }
+      .in #plabel,
+      .in .nact {
+        visibility: hidden;
+      }
+      .in #nsub {
+        min-height: 1.5em;
+      }
+      #days i {
+        height: 92px;
+        border-radius: 12px;
+        background: var(--chip);
+      }
+
+        #days i {
+          height: 78px;
+        }
+      }
+      @media (max-width: 560px) {
+        #days i {
+          height: 78px;
+        }
+      }
+      #ghost div {
+        height: 280px;
+        margin-bottom: 18px;
+        opacity: 0.75;
+      }
+      /* A page that opens at once never shows the empty shapes. */
+      .in #next,
+      .in #ghost {
+        animation: ghost 0.25s 0.2s both;
+      }
+      @keyframes ghost {
+        from {
+          opacity: 0;
+        }
+      }
+      #upd button {
+        display: block;
+        min-height: 44px;
+        margin-top: 8px;
+      }
+    </style>
   </head>
   <body>
     <div id="bg" aria-hidden="true"></div>
@@ -78,6 +146,15 @@
             <div class="btns"><button type="button" id="back">Back to login</button></div>
           </div>
         </form>
+        <div id="sorry" hidden>
+          <h1>Your training did not open</h1>
+          <p id="swhy" role="alert"></p>
+          <p class="help">Your trainings are safe on GitHub. This page also tries again by itself.</p>
+          <div class="btns">
+            <button type="button" class="ink" id="retry">Try again</button
+            ><button type="button" id="bye">Log out</button>
+          </div>
+        </div>
         <p id="nojs">
           Opening your training.
           <span class="slow"
@@ -97,11 +174,13 @@
         </div>
         <section id="next" aria-label="Your next training">
           <p class="kick">Next training</p>
-          <h1 id="head">Loading your training</h1>
+          <h1 id="head">Loading</h1>
           <p id="nsub"></p>
           <div id="pick">
             <p id="plabel">Pick the day you want to do it</p>
-            <div id="days" class="days" role="group" aria-labelledby="plabel"></div>
+            <div id="days" class="days" role="group" aria-labelledby="plabel">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
           </div>
           <div class="nact">
             <button class="main" id="nopen">See the workout</button><span id="nsets"></span
@@ -112,6 +191,10 @@
         <p id="today"></p>
         <p id="upd"></p>
       </header>
+      <main id="ghost" aria-hidden="true">
+        <div class="card"></div>
+        <div class="card"></div>
+      </main>
       <main id="main" hidden>
         <section class="card week">
           <div class="wk">
@@ -255,15 +338,5 @@
       <div id="tip"></div>
       <div id="msg" role="status" popover="manual"></div>
     </div>
-    <script src="store.js?v=4"></script>
-    <script src="util.js?v=4"></script>
-    <script src="plan.js?v=4"></script>
-    <script src="charts.js?v=4"></script>
-    <script src="coach.js?v=4"></script>
-    <script src="gym.js?v=4"></script>
-    <script src="detail.js?v=4"></script>
-    <script src="review.js?v=4"></script>
-    <script src="goal.js?v=4"></script>
-    <script src="app.js?v=4"></script>
   </body>
 </html>

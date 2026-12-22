@@ -72,15 +72,17 @@ function synced() {
   const at = new Date(S.app.get('summary')?.updatedAt ?? NaN),
     now = new Date(),
     hours = (now - at) / 36e5,
-    // The job reads from about 6 to 23 in Denmark, so a gap over night is normal.
-    late = !(hours <= 6) && (now.getUTCHours() >= 8 || hours > 24),
     e = db?.trouble?.(),
+    // Until GitHub has answered, the page cannot know what is missing, so it does not warn yet.
+    old = !!db?.old?.() && !e,
+    // The job reads from about 6 to 23 in Denmark, so a gap over night is normal.
+    late = !old && !(hours <= 6) && (now.getUTCHours() >= 8 || hours > 24),
     d = iso(at),
     time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     when = d === today() ? 'today' : d === add(today(), -1) ? 'yesterday' : 'on ' + fd(d);
   let text = isNaN(at) ? 'Garmin has not been read yet.' : `Garmin was last read ${when} at ${time}.`;
   // The job says why it could not read Garmin. Older data has no such reason.
-  const fault = S.app.get('sync')?.error;
+  const fault = !old && S.app.get('sync')?.error;
   if (fault === 'key')
     text += ' Garmin refused the key, so new trainings do not come in. Make a new key and save it on GitHub.';
   else if (fault === 'away') text += ' Garmin does not answer right now. The next hour tries again.';
@@ -94,6 +96,7 @@ function synced() {
       e.status === 401
         ? 'Your access key has expired. Log out and choose Set up again.'
         : 'The app cannot reach your data right now, so this may be old. ' + text;
+  if (old && performance.now() - opened > 1500) text = 'This is from last time. Checking for newer data.';
   $('upd').textContent = text + ' ';
   $('upd').className = late || e || fault ? 'late' : '';
   if ((late || fault) && !e) {
@@ -106,7 +109,18 @@ function synced() {
     });
     $('upd').append(a);
   }
+  if (e && e.status !== 401) {
+    const b = document.createElement('button');
+    b.textContent = 'Try again';
+    b.onclick = async () => {
+      b.disabled = true;
+      await db.retry();
+      synced();
+    };
+    $('upd').append(b);
+  }
 }
+let opened = 0;
 function draw() {
   // One part with odd data must not take the rest of the page down.
   for (const part of [next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
@@ -118,11 +132,6 @@ function draw() {
       });
     }
 }
-let q;
-const later = () => {
-  cancelAnimationFrame(q);
-  q = requestAnimationFrame(draw);
-};
 function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
@@ -156,20 +165,27 @@ function openS(id) {
   $('sd').scrollTop = 0;
 }
 const oops = (e) =>
-  e.message === 'changed'
-    ? 'This training changed in the meantime, for example because Garmin came in. Look again and retry if you still need to.'
-    : e.message === 'broken'
-      ? 'That did not save, because data.json on GitHub is damaged. Go back to its last good version there.'
-      : e.status === 401 || e.status === 403
-        ? 'GitHub refused the save. Your access key may have expired, so log out and set up again.'
-        : e.status === 429
-          ? 'GitHub needs a break from this app. Try again in an hour.'
-          : 'That did not save. Check your connection and try again.';
+  e.message === 'newer'
+    ? 'Newer trainings came in just now, so nothing was changed. Look again and retry if you still need to.'
+    : e.message === 'changed'
+      ? 'This training changed in the meantime, for example because Garmin came in. Look again and retry if you still need to.'
+      : e.message === 'broken'
+        ? 'That did not save, because data.json on GitHub is damaged. Go back to its last good version there.'
+        : e.status === 401 || e.status === 403
+          ? 'GitHub refused the save. Your access key may have expired, so log out and set up again.'
+          : e.status === 429
+            ? 'GitHub needs a break from this app. Try again in an hour.'
+            : 'That did not save. Check your connection and try again.';
 // One save at a time, so two quick taps cannot lose each other.
 let line = Promise.resolve();
-const act = (f, ok) =>
-  (line = line.then(async () => {
+const act = (f, ok) => {
+  const seen = db.era();
+  return (line = line.then(async () => {
     try {
+      // You may have tapped while the page still showed the data from last time. Then GitHub answers first, and
+      // the tap only counts when the trainings are still the ones you saw.
+      if (db.old()) say('Checking for newer data, then this is saved.');
+      if (!(await db.settled(seen))) throw new Error('newer');
       await f();
       await db.commit();
       typeof ok === 'function' ? ok() : say(ok);
@@ -180,6 +196,7 @@ const act = (f, ok) =>
       return false;
     }
   }));
+};
 const eff = () =>
   ($('efft').textContent =
     $('f-eff').value +
@@ -395,19 +412,37 @@ function start(store) {
   db = store;
   $('app').hidden = false;
   $('gate').hidden = true;
-  store.onData((d) => {
-    for (const c of ['app', 'plan', 'acts', 'changes']) S[c] = new Map(Object.entries(d[c] || {}));
-    // Leave out entries the page cannot show. They stay in the file.
-    const good = (m, f) => new Map([...m].filter(([, x]) => x && typeof x === 'object' && f(x))),
-      dated = (x) => /^\d{4}-\d\d-\d\d$/.test(x.date);
-    S.plan = good(S.plan, dated);
-    S.changes = good(S.changes, (x) => x.at);
-    mine = good(S.acts, dated);
-    S.acts = new Map([...good(Object.entries(S.app.get('garmin')?.acts || {}), dated), ...mine]);
-    $('main').hidden = !S.app.size;
-    if (!S.app.size) $('nsub').textContent = 'There is no training data here yet.';
-    later();
-  });
+  opened = performance.now();
+  if (store.old()) setTimeout(synced, 1600);
+  let era = store.era();
+  store.onData(
+    (d, same) => {
+      if (same) return synced();
+      // A window that was opened on the data from last time may be wrong now. The form to log a training is fine.
+      if (era !== store.era()) {
+        era = store.era();
+        const open = document.querySelectorAll('dialog[open]:not(#ld)');
+        for (const w of open) w.close();
+        if (open.length)
+          say('Newer trainings came in just now, so this window closed. You can open it again.');
+      }
+      for (const c of ['app', 'plan', 'acts', 'changes']) S[c] = new Map(Object.entries(d[c] || {}));
+      // Leave out entries the page cannot show. They stay in the file.
+      const good = (m, f) => new Map([...m].filter(([, x]) => x && typeof x === 'object' && f(x))),
+        dated = (x) => /^\d{4}-\d\d-\d\d$/.test(x.date);
+      S.plan = good(S.plan, dated);
+      S.changes = good(S.changes, (x) => x.at);
+      mine = good(S.acts, dated);
+      S.acts = new Map([...good(Object.entries(S.app.get('garmin')?.acts || {}), dated), ...mine]);
+      $('main').hidden = !S.app.size;
+      if (!S.app.size) $('nsub').textContent = 'There is no training data here yet.';
+      // Drawn right here and not in the next frame: a page in the background gets no frames, and then it would say
+      // that it is loading until you look at it.
+      draw();
+    },
+    () => location.reload(),
+  );
+  document.documentElement.classList.remove('in');
 }
 let day = today();
 setInterval(() => {
@@ -420,12 +455,13 @@ setInterval(() => {
 
 // Login. The GitHub access key is kept encrypted with the password; nothing personal is in this app's code.
 const show = (id) => {
+  document.documentElement.classList.remove('in');
   $('nojs').hidden = true;
-  for (const f of ['login', 'setup']) $(f).hidden = f !== id;
+  for (const f of ['login', 'setup', 'sorry']) $(f).hidden = f !== id;
   $('gate').hidden = false;
   $('app').hidden = true;
   $('again').hidden = !Store.known();
-  $(id === 'login' ? 'pw' : 'tok').focus();
+  $({ login: 'pw', setup: 'tok', sorry: 'retry' }[id]).focus();
 };
 // GitHub wants a different name for every key, so the name carries the time.
 $('mk').href =
@@ -434,12 +470,57 @@ $('mk').href =
   '&description=Lets+my+training+dashboard+read+and+save+my+data&target_name=' +
   Store.owner +
   '&expires_in=366&contents=write';
+// Opens with the data from last time when this device has it, and otherwise waits for GitHub.
 const begin = async (t) => {
-  const st = Store.open(t);
-  await st.load();
+  const st = Store.open(t),
+    slow = setTimeout(() => ($('nsub').textContent = 'GitHub is slow to answer. Still trying.'), 5000);
+  try {
+    if (!(await st.peek())) await st.load();
+  } finally {
+    clearTimeout(slow);
+    $('nsub').textContent = '';
+  }
+  if (closing) return;
   Store.keep(t);
   start(st);
 };
+// Shows the empty dashboard while the data is on its way. When it does not come, this says why.
+const enter = async (t, form) => {
+  document.documentElement.classList.add('in');
+  try {
+    await begin(t);
+  } catch (e) {
+    if (e.status === 401) Store.leave();
+    if (Store.denied(e)) {
+      show(form);
+      $(form === 'login' ? 'lerr' : 'serr').textContent = why(e);
+    } else sorry(e, t, form);
+  }
+};
+// The key is fine but the data did not come, so there is no need for the password again.
+let again;
+function sorry(e, t, form) {
+  const from = Date.now(),
+    go = async () => {
+      if ($('retry').disabled) return;
+      clearTimeout(again);
+      // After half an hour it starts over, so a page left alone asks for what it needs again.
+      if (Date.now() - from > 18e5 || (Store.session() && Store.ended())) return location.reload();
+      $('retry').disabled = true;
+      try {
+        await begin(t);
+      } catch (x) {
+        if (Store.denied(x)) return enter(t, form);
+        $('swhy').textContent = why(x);
+        again = setTimeout(go, 20000);
+      }
+      $('retry').disabled = false;
+    };
+  $('swhy').textContent = why(e);
+  $('retry').onclick = go;
+  again = setTimeout(go, 20000);
+  show('sorry');
+}
 const why = (e) =>
   e.message === 'public'
     ? 'The training-data repository is public. Make it private on GitHub first, so nobody else can read your data.'
@@ -451,7 +532,7 @@ const why = (e) =>
           ? 'This access key cannot open the training-data repository. Check that you picked that repository.'
           : e.status === 429
             ? 'GitHub needs a break from this app. Try again in an hour.'
-            : 'Could not reach GitHub. Check your connection and try again.';
+            : 'Could not reach GitHub. Check your connection.';
 const wait = (f, on) => {
   f.querySelector('.ink').disabled = on;
 };
@@ -470,12 +551,8 @@ $('login').onsubmit = async (e) => {
     wait(e.target, false);
     return;
   }
-  try {
-    await begin(t);
-    $('pw').value = '';
-  } catch (x) {
-    $('lerr').textContent = why(x);
-  }
+  $('pw').value = '';
+  await enter(t, 'login');
   wait(e.target, false);
 };
 $('setup').onsubmit = async (e) => {
@@ -490,8 +567,8 @@ $('setup').onsubmit = async (e) => {
   try {
     await Store.check(t);
     await Store.lock(t, $('p1').value);
-    await begin(t);
     e.target.reset();
+    await enter(t, 'setup');
   } catch (x) {
     $('serr').textContent = why(x);
   }
@@ -506,7 +583,8 @@ let closing = false;
 const quit = async () => {
   if (closing) return;
   closing = true;
-  $('app').hidden = true;
+  document.documentElement.classList.remove('in');
+  $('app').hidden = $('sorry').hidden = true;
   $('gate').hidden = $('nojs').hidden = false;
   $('nojs').textContent = 'Logging out.';
   await Promise.race([line, new Promise((ok) => setTimeout(ok, 15000))]);
@@ -516,13 +594,19 @@ const watch = () => {
   if ($('app').hidden || document.hidden) return;
   if (Store.ended()) quit();
 };
-$('lock').onclick = () => {
+$('lock').onclick = $('bye').onclick = () => {
   Store.leaveAll();
   Store.leave();
   quit();
 };
 // Hidden tabs hear of it here at once, and tabs that were asleep when they come back.
-addEventListener('storage', () => !$('app').hidden && Store.ended() && quit());
+addEventListener('storage', (e) => {
+  if ($('app').hidden) {
+    // Still opening, or waiting to try again.
+    if (e.key === 'training-out' && (!$('sorry').hidden || document.documentElement.className)) quit();
+  } else if (Store.ended()) quit();
+});
+addEventListener('online', () => !$('sorry').hidden && $('retry').click());
 document.addEventListener('visibilitychange', watch);
 addEventListener('pageshow', watch);
 setInterval(watch, 60000);
@@ -535,27 +619,20 @@ for (const e of ['pointerdown', 'keydown'])
     },
     true,
   );
-(async () => {
+(() => {
   const t = Store.session(),
-    end = t && Store.ended();
-  let x;
+    end = t && Store.ended(),
+    form = Store.known() ? 'login' : 'setup';
+  if (t && !end) return enter(t, form);
   if (end) {
     Store.leave();
+    Store.wipe();
     // Sets that were not saved yet stay after a long break, but not after logging out.
     if (end === 'out')
       for (const k of Object.keys(sessionStorage))
         if (k.startsWith('training-')) sessionStorage.removeItem(k);
-  } else if (t)
-    try {
-      return await begin(t);
-    } catch (e) {
-      x = e;
-      // Without a connection the key is still good, so open again as soon as there is one.
-      if (e.status === 401) Store.leave();
-      else if (!e.status) addEventListener('online', () => location.reload(), { once: true });
-    }
-  show(Store.known() ? 'login' : 'setup');
-  if (end === 'idle' && Store.known())
+  }
+  show(form);
+  if (end === 'idle' && form === 'login')
     $('lerr').textContent = 'You were logged out because this page was not used for a day and a half.';
-  if (x) $(Store.known() ? 'lerr' : 'serr').textContent = why(x);
 })();
