@@ -4,15 +4,16 @@ const assert = require('node:assert/strict');
 const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
-const ctx = vm.createContext({ console });
-for (const f of ['util', 'plan', 'coach'])
+const ctx = vm.createContext({ console, document: { addEventListener() {} } });
+for (const f of ['util', 'plan', 'coach', 'goal'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../training', f + '.js'), 'utf8'), ctx, {
     filename: f,
   });
-const { adapt, clash, clearDay, hint, missedOne, coachText, isFresh } = vm.runInContext(
-  '({ adapt, clash, clearDay, hint, missedOne, coachText, isFresh })',
-  ctx,
-);
+const { adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap } =
+  vm.runInContext(
+    '({ adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap })',
+    ctx,
+  );
 const plain = (x) => JSON.parse(JSON.stringify(x));
 // March 2030: the 4th is a Monday.
 const d = (n) => '2030-03-' + String(n).padStart(2, '0');
@@ -227,4 +228,158 @@ test('coach: written text is used only while no newer data exists', () => {
   assert.equal(fresh({ writtenAt: d(5) + 'T12:00:00+01:00' }, acts(act(5, { time: '17:00' }))), false);
   assert.equal(fresh({ writtenAt: d(5) + 'T20:00:00+01:00' }, acts(act(5, { time: '17:00' }))), true);
   assert.equal(fresh({ coach: [] }), false);
+});
+
+test('adapt: "I did this" finishes that session, whatever the effort or the week', () => {
+  const p = plan({ e: run(5), h: hardRun(7), old: run(1) }),
+    first = (a, want) => adapt(p, a, none, NOW, want)[0][0];
+  assert.equal(first(act(5, { effort: 8 }), 'e'), 'e');
+  assert.equal(first(act(5, { effort: 8 })), 'h');
+  assert.equal(first(act(4), 'old'), 'old');
+  assert.notEqual(first(act(5, { kind: 'run' }), 'gone'), undefined);
+});
+test('reason: sentences about other days go when they stop being true', () => {
+  const why = 'Add 2.5 kg. Moved to Friday so you can rest. Your legs worked yesterday.',
+    p = (o) => plan({ g: gym(6, { why, ...o }), b: gym(5) }),
+    say = (m) => reason('g', m, none, NOW);
+  assert.equal(say(p()), why);
+  assert.equal(say(p({ staleWhy: why })), 'Add 2.5 kg.');
+  assert.equal(say(p({ staleWhy: 'An older text.' })), why, 'a new text counts again');
+  assert.equal(say(plan({ g: gym(6, { why }) })), 'Add 2.5 kg. Moved to Friday so you can rest.');
+  assert.equal(say(plan({ g: gym(6) })), '');
+  const moves = adapt(plan({ g: gym(6, { why }) }), act(5, { kind: 'gym' }), none, NOW);
+  assert.equal(moves[0][1].staleWhy, why);
+});
+test('missed: letting go is said for two days, not all week', () => {
+  const m = (now) => missedOne(plan({ a: gym(5), h: hardRun(8), b: gym(9), c: gym(7) }), none, d(now));
+  assert.equal(m(6).next.date, d(7));
+  const p = plan({ a: gym(1), b: gym(5) });
+  assert.equal(missedOne(p, none, d(3)).day, d(3));
+  assert.equal(missedOne(p, none, d(4)), null);
+  assert.equal(missedOne(plan({ t: hardRun(3, { title: '5 km time trial' }) }), none, d(7)).day, d(7));
+  assert.equal(missedOne(plan({ t: hardRun(3, { title: '5 km time trial' }) }), none, d(8)), null);
+});
+test('coach: easy runs are judged by measured minutes only, in one sentence', () => {
+  const done = (n, easyMin, o) => [
+      ['p' + n, run(n, { status: 'done', doneBy: 'a' + n })],
+      ['a' + n, { date: d(n), kind: 'run', name: 'Run', min: 30, easyMin, hardMin: 28 - easyMin, ...o }],
+    ],
+    line = (...r) =>
+      tell({ plan: new Map(r.map((x) => x[0])), acts: new Map(r.map((x) => x[1])) }).coach.filter((c) =>
+        /easy run/.test(c.title),
+      );
+  const [good] = line(done(20, 25), done(22, 27), done(26, 26), done(10, 0));
+  assert.ok(good.good);
+  assert.equal(
+    good.text,
+    'Your heart rate was in zones 1 and 2 for 78 of 90 minutes in your last 3 easy runs.',
+  );
+  const bad = line(done(27, 4));
+  assert.equal(bad.length, 1);
+  assert.ok(!bad[0].good);
+  assert.match(bad[0].text, /4 of 30 minutes in your last easy run, so slow down/);
+  const all = tell({
+    plan: new Map([done(27, 4)[0]]),
+    acts: new Map([done(27, 4)[1]]),
+  }).coach.map((c) => c.title);
+  assert.ok(!all.includes('You did a hard run this past week'), 'not praised as a hard run at the same time');
+  assert.deepEqual(line(done(26, 26, { note: 'heart rate is an estimate' })), []);
+  assert.deepEqual(line(done(26, 26, { easyMin: undefined })), []);
+  assert.deepEqual(line(done(26, 0, { hardMin: 0 })), [], 'no heart rate at all');
+  assert.deepEqual(line(done(3, 26), [['q', run(27)], done(27, 0)[1]]), [], 'too long ago');
+});
+test('coach: a hard run in the coming week is not something to work on', () => {
+  const a = acts(act(10, { hardMin: 20 })),
+    t = (n) =>
+      titles({ acts: new Map([...a, ['x', act(27, { hardMin: 0 })]]), plan: plan({ h: hardRun(n) }) });
+  assert.ok(!t(30).some((x) => /last hard run/.test(x)));
+  assert.ok(t(28 + 3).every((x) => !/last hard run/.test(x)));
+  const next = tell({
+    acts: acts(act(28, { effort: 8 })),
+    plan: plan({ h: hardRun(29) }),
+  }).coach.find((c) => /did a hard run/.test(c.title));
+  assert.match(next.text, /Intervals is planned tomorrow, so move it if your legs feel heavy/);
+});
+
+const sess = (n, o) => run(n, { garminName: 'Plan · ' + o.title, steps: ['Go'], ...o });
+const oldPlan = (status = 'done') =>
+  plan({
+    a: sess(4, { kind: 'gym', title: 'Gym A', min: 50, status }),
+    b: sess(8, { kind: 'gym', title: 'Gym B', min: 50, status }),
+    b2: sess(9, { kind: 'gym', title: 'Gym B', steps: ['Skip squats today'], status }),
+    x: sess(9, { kind: 'gym', title: 'Gym session', garminName: '', status }),
+    e5: sess(5, { title: 'Easy 5 km', min: 32, status }),
+    e6: sess(7, { title: 'Easy 6 km', min: 38, status }),
+    e7: sess(10, { title: 'Easy 7 km', min: 44, status }),
+    i3: sess(6, { title: 'Intervals 3', min: 31, hard: true, status }),
+    i4: sess(13, { title: 'Intervals 4', min: 38, hard: true, status }),
+    t: sess(17, { title: '5 km time trial', min: 40, hard: true, status }),
+  });
+const trialDone = new Map([['g', { date: d(17), kind: 'run', min: 27, hardMin: 22 }]]);
+test('propose: nothing while something is planned, or without a plan to copy', () => {
+  assert.equal(propose(none, none, NOW).length, 0);
+  assert.equal(propose(plan({ e: run(5), g: gym(1) }), none, NOW).length, 0);
+  assert.equal(propose(plan({ e: run(1), g: gym(1) }), none, NOW).length, 0);
+});
+test('propose: four safe weeks from sessions Garmin already knows', () => {
+  for (const [p, now, a] of [
+    [oldPlan(), d(17), trialDone],
+    [oldPlan(), d(18), trialDone],
+    [oldPlan(), d(21), trialDone],
+    [oldPlan('planned'), d(18), none],
+    [oldPlan(), d(30), none],
+  ]) {
+    const list = plain(propose(p, a, now)),
+      known = new Set([...p.values()].map((x) => x.garminName)),
+      weeks = {},
+      dates = list.map(([, x]) => x.date);
+    assert.ok(list.length >= 14 && list.length <= 16);
+    assert.equal(new Set(dates).size, dates.length, 'one a day at most');
+    assert.ok(dates[0] > now);
+    if (a.size) assert.ok(dates[0] >= d(19), 'a day of rest after the time trial');
+    for (const [id, x] of list) {
+      assert.ok(!p.has(id));
+      assert.ok(x.garminName && known.has(x.garminName));
+      assert.deepEqual(
+        [x.garmin, x.status, x.oldDate, x.doneBy],
+        ['pending', 'planned', undefined, undefined],
+      );
+      assert.ok(!x.steps.includes('Skip squats today'));
+      (weeks[mon(x.date)] ??= []).push(x);
+    }
+    const w = Object.values(weeks);
+    assert.equal(w.length, 4);
+    assert.deepEqual(
+      w.map((x) => x.filter((y) => y.hard).length),
+      [0, 1, 1, 1],
+    );
+    assert.equal(list.at(-1)[1].title, '5 km time trial');
+    // No session clashes with its neighbours, and the longest run never grows by more than a step.
+    const all = new Map([...p, ...list]);
+    for (const [id, x] of list) assert.equal(clash(all, a, id, x.date, now), '', `${x.title} on ${x.date}`);
+    const long = w
+      .slice(0, 3)
+      .map((x) => Math.max(...x.filter((y) => y.kind === 'run' && !y.hard).map((y) => y.min)));
+    assert.ok(
+      long.every((m, i) => !i || m - long[i - 1] <= 6),
+      String(long),
+    );
+    assert.equal(propose(all, a, now).length, 0, 'not offered again once it is in the plan');
+  }
+});
+test('propose: after four weeks without training it starts small', () => {
+  const t = plain(propose(oldPlan('planned'), none, d(18))).map(([, x]) => x.title);
+  assert.ok(t.indexOf('Intervals 3') > 0 && t.indexOf('Intervals 3') < t.indexOf('Intervals 4'));
+  assert.ok(
+    t.indexOf('Easy 5 km') < t.indexOf('Easy 6 km') && t.indexOf('Easy 6 km') < t.indexOf('Easy 7 km'),
+  );
+});
+test('coach: points to the suggestion, and does not complain about its light first week', () => {
+  const p = oldPlan(),
+    say = (q, now) => plain(coachText({ plan: q, acts: trialDone, series: {}, goal: 160, now })).coach;
+  const t = say(p, d(18));
+  assert.match(t[0].text, /add the next four weeks/);
+  assert.ok(!t.some((c) => /None is planned/.test(c.text)));
+  const q = new Map([...p, ...propose(p, trialDone, d(18))]);
+  assert.equal(say(q, d(18))[0].title, 'This is a light week on purpose');
 });

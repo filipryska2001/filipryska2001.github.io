@@ -94,7 +94,7 @@ const gym = (date, more) => ({
   await enter();
   assert.equal(
     await page.textContent('#goal'),
-    '5 km time trial on Sunday 17 January, in 4 weeks. 2 trainings to go before it.',
+    '5 km time trial on Sunday 17 January, in about 4 weeks. 2 trainings to go before it.',
   );
   assert.equal(await page.textContent('#lnote'), 'Example lifts.');
 
@@ -194,6 +194,58 @@ const gym = (date, more) => ({
   await page.click('[data-g="save"]');
   await page.waitForSelector('#gd', { state: 'hidden' });
   assert.deepEqual(saved().plan.now.sets, []);
+
+  // Short on time: fewer sets, the same weights, and no advice to add weight after it
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [
+        [4, 3, 3, 3],
+        [3, 3, 3, 3, 3],
+        [2, 1],
+        [3, 3, 3, 3, 3, 3, 3, 3, 3],
+      ].map(Gym.few),
+    ),
+    [
+      [2, 2, 2, 2],
+      [2, 2, 2, 1, 1],
+      [2, 1],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ],
+  );
+  await open('now');
+  const weight = await page.inputValue('#gd input[data-i="0"]'),
+    count = () => page.locator('#gd [data-part="0"] .gsets button').count();
+  assert.equal(await count(), 3);
+  await set(0, 0);
+  await page.click('[data-g="short"]');
+  assert.equal(await count(), 2);
+  assert.match(await page.textContent('#gd [data-part="0"] h3'), /2 × 8/);
+  assert.equal(await page.inputValue('#gd input[data-i="0"]'), weight);
+  assert.equal(
+    await page.locator('#gd [data-part="0"] [aria-pressed="true"]').count(),
+    1,
+    'a done set stays',
+  );
+  assert.ok(
+    !/Plank/.test(await page.textContent('#gmore')) && /warm-up/.test(await page.textContent('#gmore')),
+  );
+  await shot('gym-short');
+  await enter();
+  await open('now');
+  assert.equal(await count(), 2, 'still short after a reload');
+  await page.click('[data-g="short"]');
+  assert.equal(await count(), 3);
+  await page.click('[data-g="short"]');
+  await set(0, 1);
+  await page.click('[data-g="save"]');
+  await page.waitForSelector('#gd', { state: 'hidden' });
+  assert.deepEqual(saved().plan.now.sets, [
+    { n: 'Bench press', kg: +weight, reps: [8, 8], goal: 8, of: 3, short: true },
+  ]);
+  await page.waitForFunction(() => /short session/.test(document.querySelector('#lifts').textContent), null, {
+    polling: 50,
+  });
+  assert.match(await page.textContent('#lifts'), /8, 8 on 22 Dec, short session.*?Same weight, 3 × 8/);
 
   // Names are shown as text, never as code
   const evil = saved();

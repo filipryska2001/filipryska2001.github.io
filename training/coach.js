@@ -7,6 +7,7 @@
 // - 48 to 72 hours between high-intensity sessions. American Council on Exercise, 2025,
 //   https://www.acefitness.org/continuing-education/certified/june-2025/8891/
 // The plan works in whole days, so only the day right before and right after a session count as too close.
+const TRIAL = /time trial|\brace\b/i;
 const LEGS = /squat|deadlift|lunge|leg (press|curl|extension|day)|\blegs\b|hip thrust|full body/i,
   HARD_MIN = 10, // minutes in heart rate zones 4 and 5, the same limit the Garmin import uses
   estimated = (a) => /estimate/i.test(a.note || ''),
@@ -93,10 +94,12 @@ function hint(plan, acts, id, date, now) {
     !clash(plan, acts, id, home, now);
   return { text, day: stay ? '' : day };
 }
-// The latest session of the past week that did not happen, with the easiest way to go on.
+// The latest session of the past days that did not happen, with the easiest way to go on.
 function missedOne(plan, acts, now) {
   const all = [...plan]
-    .filter(([, p]) => p.status === 'planned' && p.date < now && gap(p.date, now) <= 7)
+    .filter(
+      ([, p]) => p.status === 'planned' && p.date < now && gap(p.date, now) <= (TRIAL.test(p.title) ? 4 : 3),
+    )
     .sort((a, b) => (a[1].date < b[1].date ? 1 : -1));
   if (!all.length) return null;
   const [id, p] = all[0],
@@ -106,7 +109,47 @@ function missedOne(plan, acts, now) {
     day = clearDay(plan, acts, id, now, now, 4),
     // Two of the same close together adds little, so then letting it go is the simpler choice.
     letGo = !!nextSame && (!day || gap(day, nextSame.date) <= 1);
+  // There is nothing to do about it then, so it is said for two days and not all week.
+  if (letGo && gap(p.date, now) > 2) return null;
   return { id, p, day: letGo ? '' : day, next: letGo ? nextSame : null };
+}
+
+// Were the easy runs easy? Looks at the last three runs that were planned easy, from the past three weeks, and
+// only at measured heart rate. Below half of the time in zones 1 and 2 does not count as an easy run.
+function easyRuns(plan, acts, now) {
+  const runs = [...plan.values()]
+    .filter((p) => p.kind === 'run' && !p.hard && p.status === 'done')
+    .map((p) => acts.get(p.doneBy))
+    .filter(
+      (a) =>
+        a?.kind === 'run' &&
+        !estimated(a) &&
+        a.easyMin != null &&
+        a.hardMin != null &&
+        +a.easyMin + +a.hardMin > 0 &&
+        a.date <= now &&
+        gap(a.date, now) <= 21,
+    )
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .slice(0, 3);
+  if (!runs.length) return null;
+  const total = runs.reduce((t, a) => t + +a.min, 0),
+    calm = Math.min(
+      total,
+      runs.reduce((t, a) => t + +a.easyMin, 0),
+    ),
+    good = calm >= total / 2,
+    many = runs.length > 1;
+  return {
+    good,
+    ids: new Set(runs),
+    title: good
+      ? `Your easy ${many ? 'runs were' : 'run was'} easy`
+      : `Your easy ${many ? 'runs were' : 'run was'} faster than easy`,
+    text:
+      `Your heart rate was in zones 1 and 2 for ${Math.round(calm)} of ${Math.round(total)} minutes in your last ${many ? runs.length + ' easy runs' : 'easy run'}` +
+      (good ? '.' : ', so slow down or walk for a minute when it climbs.'),
+  };
 }
 
 // Texts from the data. Same shape as the written summary: {headline, today, coach: [{good, title, text}]}.
@@ -149,11 +192,21 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   const weeks = [-4, -3, -2, -1].map((n) => add(w, n * 7)).filter((m) => first && m >= mon(first));
   if (weeks.length) {
     const avg = Math.round(average(weeks.map((m) => minutes(m, add(m, 7)))));
-    out.headline = `You trained ${hm(avg)} a week on average over the last ${weeks.length > 1 ? weeks.length + ' full weeks' : 'full week'}, and your goal is ${hm(goal)}`;
+    out.headline = `You trained ${hm(avg)} a week on average over the last ${weeks.length > 1 ? weeks.length + ' full weeks' : 'full week'}, ${avg >= goal ? 'which reaches your goal of' : 'and your goal is'} ${hm(goal)}`;
   }
   const done = minutes(w, add(w, 7)),
     left = todo.filter((p) => p.date < add(w, 7)),
-    ahead = left.reduce((t, p) => t + +p.min, 0);
+    ahead = left.reduce((t, p) => t + +p.min, 0),
+    offered = !todo.length && propose(plan, acts, now).length > 0,
+    // The first week of the suggested plan is light on purpose, so it is no reason to complain.
+    week1 = [...plan.values()].filter((p) => p.offer && mon(p.date) === w && p.status !== 'skipped'),
+    light =
+      week1.length > 0 &&
+      week1.every((p) => p.status === 'done' || p.date >= now) &&
+      ![...plan.values()].some((p) => p.offer === week1[0].offer && p.date < w),
+    sum = !done
+      ? `The plan has ${hm(ahead)} this week.`
+      : `You have done ${hm(done)}${ahead ? `, and the plan has ${hm(ahead)} more this week` : ' and nothing more is planned'}.`;
   if (done >= goal)
     tell(
       true,
@@ -161,16 +214,22 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       `You trained ${hm(done)} this week. Your goal is ${hm(goal)}.`,
     );
   else if (done + ahead >= goal)
+    tell(true, 'This week can reach your goal', `${sum} Your goal is ${hm(goal)}.`);
+  else if (offered)
     tell(
-      true,
-      'This week can reach your goal',
-      `You have done ${hm(done)}, and the plan has ${hm(ahead)} more before Monday. Your goal is ${hm(goal)}.`,
+      false,
+      'Nothing is planned right now',
+      `${done ? `You have done ${hm(done)} this week. ` : ''}You can add the next four weeks at the top of the page.`,
     );
+  else if (light) tell(true, 'This is a light week on purpose', `${sum} Your goal is ${hm(goal)}.`);
+  else if (done + ahead >= goal * 0.9)
+    tell(true, 'This week comes close to your goal', `${sum} Your goal is ${hm(goal)}.`);
+  else if (!done && !ahead) tell(false, 'Nothing is planned this week', `Your goal is ${hm(goal)} a week.`);
   else
     tell(
       false,
       'This week is below your goal',
-      `You have done ${hm(done)}${ahead ? `, and the plan has ${hm(ahead)} more` : ' and nothing more is planned'}. That is ${hm(goal - done - ahead)} short of your goal.`,
+      `${sum} That is ${hm(goal - done - ahead)} short of your goal.`,
     );
   // Days since the last hard run. Runs without a measured heart rate or an effort cannot be judged.
   const runs = A.filter((a) => a.kind === 'run' && (+a.effort || (!estimated(a) && a.hardMin != null))),
@@ -181,19 +240,33 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     hard = lastHard?.date,
     soon = todo.filter((p) => p.hard && p.kind === 'run').sort((a, b) => (a.date < b.date ? -1 : 1))[0],
     since = hard && gap(hard, now),
-    plus = soon ? ` ${soon.title} is planned on ${day(soon.date)}.` : '';
-  if (hard && since <= 7)
+    easy = easyRuns(plan, acts, now),
+    nextRun = todo.filter((p) => p.kind === 'run').sort((a, b) => (a.date < b.date ? -1 : 1))[0],
+    // The day after a hard run is not for another one. Without a next run there is nothing to say about it.
+    then =
+      since < 2 && nextRun
+        ? !nextRun.hard
+          ? ' Keep the next run easy.'
+          : gap(hard, nextRun.date) < 2
+            ? ` ${nextRun.title} is planned ${wd(nextRun.date, now)}, so move it if your legs feel heavy.`
+            : ''
+        : '';
+  // A run that was meant to be easy is not good news as a hard one, and the line about easy runs covers it.
+  if (hard && since <= 7 && easy && !easy.good && easy.ids.has(lastHard)) {
+  } else if (hard && since <= 7)
     tell(
       true,
       'You did a hard run this past week',
-      `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : `, with ${Math.round(lastHard.hardMin)} minutes in heart rate zones 4 and 5`}.${since < 2 ? ' Keep the next run easy.' : ''}`,
+      `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : `, with ${Math.round(lastHard.hardMin)} minutes in heart rate zones 4 and 5`}.${then}`,
     );
-  else if (runs.length && (!hard || since > 10))
+  // A hard run in the coming week is in the plan already, so there is nothing to work on.
+  else if (runs.length && (!hard || since > 10) && !offered && !(soon && gap(now, soon.date) <= 7))
     tell(
       false,
       hard ? `Your last hard run was ${since} days ago` : 'No hard run in your data yet',
-      (plus || ' None is planned right now.').trim(),
+      soon ? `The next one is ${soon.title} on ${day(soon.date)}.` : 'None is planned right now.',
     );
+  if (easy) tell(easy.good, easy.title, easy.text);
   // Bedtime: the last seven recorded nights against the three weeks before.
   const N = (series.nights || []).filter((n) => n.d <= now && Number.isFinite(+n.bed)),
     recent = N.filter((n) => gap(n.d, now) < 10).slice(-7),
@@ -256,7 +329,14 @@ function summaryNow() {
   const s = S.app.get('summary') || {},
     series = S.app.get('series') || {},
     now = today();
-  if (isFresh(s, S.acts, series, now)) return s;
+  if (isFresh(s, S.acts, series, now)) {
+    // You changed the plan after the text for today was written, so what it says about other days may be wrong.
+    const from = new Date(s.writtenAt || s.today?.date + 'T00:00:00'),
+      changed = [...S.changes].some(([id, c]) => /-\d{13}$/.test(id) && new Date(c.at) > from);
+    if (!changed || !s.today) return s;
+    const text = sentences(s.today.text).filter((t) => !/tomorrow|day\b/i.test(t.replace(/today/gi, '')));
+    return { ...s, today: { ...s.today, text: text.join(' ') } };
+  }
   return { ...s, ...coachText({ plan: S.plan, acts: S.acts, series, goal: +s.weekTarget || 160, now }) };
 }
 function showMissed() {

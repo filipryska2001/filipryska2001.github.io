@@ -232,7 +232,61 @@ const server = http.createServer((q, r) => {
   await page.click('#missed [data-skip]');
   await page.waitForSelector('#msg button');
   assert.equal(saved().plan['2026-12-24-gym'].status, 'skipped');
-  assert.ok(await page.isHidden('#missed'));
+  await page.waitForSelector('#missed', { state: 'hidden' });
+  file = kept;
+  sha++;
+  await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
+  await page.reload();
+  await page.waitForSelector('#main:not([hidden])');
+
+  // The plan is over: a suggestion that adds nothing until you tap, and can be taken out again in two ways.
+  const over = saved();
+  for (const p of Object.values(over.plan)) Object.assign(p, { status: 'done', garmin: 'synced' });
+  file = Buffer.from(JSON.stringify(over));
+  sha++;
+  await ctx.clock.setFixedTime(new Date('2027-01-12T09:00:00+01:00'));
+  puts = 0;
+  await page.reload();
+  await page.waitForSelector('#offer:not([hidden])');
+  assert.equal(await text('#head'), 'Your next four weeks');
+  assert.equal(await page.locator('#offer li').count(), 4);
+  await shot('offer');
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 740 });
+    assert.ok((await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
+    await shot('offer-' + width);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.equal(puts, 0, 'nothing is saved without a tap');
+  const settle = (re) =>
+    page.waitForFunction((r) => new RegExp(r).test(document.querySelector('#msg').textContent), re, {
+      polling: 50,
+    });
+  await page.$eval('[data-offer]', (b) => (b.click(), b.click()));
+  await settle('are in your plan');
+  assert.equal(puts, 1, 'a double tap adds once');
+  const added = Object.entries(saved().plan).filter(([, p]) => p.offer);
+  assert.ok(added.length >= 14 && added.every(([, p]) => p.garmin === 'pending' && p.garminName));
+  await page.waitForSelector('#offer', { state: 'hidden' });
+  assert.ok(await page.isVisible('#pick'));
+  await shot('offer-added');
+  await page.click('#msg button');
+  await settle('out of your plan');
+  assert.deepEqual(saved().plan, over.plan, 'undo puts everything back');
+  assert.deepEqual(saved().changes, over.changes);
+  await page.click('[data-offer]');
+  await settle('are in your plan');
+  const inGarmin = saved(),
+    one = Object.keys(inGarmin.plan).find((k) => inGarmin.plan[k].offer);
+  inGarmin.plan[one].garmin = 'synced';
+  file = Buffer.from(JSON.stringify(inGarmin));
+  sha++;
+  await page.reload();
+  await page.click('[data-unoffer]');
+  await settle('out of your plan');
+  assert.deepEqual([saved().plan[one].status, saved().plan[one].garmin], ['skipped', 'pending']);
+  assert.equal(Object.values(saved().plan).filter((p) => p.offer).length, 1);
+  await page.waitForSelector('#offer:not([hidden])');
   file = kept;
   sha++;
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));

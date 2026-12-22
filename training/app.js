@@ -97,7 +97,7 @@ function openS(id) {
     live = s === 'planned' || s === 'missed',
     h = s === 'planned' && clash(S.plan, S.acts, id, p.date, today());
   $('sbody').innerHTML =
-    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${Gym.button(id, p)}${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
+    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(reason(id))}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${Gym.button(id, p)}${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
   const m = $('mv');
   if (m)
     m.onchange = () => {
@@ -138,7 +138,10 @@ const eff = () =>
     ['', 'very easy', 'very easy', 'easy', 'easy', 'steady', 'solid', 'hard', 'hard', 'very hard', 'all out'][
       $('f-eff').value
     ]);
-function openL(p) {
+// The session whose "I did this" was tapped, so the log finishes that one.
+let want = '';
+function openL(p, id = '') {
+  want = id;
   if (p) {
     $('f-kind').value = p.kind;
     $('f-min').value = p.min;
@@ -202,7 +205,7 @@ $('lf').onsubmit = async (e) => {
       ),
     // If it is a different training, the one from Garmin must not count as this one.
     others = twin ? new Map([...S.acts].filter(([k]) => k !== twin[0])) : S.acts,
-    ch = same ? [] : adapt(S.plan, { ...a, id }, others);
+    ch = same ? [] : adapt(S.plan, { ...a, id }, others, today(), want);
   if (
     await (same
       ? act(
@@ -252,7 +255,7 @@ document.addEventListener('click', (e) => {
   if (d.day) move(d.id, d.day);
   if (d.done) {
     $('sd').close();
-    openL(S.plan.get(d.done));
+    openL(S.plan.get(d.done), d.done);
   }
   if (d.skip) {
     $('sd').close();
@@ -276,7 +279,9 @@ document.addEventListener('click', (e) => {
             { ...u.was, ...('garmin' in u.was ? { garmin: 'pending' } : {}) },
             'update',
           );
-      await note('You removed a logged training, so its plan changes were undone.');
+      await note(
+        `You removed a logged training${S.acts.get(d.del)?.undo?.length ? ', so its plan changes were undone' : ''}.`,
+      );
       await db.doc('acts/' + d.del).delete();
     }, 'Removed.');
 });

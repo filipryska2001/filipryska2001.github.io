@@ -101,3 +101,34 @@
 #goal {
   margin-top: 14px;
 }
+/* Short on time: fewer sets in the same workout. */
+#gshort {
+  margin-top: 12px;
+}
+#gshort p {
+  margin-top: 6px;
+}
+#gshort p:empty {
+  display: none;
+}
+#gshort button {
+  color: var(--blue);
+  border-color: var(--line);
+}
+/* The suggestion for the next four weeks, where the next training normally is. */
+#offer ol {
+  list-style: none;
+  margin: 14px 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+#offer li span {
+  margin-left: 8px;
+}
+#offer p {
+  margin-top: 12px;
+}
+#unoffer {
+  margin-top: 12px;
+}
