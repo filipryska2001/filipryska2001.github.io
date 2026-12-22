@@ -12,6 +12,7 @@ const moved = (p, date) => ({
     ...(p.garmin === 'synced' ? { oldDate: p.date } : {}),
   });
 // Works out how a logged training changes the plan. Returns [id, fields, sentence] rows.
+// a.of is the session you pressed "I did this" on, and that one always counts.
 // Only sessions from today on are moved or dropped. The day rules are in coach.js.
 function adapt(plan, a, acts = S.acts, now = today()) {
   const out = [],
@@ -30,12 +31,14 @@ function adapt(plan, a, acts = S.acts, now = today()) {
   // An easy run does not stand in for intervals on another day, or the other way round.
   const hit = P.filter(
     (p) =>
-      p.kind === a.kind &&
-      mon(p.date) === mon(a.date) &&
-      far(p) <= 3 &&
-      (a.kind !== 'run' || !!p.hard === hard || p.date === a.date),
+      (p.id === a.of && p.kind === a.kind) ||
+      (p.kind === a.kind &&
+        mon(p.date) === mon(a.date) &&
+        far(p) <= 3 &&
+        (a.kind !== 'run' || !!p.hard === hard || p.date === a.date)),
   ).sort(
     (x, y) =>
+      (y.id === a.of) - (x.id === a.of) ||
       (a.kind === 'run' ? (!!y.hard === hard) - (!!x.hard === hard) : 0) ||
       far(x) - far(y) ||
       (x.date < y.date ? -1 : 1),
@@ -153,11 +156,10 @@ function next() {
     })
     .join('');
 }
-// Saves one change to a session and offers to undo it.
-async function change(id, f, told, ok) {
-  const p = S.plan.get(id),
-    was = Object.fromEntries(Object.keys(f).map((k) => [k, p[k] ?? null]));
-  let noteId;
+// Saves one change to a session and offers to undo it. `make` gets the session as it is when the taps before this
+// one are saved, and returns { f: fields, told, ok }, or nothing when there is nothing left to do.
+async function change(id, make) {
+  let p, f, was, noteId, c;
   const undo = () => {
     const q = S.plan.get(id);
     if (!q || Object.keys(f).some((k) => k !== 'garmin' && q[k] !== f[k]))
@@ -175,27 +177,40 @@ async function change(id, f, told, ok) {
   };
   await act(
     async () => {
+      p = S.plan.get(id);
+      c = p && make(p);
+      if (!c) return;
+      f = c.f;
+      was = Object.fromEntries(Object.keys(f).map((k) => [k, p[k] ?? null]));
       await save('plan/' + id, f, 'update');
-      noteId = await note(told);
+      noteId = await note(c.told);
     },
-    () => say(ok, undo),
+    () => c && say(c.ok, undo),
   );
 }
 async function move(id, v) {
-  const p = S.plan.get(id);
-  if (!p || !v || v === p.date) return;
-  const h = hint(S.plan, S.acts, id, v, today());
-  await change(
-    id,
-    { ...moved(p, v), status: 'planned' },
-    `You moved ${p.title} from ${fd(p.date)} to ${fd(v)}.`,
-    `${p.title} is now ${wd(v)}. ` +
-      (h.text
-        ? h.text + (h.day ? ` A clearer day is ${wd(h.day).replace(/^on /, '')}.` : '')
-        : 'Garmin follows at the next sync.'),
-  );
+  await change(id, (p) => {
+    if (!v || v === p.date) return;
+    const h = hint(S.plan, S.acts, id, v, today());
+    return {
+      f: { ...moved(p, v), status: 'planned' },
+      told: `You moved ${p.title} from ${fd(p.date)} to ${fd(v)}.`,
+      ok:
+        `${p.title} is now ${wd(v)}. ` +
+        (h.text
+          ? h.text + (h.day ? ` A clearer day is ${wd(h.day).replace(/^on /, '')}.` : '')
+          : 'Garmin follows at the next sync.'),
+    };
+  });
 }
 async function drop(id) {
-  const p = S.plan.get(id);
-  await change(id, dropped(p), `You dropped ${p.title} on ${fd(p.date)}.`, `${p.title} is dropped.`);
+  await change(
+    id,
+    (p) =>
+      p.status === 'planned' && {
+        f: dropped(p),
+        told: `You dropped ${p.title} on ${fd(p.date)}.`,
+        ok: `${p.title} is dropped.`,
+      },
+  );
 }

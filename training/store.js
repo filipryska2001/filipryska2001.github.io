@@ -5,6 +5,12 @@ const Store = (() => {
     base = `https://api.github.com/repos/${owner}/${repo}`,
     KEY = 'training-login',
     SES = 'training-session',
+    SINCE = 'training-since',
+    SEEN = 'training-seen',
+    OUT = 'training-out',
+    // An open page logs out after this long without a tap. A look once a day, at any hour, never reaches it.
+    IDLE = 36 * 36e5,
+    YEAR = 366 * 864e5,
     ITER = 600000;
   const b64 = (u) => {
       let s = '';
@@ -20,10 +26,17 @@ const Store = (() => {
       false,
       ['encrypt', 'decrypt'],
     );
+  // Safari knows AbortSignal.timeout from version 16.
+  const limit = (ms) => {
+    if (AbortSignal.timeout) return AbortSignal.timeout(ms);
+    const c = new AbortController();
+    setTimeout(() => c.abort(), ms);
+    return c.signal;
+  };
   const call = async (t, url, o = {}) => {
     const r = await fetch(url, {
       cache: 'no-store',
-      signal: AbortSignal.timeout(20000),
+      signal: limit(20000),
       ...o,
       headers: {
         Accept: 'application/vnd.github+json',
@@ -50,13 +63,19 @@ const Store = (() => {
         await key(pw, salt),
         new TextEncoder().encode(t),
       );
-    localStorage.setItem(KEY, JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(ct), made: Date.now() }),
+    );
   }
   async function unlock(pw) {
     const s = JSON.parse(localStorage.getItem(KEY));
-    return new TextDecoder().decode(
+    const t = new TextDecoder().decode(
       await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(s.iv) }, await key(pw, un(s.salt)), un(s.ct)),
     );
+    // Keys saved before this date was kept: count from now, which is only a little late.
+    if (!s.made) localStorage.setItem(KEY, JSON.stringify({ ...s, made: Date.now() }));
+    return t;
   }
   function open(t) {
     let data = {},
@@ -104,6 +123,8 @@ const Store = (() => {
       for (const [op, p, v, was] of list) {
         const now = at(d, p);
         if (op !== 'update' || (now && mark(now) === was)) continue;
+        // Gym sets or an effort fit a session that was finished in the meantime just as well.
+        if (now && !('status' in v || 'date' in v)) continue;
         if (!now || Object.keys(v).some((k) => JSON.stringify(now[k]) !== JSON.stringify(v[k])))
           throw new Error('changed');
       }
@@ -124,7 +145,7 @@ const Store = (() => {
         for (let n = 0; ; n++) {
           try {
             if (n || !sha) [data, sha] = await get().catch(missing);
-            const next = structuredClone(data);
+            const next = JSON.parse(JSON.stringify(data));
             apply(next, list);
             const text = JSON.stringify(next, null, 1);
             // The save before this one may have arrived although its answer got lost.
@@ -176,11 +197,13 @@ const Store = (() => {
       }
       if (sha !== was || trouble !== had) cb(data);
     };
-    document.addEventListener('visibilitychange', fresh);
-    addEventListener('online', fresh);
-    setInterval(fresh, 120000);
     return {
-      load,
+      load: async () => {
+        await load();
+        document.addEventListener('visibilitychange', fresh);
+        addEventListener('online', fresh);
+        setInterval(fresh, 120000);
+      },
       commit,
       trouble: () => trouble,
       drop() {
@@ -206,13 +229,39 @@ const Store = (() => {
   return {
     owner,
     jobs: `https://github.com/${owner}/${repo}/actions`,
+    secrets: `https://github.com/${owner}/${repo}/settings/secrets/actions`,
     check,
     lock,
     unlock,
     open,
     known: () => !!localStorage.getItem(KEY),
-    keep: (t) => sessionStorage.setItem(SES, t),
+    keep: (t) => {
+      sessionStorage.setItem(SES, t);
+      if (!sessionStorage.getItem(SINCE)) sessionStorage.setItem(SINCE, Date.now());
+      sessionStorage.setItem(SEEN, Date.now());
+    },
+    seen: () => {
+      if (Date.now() - sessionStorage.getItem(SEEN) > 60000) sessionStorage.setItem(SEEN, Date.now());
+    },
     session: () => sessionStorage.getItem(SES),
-    leave: () => sessionStorage.removeItem(SES),
+    // Why this page has to close: 'out' after logging out in any tab, 'idle' after a long time without a tap.
+    ended: () =>
+      !sessionStorage.getItem(SES) || +localStorage.getItem(OUT) > +sessionStorage.getItem(SINCE)
+        ? 'out'
+        : Date.now() - (sessionStorage.getItem(SEEN) ?? Date.now()) > IDLE
+          ? 'idle'
+          : '',
+    leave: () => [SES, SINCE, SEEN].forEach((k) => sessionStorage.removeItem(k)),
+    // Other tabs notice this and close too.
+    leaveAll: () => localStorage.setItem(OUT, Date.now()),
+    // GitHub does not let a web page read when a key ends, so this counts a year from the setup, as the link asks for.
+    ends: () => {
+      try {
+        const { made } = JSON.parse(localStorage.getItem(KEY));
+        return made ? new Date(made + YEAR) : null;
+      } catch {
+        return null;
+      }
+    },
   };
 })();

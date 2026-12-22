@@ -55,21 +55,30 @@ function synced() {
     time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     when = d === today() ? 'today' : d === add(today(), -1) ? 'yesterday' : 'on ' + fd(d);
   let text = isNaN(at) ? 'Garmin has not been read yet.' : `Garmin was last read ${when} at ${time}.`;
-  if (late) text += ' New trainings may be missing.';
+  // The job says why it could not read Garmin. Older data has no such reason.
+  const fault = S.app.get('sync')?.error;
+  if (fault === 'key')
+    text += ' Garmin refused the key, so new trainings do not come in. Make a new key and save it on GitHub.';
+  else if (fault === 'away') text += ' Garmin does not answer right now. The next hour tries again.';
+  else if (late) text += ' New trainings may be missing.';
+  const ends = Store.ends(),
+    left = ends ? gap(today(), iso(ends)) : NaN;
+  if (left >= 0 && left <= 28)
+    text += ` Your GitHub access key ends around ${fd(iso(ends), { day: 'numeric', month: 'long' })}. Before then, log out and choose Set up again.`;
   if (e)
     text =
       e.status === 401
         ? 'Your access key has expired. Log out and choose Set up again.'
         : 'The app cannot reach your data right now, so this may be old. ' + text;
   $('upd').textContent = text + ' ';
-  $('upd').className = late || e ? 'late' : '';
-  if (late && !e) {
+  $('upd').className = late || e || fault ? 'late' : '';
+  if ((late || fault) && !e) {
     const a = document.createElement('a');
     Object.assign(a, {
-      href: Store.jobs,
+      href: fault === 'key' ? Store.secrets : Store.jobs,
       target: '_blank',
       rel: 'noopener',
-      textContent: 'See the Garmin job',
+      textContent: fault === 'key' ? 'Save a new key' : 'See the Garmin job',
     });
     $('upd').append(a);
   }
@@ -138,7 +147,9 @@ const eff = () =>
     ['', 'very easy', 'very easy', 'easy', 'easy', 'steady', 'solid', 'hard', 'hard', 'very hard', 'all out'][
       $('f-eff').value
     ]);
-function openL(p) {
+let did;
+function openL(p, id) {
+  did = id;
   if (p) {
     $('f-kind').value = p.kind;
     $('f-min').value = p.min;
@@ -202,7 +213,7 @@ $('lf').onsubmit = async (e) => {
       ),
     // If it is a different training, the one from Garmin must not count as this one.
     others = twin ? new Map([...S.acts].filter(([k]) => k !== twin[0])) : S.acts,
-    ch = same ? [] : adapt(S.plan, { ...a, id }, others);
+    ch = same ? [] : adapt(S.plan, { ...a, id, of: did }, others);
   if (
     await (same
       ? act(
@@ -225,7 +236,7 @@ $('lf').onsubmit = async (e) => {
                 const p = S.plan.get(pid),
                   o = {};
                 for (const k in f) o[k] = p[k] ?? null;
-                return { id: pid, was: o };
+                return { id: pid, was: o, now: f };
               }),
             });
             for (const [pid, f] of ch) await save('plan/' + pid, f, 'update');
@@ -252,7 +263,7 @@ document.addEventListener('click', (e) => {
   if (d.day) move(d.id, d.day);
   if (d.done) {
     $('sd').close();
-    openL(S.plan.get(d.done));
+    openL(S.plan.get(d.done), d.done);
   }
   if (d.skip) {
     $('sd').close();
@@ -267,19 +278,33 @@ document.addEventListener('click', (e) => {
   }
   if (d.del)
     act(async () => {
-      for (const u of S.acts.get(d.del)?.undo || [])
-        // A session that another training has finished since then stays finished.
-        if (S.plan.has(u.id) && [undefined, null, d.del].includes(S.plan.get(u.id).doneBy))
-          await save(
-            'plan/' + u.id,
-            // A session that never left its day is still in Garmin, so it does not have to go there again.
-            { ...u.was, ...('garmin' in u.was ? { garmin: 'pending' } : {}) },
-            'update',
-          );
+      if (!S.acts.has(d.del)) return;
+      for (const u of S.acts.get(d.del).undo || []) {
+        const q = S.plan.get(u.id),
+          back = { ...u.was };
+        // A session that another training has finished since then stays finished, and one you changed stays changed.
+        if (!q || ![undefined, null, d.del].includes(q.doneBy)) continue;
+        if (['date', 'status'].some((k) => u.now && k in u.now && u.now[k] !== q[k])) continue;
+        // A session that never left its day is still in Garmin, so it does not have to go there again.
+        if ('garmin' in back) back.garmin = 'pending';
+        // Garmin may have followed by now, so the old day is the one it has today.
+        if (back.date) back.oldDate = moved(q, back.date).oldDate;
+        else if (q.garmin === 'pending') delete back.oldDate;
+        await save('plan/' + u.id, back, 'update');
+      }
       await note('You removed a logged training, so its plan changes were undone.');
       await db.doc('acts/' + d.del).delete();
     }, 'Removed.');
 });
+// A message shown over a dialog goes back to its own place when the dialog closes.
+document.addEventListener(
+  'close',
+  (e) => {
+    $('msg').classList.remove('top');
+    if (e.target.contains($('msg'))) $('app').append($('msg'));
+  },
+  true,
+);
 const tip = (e) => {
   const t = e.target.closest?.('[data-tip]');
   $('tip').style.display = t ? 'block' : 'none';
@@ -409,14 +434,51 @@ $('forget').onclick = () => {
   show('setup');
 };
 $('back').onclick = () => show('login');
-$('lock').onclick = () => {
-  Store.leave();
+// Closes this page. A save that is on its way gets the time to arrive.
+let closing = false;
+const quit = async () => {
+  if (closing) return;
+  closing = true;
+  $('app').hidden = true;
+  $('gate').hidden = $('nojs').hidden = false;
+  $('nojs').textContent = 'Logging out.';
+  await Promise.race([line, new Promise((ok) => setTimeout(ok, 15000))]);
   location.reload();
 };
+const watch = () => {
+  if ($('app').hidden || document.hidden) return;
+  if (Store.ended()) quit();
+};
+$('lock').onclick = () => {
+  Store.leaveAll();
+  Store.leave();
+  quit();
+};
+// Hidden tabs hear of it here at once, and tabs that were asleep when they come back.
+addEventListener('storage', () => !$('app').hidden && Store.ended() && quit());
+document.addEventListener('visibilitychange', watch);
+addEventListener('pageshow', watch);
+setInterval(watch, 60000);
+for (const e of ['pointerdown', 'keydown'])
+  document.addEventListener(
+    e,
+    () => {
+      watch();
+      if (!closing && !$('app').hidden) Store.seen();
+    },
+    true,
+  );
 (async () => {
-  const t = Store.session();
+  const t = Store.session(),
+    end = t && Store.ended();
   let x;
-  if (t)
+  if (end) {
+    Store.leave();
+    // Sets that were not saved yet stay after a long break, but not after logging out.
+    if (end === 'out')
+      for (const k of Object.keys(sessionStorage))
+        if (k.startsWith('training-')) sessionStorage.removeItem(k);
+  } else if (t)
     try {
       return await begin(t);
     } catch (e) {
@@ -426,5 +488,7 @@ $('lock').onclick = () => {
       else if (!e.status) addEventListener('online', () => location.reload(), { once: true });
     }
   show(Store.known() ? 'login' : 'setup');
+  if (end === 'idle' && Store.known())
+    $('lerr').textContent = 'You were logged out because this page was not used for a day and a half.';
   if (x) $(Store.known() ? 'lerr' : 'serr').textContent = why(x);
 })();
