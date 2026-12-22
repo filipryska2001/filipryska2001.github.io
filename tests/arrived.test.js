@@ -336,6 +336,19 @@ const checks = {
     });
     assert.deepEqual(seen, [true, true]);
     await shot(page, 'bar-320');
+    // On a taller phone nothing else may stick to the bottom and hide the button for the next set.
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const top of [0, 300, 1e4])
+      assert.ok(
+        await page.evaluate((y) => {
+          $('gd').scrollTop = y;
+          return [...$('gbar').querySelectorAll('button')].every((b) => {
+            const r = b.getBoundingClientRect();
+            return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+          });
+        }, top),
+        'the buttons in the bar can be pressed, scrolled to ' + top,
+      );
     assert.deepEqual(hub.errors, []);
     await ctx.close();
   },

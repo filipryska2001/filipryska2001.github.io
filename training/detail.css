@@ -75,14 +75,12 @@
 }
 @media (min-height: 600px) {
   #sd,
-  #td,
-  #gd {
+  #td {
     padding-bottom: 0;
     scroll-padding-bottom: 100px;
   }
   #sd .btns,
-  #td .btns,
-  #gd .btns {
+  #td .btns {
     position: sticky;
     bottom: 0;
     z-index: 4;
@@ -91,19 +89,10 @@
     background: var(--card);
     border-top: 1px solid var(--line);
   }
-  /* What went wrong stands right above the buttons, also when you have not scrolled down. */
-  #gd .err {
-    position: sticky;
-    bottom: calc(78px + env(safe-area-inset-bottom));
-    z-index: 4;
-    padding: 8px 0;
-    background: var(--card);
-  }
 }
 @media (min-height: 600px) and (max-width: 560px) {
   #sd .btns,
-  #td .btns,
-  #gd .btns {
+  #td .btns {
     margin-inline: -18px;
     padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
   }
