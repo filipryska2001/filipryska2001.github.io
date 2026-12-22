@@ -34,9 +34,10 @@
           <div class="btns">
             <button class="ink">Log in</button><button type="button" id="forget">Set up again</button>
           </div>
+          <p class="help">Set up again connects this device with a new access key and a new password.</p>
           <p class="help">
-            Forgot your password? Press Set up again to make a new access key and choose a new password. Your
-            training data stays as it is.
+            Forgot your password? Nobody can look it up, so choose Set up again. Your trainings stay safe on
+            GitHub.
           </p>
         </form>
         <form id="setup" hidden>
@@ -64,6 +65,15 @@
           /></label>
           <p class="err" id="serr" role="alert"></p>
           <div class="btns"><button class="ink">Finish setup</button></div>
+          <div id="again" hidden>
+            <p class="dim small hint">
+              The old password works until you finish. After that, delete the old key
+              <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener"
+                >in your GitHub settings</a
+              >.
+            </p>
+            <div class="btns"><button type="button" id="back">Back to login</button></div>
+          </div>
         </form>
         <p id="nojs">Opening your training.</p>
         <noscript><p>This page needs JavaScript to open your training.</p></noscript>
@@ -91,6 +101,7 @@
           </div>
         </section>
         <p id="today"></p>
+        <p id="upd"></p>
       </header>
       <main id="main" hidden>
         <section class="card week">
@@ -176,7 +187,6 @@
         </section>
         <section class="card">
           <h2>Training log</h2>
-          <p class="dim" id="upd"></p>
           <ul class="log" id="list"></ul>
           <div class="btns"><button id="more">Show more</button></div>
         </section>

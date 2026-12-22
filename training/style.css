@@ -356,6 +356,24 @@ button:active {
 #today:empty {
   display: none;
 }
+#upd {
+  margin-top: 14px;
+  font-size: 15px;
+}
+#upd.late {
+  width: fit-content;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: #a3123a;
+  font-weight: 600;
+}
+#upd a {
+  color: inherit;
+}
+.hint {
+  margin-top: 12px;
+}
 .wk {
   display: flex;
   align-items: center;
