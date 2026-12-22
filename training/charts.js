@@ -386,7 +386,7 @@ function vo2() {
   g.toggleAttribute('hidden', few);
   $('vo2-read').hidden = $('vcap').hidden = few;
   const W = g.getBoundingClientRect().width,
-    H = 266;
+    H = g.clientHeight || 266; // it grows with the card next to it
   if (few || !W) return;
   const a = v[0].d,
     z = today(),

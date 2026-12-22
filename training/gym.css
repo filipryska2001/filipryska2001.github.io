@@ -1,9 +1,4 @@
 /* Logging gym sets, and the line about the next time trial. */
-@media (min-width: 561px) {
-  #gd {
-    width: min(520px, calc(100vw - 32px));
-  }
-}
 #gd section {
   padding: 14px 0 16px;
   border-bottom: 1px solid var(--line);
@@ -59,7 +54,7 @@
 }
 .gsets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
   gap: 8px;
   margin-top: 10px;
 }

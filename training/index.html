@@ -210,19 +210,19 @@
           <p id="goal" class="dim" hidden></p>
         </section>
         <section class="figs" id="figs" aria-label="Key figures"></section>
-        <section class="two">
+        <section class="two lead2">
           <div class="card">
             <h2>Your lifts</h2>
             <p class="dim small" id="lnote"></p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Lift</th>
-                  <th scope="col">Last logged</th>
-                  <th scope="col">Next time</th>
+            <table class="lifts" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Lift</th>
+                  <th role="columnheader" scope="col">Last logged</th>
+                  <th role="columnheader" scope="col">Next time</th>
                 </tr>
               </thead>
-              <tbody id="lifts"></tbody>
+              <tbody id="lifts" role="rowgroup"></tbody>
             </table>
           </div>
           <div class="card">
@@ -241,7 +241,7 @@
             </div>
           </div>
         </section>
-        <section class="two">
+        <section class="two trend2">
           <div class="card">
             <h2>Training time per week</h2>
             <p class="dim take" id="wsub"></p>
@@ -279,7 +279,7 @@
             <p class="read" id="nights-read"></p>
           </div>
         </section>
-        <section class="two">
+        <section class="two log2">
           <div class="card">
             <h2>Training log</h2>
             <ul class="log" id="list"></ul>
@@ -288,6 +288,7 @@
           <div class="card">
             <h2>What changed in the plan</h2>
             <ul class="log" id="changes"></ul>
+            <div class="btns"><button id="older">Show more</button></div>
           </div>
         </section>
       </main>

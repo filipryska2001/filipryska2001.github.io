@@ -37,9 +37,76 @@
     color: var(--blue);
   }
 }
-#td h3 {
-  margin: 20px 0 4px;
-  font-size: 20px;
+/* A planned workout, its sets and a finished training are the same kind of window: a title with its day, parts
+   with the same headings, steps as numbered rows, and the buttons always in reach at the bottom. */
+#td h3,
+#sd .label {
+  margin: 22px 0 6px;
+  font:
+    600 20px/1.2 'Barlow Condensed',
+    'Arial Narrow',
+    sans-serif;
+}
+#sd ol,
+#td ol {
+  margin: 14px 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  border-top: 1px solid var(--line);
+}
+#sd ol li,
+#td ol li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-items: baseline;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+}
+#sd ol li::before,
+#td ol li::before {
+  content: counter(step);
+  font:
+    700 20px/1.2 'Barlow Condensed',
+    sans-serif;
+  color: var(--blue);
+}
+@media (min-height: 600px) {
+  #sd,
+  #td,
+  #gd {
+    padding-bottom: 0;
+    scroll-padding-bottom: 100px;
+  }
+  #sd .btns,
+  #td .btns,
+  #gd .btns {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin: 12px -26px 0;
+    padding: 14px 26px calc(18px + env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--line);
+  }
+  /* What went wrong stands right above the buttons, also when you have not scrolled down. */
+  #gd .err {
+    position: sticky;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 4;
+    padding: 8px 0;
+    background: var(--card);
+  }
+}
+@media (min-height: 600px) and (max-width: 560px) {
+  #sd .btns,
+  #td .btns,
+  #gd .btns {
+    margin-inline: -18px;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+  }
 }
 .tf {
   display: grid;

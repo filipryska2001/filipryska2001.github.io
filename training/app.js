@@ -1,4 +1,5 @@
 // Page text, dialogs, logging and login.
+let told = 3; // how many plan changes are listed
 function rest() {
   const s = summaryNow(),
     t = s.today || {},
@@ -31,12 +32,13 @@ function rest() {
   $('lifts').innerHTML = Gym.rows(L.rows)
     .map(
       (r) =>
-        `<tr><td><b>${E(r.n)}</b><br><span class="dim small">${r.day ? 'Gym ' + E(r.day) : ''}</span></td><td>${E(r.last)}<br><span class="dim small">${E(r.sets)}</span></td><td>${E(r.next)}</td></tr>`,
+        `<tr role="row"><td role="cell"><b>${E(r.n)}</b><br><span class="dim small">${r.day ? 'Gym ' + E(r.day) : ''}</span></td><td role="cell">${E(r.last)}<br><span class="dim small">${E(r.sets)}</span></td><td role="cell">${E(r.next)}</td></tr>`,
     )
     .join('');
+  $('older').hidden = S.changes.size <= told;
   $('changes').innerHTML = [...S.changes.values()]
     .sort((a, b) => new Date(b.at) - new Date(a.at))
-    .slice(0, 8)
+    .slice(0, told)
     .map(
       (c) =>
         `<li><span class="dim">${fd(iso(new Date(c.at)))}</span><span style="grid-column:2/4">${E(c.text)}</span></li>`,
@@ -246,6 +248,10 @@ $('now').onclick = () => {
 };
 $('more').onclick = () => {
   shown += 20;
+  rest();
+};
+$('older').onclick = () => {
+  told += 10;
   rest();
 };
 let busy = false;
