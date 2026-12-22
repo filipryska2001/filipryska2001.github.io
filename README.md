@@ -11,3 +11,6 @@ Forwarding pages, plus one small app in `training/`. The real site is [Study Gre
 
 On domain day: set `HOME` in `ruc-finance-lab/move.js` and the two links in `ruc-finance-lab/index.html`
 and `index.html` to the new domain.
+
+The mountain photo in `training/` is "Sharp mountain ridge against blue sky" by Giovanni Corte, released under CC0
+([source](https://commons.wikimedia.org/wiki/File:Sharp_mountain_ridge_against_blue_sky_(Unsplash).jpg)).
