@@ -412,6 +412,42 @@ const server = http.createServer((q, r) => {
     if (width === 375) await shot('phone', { fullPage: true });
   }
 
+  // Layout: no figure alone in half a row, cards side by side end together without an empty corner, and a lift
+  // is two lines on a phone. The list of plan changes starts short.
+  await page.evaluate(() => {
+    S.changes = new Map(
+      [1, 2, 3, 4, 5].map((i) => ['c' + i, { at: `2026-12-1${i}T10:00:00Z`, text: 'Change ' + i }]),
+    );
+    draw();
+  });
+  assert.equal(await page.locator('#changes li').count(), 3);
+  assert.match(await text('#changes'), /Change 5.*Change 4.*Change 3/);
+  await page.click('#older');
+  assert.equal(await page.locator('#changes li').count(), 5);
+  assert.ok(await page.isHidden('#older'));
+  for (const width of [320, 390, 700, 820, 960, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForTimeout(150);
+    const bad = await page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect(),
+        out = [],
+        rows = {},
+        full = box(document.querySelector('#figs')).width;
+      for (const f of document.querySelectorAll('#figs > div')) (rows[Math.round(box(f).top)] ??= []).push(f);
+      const n = Object.values(rows).map((r) => r.length);
+      if (n.slice(1).some((x) => x === 1)) out.push('a figure stands alone: ' + n);
+      if (Object.values(rows).some((r) => Math.abs(r.reduce((t, f) => t + box(f).width, 0) - full) > 6))
+        out.push('a row of figures is not full');
+      const chart = document.querySelector('#vo2').closest('.card');
+      if (box(chart).bottom - box(document.querySelector('#vo2-read')).bottom > 40)
+        out.push('empty space under VO2 max');
+      if (innerWidth <= 560 && document.querySelector('#lifts tr').offsetHeight > 72)
+        out.push('a lift takes more than two lines');
+      return out;
+    });
+    assert.deepEqual(bad, [], 'layout at ' + width);
+  }
+
   // The log form on a phone: big enough text that iPhones do not zoom in, and a failed save shows above it.
   await page.setViewportSize({ width: 320, height: 568 });
   await page.click('#log');

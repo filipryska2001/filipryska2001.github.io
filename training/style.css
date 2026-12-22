@@ -531,7 +531,7 @@ button:active {
     0 10px 30px rgb(6 40 74/0.1);
 }
 .figs > div {
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   background: var(--card);
   padding: 20px 22px 22px;
 }
@@ -557,6 +557,32 @@ button:active {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+}
+/* Cards side by side end together: the longer text gets more room, and what is left goes to the rows or the
+   chart instead of an empty corner. */
+@media (min-width: 901px) {
+  .lead2 {
+    grid-template-columns: 5fr 7fr;
+  }
+  .log2 {
+    grid-template-columns: 7fr 5fr;
+  }
+  .coach {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+  }
+  .two > .card {
+    display: flex;
+    flex-direction: column;
+  }
+  .two .lifts,
+  .two #vo2 {
+    flex: 1 0 auto;
+  }
+  .log2 .btns {
+    margin-top: auto;
+    padding-top: 20px;
+  }
 }
 .leg {
   display: flex;
@@ -620,7 +646,8 @@ button:active {
 /* Says what the numbers in a chart are. */
 .cap {
   margin-top: 10px;
-  font-size: 15px;
+  color: var(--dim);
+  font-size: 14px;
   line-height: 1.4;
 }
 .leg + .cap {
@@ -889,7 +916,7 @@ dialog {
   border: 0;
   border-radius: 16px;
   padding: 26px;
-  width: min(480px, calc(100vw - 32px));
+  width: min(500px, calc(100vw - 32px));
   background: var(--card);
   color: var(--ink);
   box-shadow: 0 20px 60px rgb(6 40 74/0.3);
@@ -898,6 +925,7 @@ dialog::backdrop {
   background: rgb(8 48 79/0.45);
 }
 dialog h2 {
+  font-size: 30px;
   margin-bottom: 4px;
 }
 dialog ol {
@@ -956,6 +984,11 @@ dialog .days .short {
 }
 dialog p + .small {
   margin-top: 10px;
+}
+@media (hover: hover) {
+  dialog .days button:not([aria-pressed='true']):hover {
+    background: var(--mist);
+  }
 }
 textarea {
   resize: vertical;
@@ -1046,6 +1079,19 @@ input[type='range'] {
 #msg:empty {
   display: none;
 }
+/* All five figures stay on one row on a small window. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .figs > div {
+    padding-inline: 16px;
+  }
+  .figs .num {
+    font-size: 38px;
+    white-space: nowrap;
+  }
+  .figs .num .long {
+    font-size: 15px;
+  }
+}
 @media (max-width: 900px) {
   .two {
     grid-template-columns: minmax(0, 1fr);
@@ -1056,6 +1102,17 @@ input[type='range'] {
   }
   .figs > div {
     flex-basis: 40%;
+  }
+  /* With an odd number of figures, your training this week gets the whole first row, its goal on the right. */
+  .figs > div:first-child:nth-last-child(odd) {
+    flex-basis: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 16px;
+  }
+  .figs > div:first-child:nth-last-child(odd) p:first-child {
+    grid-column: 1 / 3;
   }
   #nights,
   #nx {
@@ -1176,6 +1233,9 @@ input[type='range'] {
   .figs > div {
     padding: 15px 16px 16px;
   }
+  .figs > div:first-child:nth-last-child(odd) .dim {
+    text-align: right;
+  }
   .figs .num {
     font-size: 40px;
     white-space: nowrap;
@@ -1213,18 +1273,10 @@ input[type='range'] {
     line-height: 1.2;
     min-height: 1.2em;
   }
-  .bars,
-  .xl {
-    gap: 4px;
-  }
-  #barx span:nth-last-child(even) {
-    visibility: hidden;
-  }
   #bars-read,
   #nights-read {
     min-height: 2.8em;
   }
-  .bars .v,
   #nights .v {
     font-size: 14px;
   }
@@ -1257,6 +1309,99 @@ input[type='range'] {
   }
   .box {
     padding: 24px 20px;
+  }
+}
+@media (max-width: 560px), (min-width: 901px) and (max-width: 1100px) {
+  /* Each lift in two lines, like the training log: the name and what is next, then what you did last. */
+  .lifts tr {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) fit-content(54%);
+    align-items: baseline;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lifts thead tr {
+    padding: 0 0 6px;
+  }
+  .lifts tbody tr:last-child {
+    border: 0;
+  }
+  .lifts th,
+  .lifts td {
+    padding: 0;
+    border: 0;
+  }
+  .lifts th:nth-child(2) {
+    text-transform: lowercase;
+  }
+  .lifts th:nth-child(2)::before {
+    content: 'and\a0';
+    margin-left: 4px;
+  }
+  .lifts td:first-child {
+    display: contents;
+  }
+  .lifts td b {
+    grid-area: 1 / 1 / 2 / 3;
+    font-size: 16px;
+  }
+  .lifts td .small {
+    font-size: inherit;
+  }
+  .lifts td:first-child .small:not(:empty)::after {
+    content: ',\a0';
+  }
+  .lifts td br {
+    display: none;
+  }
+  .lifts td:nth-child(2) {
+    grid-area: 2 / 2 / 3 / 4;
+    color: var(--dim);
+  }
+  .lifts td:nth-child(2) .small:not(:empty)::before {
+    content: ', ';
+  }
+  .lifts td:nth-child(3) {
+    grid-area: 1 / 3;
+    padding-left: 12px;
+    font-weight: 600;
+    color: var(--blue);
+    text-align: right;
+  }
+}
+/* Narrow charts, on a phone or two side by side on a tablet. */
+@media (max-width: 560px), (min-width: 700px) and (max-width: 900px) {
+  .bars,
+  #barx {
+    gap: 4px;
+  }
+  #barx span:nth-last-child(even) {
+    visibility: hidden;
+  }
+  .bars .v {
+    font-size: 14px;
+  }
+}
+/* A tablet held upright has room for two columns where the content is short. */
+@media (min-width: 700px) and (max-width: 900px) {
+  .trend2,
+  .log2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .two > .card {
+    display: flex;
+    flex-direction: column;
+  }
+  .two #vo2 {
+    flex: 1 0 auto;
+  }
+  .log2 .btns {
+    margin-top: auto;
+    padding-top: 20px;
+  }
+  .coach {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
   }
 }
 @media (max-width: 340px) {
