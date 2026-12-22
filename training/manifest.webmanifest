@@ -1,0 +1,15 @@
+{
+ "name": "Training dashboard",
+ "short_name": "Training",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#c63b18",
+ "theme_color": "#c63b18",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ]
+}
