@@ -4,7 +4,7 @@
   border-bottom: 1px solid var(--line);
 }
 #gd h3 {
-  font-size: 22px;
+  font-size: var(--h3);
   line-height: 1.15;
   font-weight: 600;
 }
@@ -23,7 +23,7 @@
 .grep button {
   width: 48px;
   padding: 0;
-  font-size: 24px;
+  font-size: var(--h2s);
   color: var(--blue);
   border-color: var(--rim);
 }
@@ -32,13 +32,13 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 16px;
+  font-size: var(--p);
 }
 .gkg input {
   width: 92px;
   margin: 0;
   text-align: center;
-  font-size: 20px;
+  font-size: var(--h4);
   font-weight: 600;
   appearance: textfield;
 }
@@ -62,19 +62,17 @@
   border-color: var(--line);
   background: var(--soft);
   color: var(--dim);
-  font-size: 25px;
+  font-size: var(--h2s);
   line-height: 1.05;
 }
 .gsets small {
   display: block;
-  font:
-    500 13px/1.3 Barlow,
-    sans-serif;
+  font: 500 var(--xs)/1.3 var(--text);
 }
 .gsets .at {
   box-shadow:
     0 0 0 2px var(--card),
-    0 0 0 4px var(--fill);
+    0 0 0 4px var(--blue);
 }
 .gother {
   margin-top: 14px;
@@ -124,8 +122,8 @@
 #gbar {
   position: sticky;
   bottom: 0;
-  margin: 18px -26px 0;
-  padding: 10px 26px 16px;
+  margin: 18px calc(-1 * var(--pad)) 0;
+  padding: 10px var(--pad) calc(14px + env(safe-area-inset-bottom));
   background: var(--card);
   border-top: 1px solid var(--line);
   box-shadow: 0 -6px 18px rgb(6 40 74/0.08);
@@ -156,20 +154,14 @@
   flex: 1 1 0;
   min-height: 60px;
   padding: 0 8px;
-  font-size: 21px;
+  font-size: var(--h4);
 }
 #gbar .ink {
   flex-grow: 2;
   color: #fff;
-  border-color: var(--fill);
+  border-color: var(--blue);
 }
 #gd section,
 #gd .err {
   scroll-margin: 12px 0 170px;
-}
-@media (max-width: 560px) {
-  #gbar {
-    margin-inline: -18px;
-    padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
-  }
 }
