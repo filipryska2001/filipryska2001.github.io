@@ -368,6 +368,63 @@ h1 {
   margin-right: 6px;
   vertical-align: -1px;
 }
+/* Charts: the takeaway above, one tab stop to explore, and a line below that reads out the picked point. */
+.take b {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.read {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  min-height: 1.4em;
+}
+[role='slider'] {
+  touch-action: pan-y;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+[role='slider']:focus:not(:focus-visible) {
+  outline: none;
+}
+.leg .dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed var(--ink);
+  border-radius: 0;
+  vertical-align: 4px;
+}
+.bars > .now i {
+  opacity: 0.55;
+}
+#barx span {
+  display: flex;
+  justify-content: center;
+}
+.bars > .on .v {
+  background: var(--soft);
+}
+.bars > .on,
+#nights .n.on {
+  background: var(--soft);
+  box-shadow: 0 0 0 2px var(--soft);
+  border-radius: 4px;
+}
+#nx {
+  position: relative;
+  height: 20px;
+  margin-left: 48px;
+}
+#nx span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+svg text.end {
+  fill: var(--ink);
+  font-weight: 600;
+  font-size: 16px;
+}
 .bars {
   display: flex;
   gap: 6px;
@@ -392,7 +449,12 @@ h1 {
 }
 .bars .v {
   font-size: 13px;
-  text-align: center;
+  line-height: 1.3;
+  align-self: center;
+  position: relative;
+  z-index: 1;
+  background: var(--card);
+
   font-weight: 500;
 }
 .xl {
@@ -426,6 +488,9 @@ svg text {
     500 13px Barlow,
     sans-serif;
   fill: var(--dim);
+  stroke: var(--card);
+  stroke-width: 4px;
+  paint-order: stroke;
 }
 .lead {
   font-size: 18px;
@@ -726,8 +791,12 @@ input[type='range'] {
   .xl {
     gap: 4px;
   }
-  .xl span:nth-child(even) {
+  #barx span:nth-last-child(even) {
     visibility: hidden;
+  }
+  #bars-read,
+  #nights-read {
+    min-height: 2.8em;
   }
   .bars .v {
     font-size: 12px;

@@ -101,19 +101,22 @@
         <section class="two">
           <div class="card">
             <h2>Training time per week</h2>
-            <p class="dim" id="wsub"></p>
+            <p class="dim take" id="wsub"></p>
             <div class="leg">
               <span><i style="background: var(--run)"></i>Running</span
               ><span><i style="background: var(--gym)"></i>Gym</span
-              ><span><i style="background: var(--oth)"></i>Other</span>
+              ><span id="woth"><i style="background: var(--oth)"></i>Other</span
+              ><span><i class="dash"></i><span id="wgoal">Goal</span></span>
             </div>
             <div class="bars" id="bars"></div>
-            <div class="xl" id="barx"></div>
+            <div class="xl" id="barx" aria-hidden="true"></div>
+            <p class="read" id="bars-read"></p>
           </div>
           <div class="card">
-            <h2>VO2 max this year</h2>
-            <p class="dim" id="vsub"></p>
-            <svg id="vo2" role="img" aria-label="VO2 max through the year"></svg>
+            <h2>VO2 max</h2>
+            <p class="dim take" id="vsub"></p>
+            <svg id="vo2"></svg>
+            <p class="read" id="vo2-read"></p>
           </div>
         </section>
         <section class="card">
@@ -132,13 +135,16 @@
         </section>
         <section class="card">
           <h2>When you sleep</h2>
-          <p class="dim" id="ssub"></p>
-          <div class="leg">
-            <span><i style="background: var(--gym)"></i>Asleep by 23:30</span
-            ><span><i style="background: var(--oth)"></i>Later than 23:30</span>
+          <p class="dim take" id="ssub"></p>
+          <div id="nbox">
+            <div class="leg">
+              <span><i style="background: var(--gym)"></i>Asleep by 23:30</span
+              ><span><i style="background: var(--oth)"></i>Later than 23:30</span>
+            </div>
+            <div id="nights"></div>
+            <div class="xl" id="nx" aria-hidden="true"></div>
+            <p class="read" id="nights-read"></p>
           </div>
-          <div id="nights"></div>
-          <div class="xl" style="margin-left: 48px" id="nx"></div>
         </section>
         <section class="two">
           <div class="card">
