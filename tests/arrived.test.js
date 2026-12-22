@@ -205,6 +205,27 @@ const checks = {
     await page.click('[data-came="5"]');
     await until(page, () => S.acts.get('b').effort === 5);
   },
+  async 'very hard: the next hard session moves with one tap'() {
+    const { page, hub, ctx } = await phone(
+      { b: run('2026-12-22') },
+      { h: plan('2026-12-23', 'run', 'Intervals', { hard: true }), g: plan('2026-12-24', 'gym', 'Gym A') },
+    );
+    await page.click('[data-came="9"]');
+    await page.waitForSelector('#came [data-day]');
+    assert.match(
+      await text(page, '#came'),
+      /Intervals is tomorrow, and that makes two hard days in a row\. ?Move it to Saturday ?Not now/,
+    );
+    await shot(page, 'came-ease');
+    await page.click('#came [data-day]');
+    await until(page, () => /Intervals is now on Saturday/.test($('msg').textContent));
+    assert.ok(await page.isHidden('#came'));
+    assert.equal(hub.data().plan.h.date, '2026-12-26');
+    await page.click('#msg button');
+    await until(page, () => S.plan.get('h').date === '2026-12-23');
+    assert.deepEqual(hub.errors, []);
+    await ctx.close();
+  },
   async 'who is asked, and what is said'() {
     const { page } = await phone({}, {});
     const r = await page.evaluate(

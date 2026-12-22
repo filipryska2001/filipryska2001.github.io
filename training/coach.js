@@ -118,6 +118,34 @@ function hint(plan, acts, id, date, now) {
     !clash(plan, acts, id, home, now);
   return { text, day: stay ? '' : day };
 }
+// The day after a hard training: a hard session, or leg gym when it was very hard. The same limits as adapt() has for a
+// training you log yourself. The one from Garmin only gets an offer, because nobody asked for a change.
+function ease(plan, acts, id, now) {
+  const a = acts.get(id),
+    done = a && [...plan.values()].find((p) => p.doneBy === id),
+    very = +a?.effort >= 9,
+    date = a && add(a.date, 1);
+  if (!a || date < now || !(very || isHard(a, done))) return null;
+  const [k, p] =
+    [...plan]
+      .filter(([, q]) => q.status === 'planned' && q.date === date && (q.hard || (very && isLegs(q))))
+      .sort((x, y) => !!y[1].hard - !!x[1].hard)[0] || [];
+  if (!p) return null;
+  const day = clearDay(plan, acts, k, date, now);
+  return {
+    id: k,
+    day,
+    text:
+      `${p.title} is ${wd(date, now)}, and ` +
+      (p.hard ? 'that makes two hard days in a row.' : 'your legs may still feel heavy then.') +
+      (day ? '' : ' No clearer day is close by, so take it easy then or drop it.'),
+  };
+}
+// The button that goes with it. app.js moves a session for every button with a day, and offers to undo it.
+const moveTo = ({ id, day }) =>
+  day
+    ? `<button type="button" data-day="${E(day)}" data-id="${E(id)}">Move it to ${E(wd(day).replace(/^on /, ''))}</button>`
+    : '';
 // The latest session of the past days that did not happen, with the easiest way to go on.
 function missedOne(plan, acts, now) {
   const all = [...plan]

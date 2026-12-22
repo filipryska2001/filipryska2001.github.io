@@ -1,5 +1,5 @@
 // One training: what you did, how it compares with your earlier ones, and one tap for how hard it felt.
-// `similar`, `compare` and `easy` are pure, so tests/detail.test.js can check them.
+// `similar`, `compare`, `zones` and `easy` are pure, so tests/detail.test.js can check them.
 const Detail = (() => {
   const when = (a) => a.date + (a.time || ''),
     per = (a) => (a.kind === 'run' && +a.km > 0 ? (a.min * 60) / a.km : 0), // seconds per km
@@ -56,11 +56,22 @@ const Detail = (() => {
               : '';
     return { fitter, text: `${speed}, and ${heart}. ${end}`.trim() };
   }
-  // Minutes in the easy heart rate zones 1 and 2, and the rest of the run. Null when it was not measured.
+  // The minutes of a run in whole numbers: easy (zones 1 and 2), hard (zones 4 and 5) and steady, which is the time
+  // that is in neither, so mostly zone 3. Null when that is not known: no measured heart rate, no zones, or more
+  // minutes in the zones than the run took. Two minutes of slack, because Garmin rounds and pauses can count.
+  function zones(a) {
+    const [low, top, min] = [a.easyMin, a.hardMin, a.min].map((n) => +n || 0);
+    if (a.kind !== 'run' || !beats(a) || a.easyMin == null || a.hardMin == null) return null;
+    if (!(low + top) || low + top > min + 2) return null;
+    const all = Math.round(min),
+      hard = Math.min(all, Math.round(top)),
+      easy = Math.min(all - hard, Math.round(low));
+    return { easy, steady: all - easy - hard, hard };
+  }
+  // The easy minutes, and all the others together.
   const easy = (a) => {
-    if (a.kind !== 'run' || !beats(a) || a.easyMin == null) return null;
-    const low = Math.min(+a.min, Math.round(a.easyMin));
-    return { low, high: Math.max(0, a.min - low) };
+    const z = zones(a);
+    return z && { low: z.easy, high: z.steady + z.hard };
   };
 
   const FEEL = [
@@ -76,9 +87,17 @@ const Detail = (() => {
   const fig = (n, unit, name) =>
     `<div><p>${name}</p><div class="num">${E(n)}<small> ${unit}</small></div></div>`;
   const split = (z) => {
-    const part = (k, n, name) =>
-      n ? `<div class="${k}" style="flex-grow:${n}"><b>${n} min</b>${name}</div>` : '';
-    return `<h3>Heart rate during the run</h3><div class="split">${part('low', z.low, 'Easy')}${part('high', z.high, 'Above easy')}</div>`;
+    const P = [
+      ['easy', 'Easy', 'means you can still talk (zones 1 and 2).'],
+      ['steady', 'Steady', 'is between easy and hard (zone 3).'],
+      ['hard', 'Hard', 'means you can only say a few words (zones 4 and 5).'],
+    ].filter(([k]) => z[k]);
+    return `<h3>Heart rate during the run</h3><div class="split">${P.map(([k, name]) => `<div class="${k}" style="flex-grow:${z[k]}"><b>${z[k]} min</b>${name}</div>`).join('')}</div><p class="dim small">${P.map(([, name, means]) => `${name} ${means}`).join(' ')}</p>`;
+  };
+  // After a hard day: what is planned the day after, with one tap to move it to a clearer day.
+  const easier = (k) => {
+    const e = ease(S.plan, S.acts, k, today());
+    return e ? `<p class="tipline">${E(e.text)}</p>${moveTo(e)}` : '';
   };
   function table(a, id, before) {
     const row = ([k, b]) =>
@@ -109,7 +128,7 @@ const Detail = (() => {
     if (!a) return false;
     const [pid, p] = planOf(S.plan, id),
       before = similar(S.plan, S.acts, id),
-      z = easy(a),
+      z = zones(a),
       cmp = compare(a, before),
       note = (a.note || '').replace(/heart rate is an estimate\.?\s*/i, ''),
       F = [
@@ -127,12 +146,15 @@ const Detail = (() => {
       // Only an easy session in the plan can be run too fast. Without a plan the numbers speak for themselves.
       slow = z && p && !p.hard && tooFast(a);
     box.innerHTML =
-      `<h2 id="tdh" tabindex="-1" autofocus>${E(p?.title || a.name)}</h2><p class="dim">${E(fd(a.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${a.time ? ' at ' + E(a.time) : ''}</p>` +
+      `<h2 id="tdh" tabindex="-1" autofocus>${E(p?.title || named(a))}</h2><p class="dim">${E(fd(a.date, { weekday: 'long', day: 'numeric', month: 'long' }))}${a.time ? ' at ' + E(a.time) : ''}</p>` +
       `<div class="tf">${F.join('')}</div>` +
       (estimated(a)
         ? '<p class="dim small">The heart rate of this run is only an estimate, so it is left out here.</p>'
         : '') +
       (z ? split(z) : '') +
+      (!z && a.kind === 'run' && beats(a) && +a.easyMin + +a.hardMin > a.min
+        ? '<p class="dim small">The minutes in the heart rate zones do not add up to the time of this run, so they are left out here.</p>'
+        : '') +
       (slow
         ? '<p>The plan asked for an easy run. Start the next one slower, and walk for a minute when your heart rate climbs.</p>'
         : '') +
@@ -144,7 +166,7 @@ const Detail = (() => {
         : '') +
       (a.kind === 'gym' ? lifts(p, pid) : '') +
       (note ? `<h3>Your note</h3><p>${E(note)}</p>` : '') +
-      `<h3 id="feel">How hard did it feel?</h3><div class="feel" role="group" aria-labelledby="feel">${FEEL.map(([n, t]) => `<button type="button" data-feel="${n}" aria-pressed="${!!a.effort && feel(+a.effort) === n}">${t}</button>`).join('')}</div>` +
+      `<h3 id="feel">How hard did it feel?</h3><div class="feel" role="group" aria-labelledby="feel">${FEEL.map(([n, t]) => `<button type="button" data-feel="${n}" aria-pressed="${!!a.effort && feel(+a.effort) === n}">${t}</button>`).join('')}</div><div id="ease" role="status">${easier(id)}</div>` +
       (p?.steps?.length
         ? `<details><summary>What was planned</summary><ol>${p.steps.map((s) => `<li>${E(s)}</li>`).join('')}</ol></details>`
         : '') +
@@ -161,7 +183,7 @@ const Detail = (() => {
   box.addEventListener('click', async (e) => {
     const n = +e.target.closest('[data-feel]')?.dataset.feel,
       a = S.acts.get(id);
-    if (e.target.closest('[data-sets]')) box.close();
+    if (e.target.closest('[data-sets], [data-day]')) box.close();
     if (!n || busy || !a) return;
     busy = true;
     const at = id,
@@ -172,11 +194,15 @@ const Detail = (() => {
     press(n);
     const ok = await rate(at, n);
     if (!ok && id === at) press(a.effort);
+    else if (id === at && $('ease')) {
+      $('ease').innerHTML = easier(at);
+      $('ease').scrollIntoView({ block: 'nearest' });
+    }
     busy = false;
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-act]');
     if (b) open(b.dataset.act);
   });
-  return { open, similar, compare, easy, mixed, planOf, rate, FEEL };
+  return { open, similar, compare, zones, easy, mixed, planOf, rate, FEEL };
 })();

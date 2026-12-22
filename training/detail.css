@@ -122,8 +122,12 @@
   font-size: var(--s);
   line-height: 1.25;
 }
-.split .low {
+.split .easy {
   background: var(--calm);
+}
+.split .steady {
+  color: var(--ink);
+  background: #c3e1f7;
 }
 .split b {
   display: block;
@@ -166,6 +170,14 @@
   padding: 0 2px;
   background: var(--card);
   font-size: var(--p);
+  color: var(--blue);
+  border-color: var(--rim);
+}
+#td .split + p + p:not(.small) {
+  margin-top: 10px;
+}
+#ease button {
+  margin-top: 8px;
   color: var(--blue);
   border-color: var(--rim);
 }
