@@ -107,13 +107,14 @@ function lanes() {
           .join('') +
         ex
           .map(
-            ([, a]) =>
-              `<div class="bib done"><b>${E(a.name)}</b><i style="background:${col(a.kind)}"></i>${E(hm(+a.min))}<span class="st">Done</span></div>`,
+            ([id, a]) =>
+              `<button class="bib done" data-act="${E(id)}"><b>${E(a.name)}</b><i style="background:${col(a.kind)}"></i>${E(hm(+a.min))}<span class="st">Done</span></button>`,
           )
           .join('');
       return `<div class="lane${d === t ? ' today' : ''}"><div class="day"><span>${d === t ? 'Today' : fd(d, { weekday: 'short' })}</span><span class="num">${D(d).getDate()}</span></div>${b || '<p class="rest">Rest</p>'}</div>`;
     })
     .join('');
+  if (S.app.size) Review.draw();
 }
 const wd = (d) =>
   d === today()

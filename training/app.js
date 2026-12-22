@@ -38,7 +38,7 @@ function rest() {
   $('list').innerHTML = A.slice(0, shown)
     .map(
       ([id, a]) =>
-        `<li><span class="dim">${fd(a.date)}</span><span><b>${E(a.name)}</b><br><span class="dim small">${[a.km && (+a.km).toFixed(1) + ' km', a.km && a.kind === 'run' && ((p) => Math.floor(p / 60) + ':' + pad(p % 60) + ' per km')(Math.round((a.min * 60) / a.km)), a.hr && 'average ' + a.hr + ' bpm', a.effort && 'effort ' + a.effort + ' of 10', a.note].filter(Boolean).map(E).join(', ')}</span></span><span>${E(hm(+a.min))}${a.src === 'you' ? ` <button data-del="${E(id)}">Remove</button>` : ''}</span></li>`,
+        `<li><span class="dim">${fd(a.date)}</span><button class="open" data-act="${E(id)}"><span><b>${E(a.name)}</b><br><span class="dim small">${[a.km && (+a.km).toFixed(1) + ' km', a.km && a.kind === 'run' && ((p) => Math.floor(p / 60) + ':' + pad(p % 60) + ' per km')(Math.round((a.min * 60) / a.km)), a.hr && 'average ' + a.hr + ' bpm', a.effort && 'effort ' + a.effort + ' of 10', a.note].filter(Boolean).map(E).join(', ')}</span></span><span>${E(hm(+a.min))}</span></button>${a.src === 'you' ? `<button data-del="${E(id)}">Remove</button>` : ''}</li>`,
     )
     .join('');
   $('more').hidden = A.length <= shown;
@@ -93,6 +93,7 @@ const later = () => {
 function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
+  if (p.status === 'done' && S.acts.has(p.doneBy)) return Detail.open(p.doneBy);
   const s = state(p),
     live = s === 'planned' || s === 'missed',
     h = s === 'planned' && clash(S.plan, S.acts, id, p.date, today());
