@@ -308,6 +308,8 @@ const server = http.createServer((q, r) => {
   file = Buffer.from(JSON.stringify(later));
   sha++;
   await ctx.clock.setFixedTime(new Date('2026-12-25T13:00:00+01:00'));
+  // A page without a tap for a day and a half logs out, so pretend it was used in between.
+  await page.evaluate(() => sessionStorage.setItem('training-seen', Date.now()));
   await page.reload();
   await page.waitForSelector('#missed:not([hidden])');
   assert.match(await text('#missed'), /Gym A on Thursday is still open. Your next gym session is today/);

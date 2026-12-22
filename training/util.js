@@ -32,6 +32,7 @@ const today = () => iso(new Date()),
   // A short message at the bottom. With an undo it stays longer, and it waits while you point at it or focus it.
   say = (t, undo) => {
     const m = $('msg'),
+      dialog = [...document.querySelectorAll('dialog[open]')].pop(),
       hide = () =>
         m.matches(':hover, :focus-within') ? (say.t = setTimeout(hide, 2000)) : (m.textContent = '');
     // A popover sits above an open dialog, so a failed save is seen while the form is still open.
@@ -39,6 +40,9 @@ const today = () => iso(new Date()),
       if (m.matches(':popover-open')) m.hidePopover();
       m.showPopover();
     }
+    // Safari 16 has no popover, so there the message goes into the open dialog.
+    else (dialog || $('app')).append(m);
+    m.classList.toggle('top', !!dialog);
     m.textContent = t;
     if (undo) {
       const b = document.createElement('button');

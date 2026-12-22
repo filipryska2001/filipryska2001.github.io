@@ -326,6 +326,234 @@ const checks = {
     });
     assert.deepEqual(out, [0, 1, 1]);
   },
+  async 'a double tap moves a training and writes it down once'() {
+    const { page, hub } = await open();
+    await ready(page);
+    hub.before = (q) => q.method() === 'PUT' && new Promise((ok) => setTimeout(ok, 200));
+    await page.dblclick('[data-day="2026-12-26"]');
+    await page.waitForTimeout(1200);
+    assert.equal(hub.data().plan[run].date, '2026-12-26');
+    assert.equal(hub.puts, 1);
+  },
+  async 'undo after two quick moves goes back one step'() {
+    const { page, hub } = await open();
+    await ready(page);
+    await page.evaluate((id) => {
+      move(id, '2026-12-25');
+      return move(id, '2026-12-26');
+    }, run);
+    await page.click('#msg button');
+    await page.waitForTimeout(600);
+    const p = hub.data().plan[run];
+    assert.deepEqual([p.date, p.oldDate, p.garmin], ['2026-12-25', '2026-12-23', 'pending']);
+  },
+  async 'removing a logged training leaves later changes alone'() {
+    const { page, hub, msg } = await open((d) => delete d.plan['2026-12-25-gym']);
+    await ready(page);
+    // A very hard ride today moves the run of tomorrow. Garmin follows, and then you move it yourself.
+    await page.click('#log');
+    await page.selectOption('#f-kind', 'bike');
+    await page.fill('#f-min', '60');
+    await page.fill('#f-date', '2026-12-22');
+    await page.$eval('#f-eff', (e) => (e.value = 10));
+    await page.click('#lf .ink');
+    await msg();
+    const [id] = Object.keys(hub.data().acts),
+      moved = hub.data().plan[run].date;
+    assert.notEqual(moved, '2026-12-23');
+    hub.edit((d) => Object.assign(d.plan[run], { garmin: 'synced', oldDate: null }));
+    const kept = JSON.stringify(hub.data());
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(400);
+    const remove = async () => {
+      await page.click(`[data-del="${id}"]`);
+      await page.waitForFunction((x) => !S.acts.has(x), id, { polling: 50 });
+    };
+    await remove();
+    let p = hub.data().plan[run];
+    assert.deepEqual([p.date, p.oldDate, p.garmin], ['2026-12-23', moved, 'pending'], 'garmin moves it back');
+    hub.text = kept;
+    hub.sha++;
+    await page.reload();
+    await ready(page);
+    await page.waitForSelector(`[data-del="${id}"]`);
+    await page.evaluate((x) => move(x, '2026-12-28'), run);
+    await remove();
+    p = hub.data().plan[run];
+    assert.deepEqual([p.date, p.oldDate], ['2026-12-28', moved], 'your own later move stays');
+  },
+  async 'I did this finishes the session you pressed it on'() {
+    const { page, hub, msg } = await open((d) => {
+      d.plan.x = { ...d.plan[run], title: 'Intervals', hard: true, date: '2026-12-22' };
+    });
+    await ready(page);
+    await page.click('#ndone');
+    await page.$eval('#f-eff', (e) => (e.value = 4));
+    await page.click('#lf .ink');
+    await msg();
+    assert.deepEqual([hub.data().plan.x.status, hub.data().plan[run].status], ['done', 'planned']);
+  },
+  async 'sets are saved although Garmin finished the session a moment before'() {
+    const { page, hub } = await open((d) =>
+      Object.assign(d.plan['2026-12-24-gym'], { date: '2026-12-22', steps: ['Bench press 3 × 8'] }),
+    );
+    await ready(page);
+    await page.evaluate(() => Gym.open('2026-12-24-gym'));
+    await page.click('#gd [data-g="set"]');
+    hub.edit((d) => Object.assign(d.plan['2026-12-24-gym'], { status: 'done', doneBy: 'g999' }));
+    await page.click('#gd [data-g="save"]');
+    await page.waitForTimeout(1200);
+    const p = hub.data().plan['2026-12-24-gym'];
+    assert.deepEqual([p.status, p.doneBy, p.sets?.length], ['done', 'g999', 1]);
+    assert.ok(await page.isHidden('#gd'));
+  },
+  async 'logging out waits for a save that is on its way'() {
+    const { page, hub } = await open();
+    await ready(page);
+    hub.before = (q) => q.method() === 'PUT' && new Promise((ok) => setTimeout(ok, 500));
+    await page.click('[data-day="2026-12-26"]');
+    // The first request is still being prepared here.
+    await page.evaluate((id) => {
+      move('2026-12-24-gym', '2026-12-25');
+      $('lock').click();
+    }, run);
+    await page.waitForSelector('#setup:not([hidden])');
+    const d = hub.data();
+    assert.deepEqual([d.plan[run].date, d.plan['2026-12-24-gym'].date], ['2026-12-26', '2026-12-25']);
+  },
+  async 'logging out closes every open tab'() {
+    const { page, ctx } = await open();
+    await ready(page);
+    const other = await ctx.newPage();
+    await other.addInitScript(() => {
+      if (!sessionStorage.getItem('was')) {
+        sessionStorage.setItem('training-session', 'good');
+        sessionStorage.setItem('training-sets-x', '[]');
+      }
+      sessionStorage.setItem('was', 1);
+    });
+    await other.goto(`http://localhost:${port}/`);
+    await ready(other);
+    await ctx.clock.setFixedTime(new Date('2026-12-22T13:05:00+01:00'));
+    await page.click('#lock');
+    for (const p of [page, other]) {
+      await p.waitForSelector('#setup:not([hidden])');
+      assert.deepEqual(
+        await p.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith('training-'))),
+        [],
+      );
+    }
+  },
+  async 'a page nobody used for a day and a half logs out, a daily look does not'() {
+    const { page, ctx } = await open();
+    await ready(page);
+    await page.evaluate(() => {
+      localStorage.setItem('training-login', '{}');
+      sessionStorage.setItem('training-sets-x', '[]');
+    });
+    const wake = async (time) => {
+      await ctx.clock.setFixedTime(new Date(time));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForTimeout(400);
+    };
+    await wake('2026-12-23T23:00:00+01:00');
+    assert.ok(await page.isVisible('#main'));
+    await page.keyboard.press('Shift');
+    await wake('2026-12-25T10:00:00+01:00');
+    assert.ok(await page.isVisible('#main'));
+    await page.keyboard.press('Shift');
+    await wake('2026-12-26T23:00:00+01:00');
+    await page.waitForSelector('#login:not([hidden])');
+    assert.match(await page.textContent('#lerr'), /not used for a day and a half/);
+    if (shots) await page.screenshot({ path: path.join(shots, 'idle.png') });
+    assert.deepEqual(
+      await page.evaluate(() =>
+        ['training-session', 'training-sets-x'].map((k) => sessionStorage.getItem(k)),
+      ),
+      [null, '[]'],
+    );
+  },
+  async 'the reason why Garmin was not read is told in plain words'() {
+    for (const [error, words, link] of [
+      ['key', /Garmin refused the key.*Save a new key/, /settings\/secrets\/actions$/],
+      ['away', /Garmin does not answer right now.*See the Garmin job/, /actions$/],
+      ['new', /See the Garmin job/, /actions$/],
+    ]) {
+      const { page, ctx } = await open((d) => (d.app.sync = { error, since: '2026-12-22T12:00:00+01:00' }));
+      await ready(page);
+      await page.waitForSelector('#upd a');
+      assert.match(await page.textContent('#upd'), words);
+      assert.match(await page.getAttribute('#upd a', 'href'), link);
+      if (shots) await page.screenshot({ path: path.join(shots, 'garmin-' + error + '.png') });
+      await ctx.close();
+    }
+  },
+  async 'the end of the GitHub key is told four weeks before'() {
+    const { page } = await open();
+    await ready(page);
+    const told = (made) =>
+      page.evaluate((m) => {
+        localStorage.setItem('training-login', JSON.stringify(m ? { made: Date.parse(m) } : {}));
+        synced();
+        return $('upd').textContent;
+      }, made);
+    assert.match(await told('2026-01-05T12:00:00Z'), /access key ends around 6 January\. Before then/);
+    if (shots) await page.screenshot({ path: path.join(shots, 'ends.png') });
+    for (const made of ['2026-03-01T12:00:00Z', '2025-12-01T12:00:00Z', null])
+      assert.doesNotMatch(await told(made), /access key/);
+    // A real login: setting up keeps the date, and a key from before that gets one at the next login.
+    const dates = await page.evaluate(async () => {
+      const made = () => JSON.parse(localStorage.getItem('training-login')).made;
+      await Store.lock('good', 'password-123');
+      const a = made(),
+        { made: _, ...old } = JSON.parse(localStorage.getItem('training-login'));
+      localStorage.setItem('training-login', JSON.stringify(old));
+      return [a, await Store.unlock('password-123'), made()];
+    });
+    const now = Date.parse('2026-12-22T13:00:00+01:00');
+    assert.deepEqual(dates, [now, 'good', now]);
+  },
+  async 'an older iPhone without the newest browser features can save and see messages'() {
+    const { page, ctx, hub, msg } = await open();
+    await ctx.addInitScript(() => {
+      delete AbortSignal.timeout;
+      delete window.structuredClone;
+      delete window.CompressionStream;
+      delete window.BroadcastChannel;
+      delete Navigator.prototype.wakeLock;
+      for (const k of ['popover', 'showPopover', 'hidePopover', 'togglePopover'])
+        delete HTMLElement.prototype[k];
+      const p = Element.prototype.matches;
+      Element.prototype.matches = function (s) {
+        if (s.includes(':popover-open')) throw new SyntaxError(s);
+        return p.call(this, s);
+      };
+      new MutationObserver(() => document.querySelector('#msg[popover]')?.removeAttribute('popover')).observe(
+        document,
+        { childList: true, subtree: true },
+      );
+    });
+    await page.reload();
+    await ready(page);
+    await page.click('[data-day="2026-12-26"]');
+    await msg();
+    assert.equal(hub.data().plan[run].date, '2026-12-26');
+    // A save that fails while a dialog is open is still readable on top of it.
+    hub.key = 'new';
+    await logRun(page, 33, '2026-12-22', 4);
+    await page.waitForFunction(() => /GitHub refused/.test($('msg').textContent), null, { polling: 50 });
+    assert.ok(
+      await page.evaluate(() => {
+        const r = $('msg').getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === $('msg');
+      }),
+    );
+    if (shots) await page.screenshot({ path: path.join(shots, 'old-phone.png') });
+    await page.click('#ld [data-close]');
+    await page.waitForTimeout(100);
+    assert.ok(await page.isVisible('#msg'));
+    assert.deepEqual(hub.errors, []);
+  },
 };
 (async () => {
   await new Promise((ok) => server.listen(port, ok));

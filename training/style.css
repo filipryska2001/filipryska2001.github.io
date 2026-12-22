@@ -1007,6 +1007,10 @@ input[type='range'] {
   width: max-content;
   max-width: calc(100vw - 32px);
 }
+/* Over a dialog it sits at the top, because the buttons are at the bottom. */
+#msg.top {
+  inset: calc(14px + env(safe-area-inset-top)) auto auto 50%;
+}
 #msg:has(button) {
   display: flex;
   align-items: center;
@@ -1318,6 +1322,16 @@ input[type='range'] {
 }
 [hidden] {
   display: none !important;
+}
+/* Shows after a while when the page cannot start, for example in a browser that is too old. */
+.slow {
+  display: block;
+  animation: late 0.01s 12s both;
+}
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
 }
 #gate {
   min-height: 100vh;
