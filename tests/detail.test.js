@@ -46,7 +46,7 @@ const run = (date, min, km, hr, more) => ({
     guess: run('2026-11-15', 30, 5, 190, { note: 'heart rate is an estimate' }),
     r3: run('2026-11-17', 30, 4.9, 149),
     fit: run('2026-12-15', 27, 5, 150),
-    fast: run('2026-12-17', 28, 5, 165, { name: '<img src=x onerror=boom()>' }),
+    fast: run('2026-12-17', 28, 5, 165, { hardMin: 14, name: '<img src=x onerror=boom()>' }),
     gym: {
       date: '2026-12-21',
       time: '18:00',
@@ -162,7 +162,8 @@ const run = (date, min, km, hr, more) => ({
   await page.click('#list [data-act="fast"]');
   await page.waitForSelector('#td[open]');
   assert.match(await text('#td'), /Easy run .*5\.0 km .*28 min .*5:36 per km .*165 bpm/);
-  assert.match(await text('.split'), /5 min Easy 23 min Above easy/);
+  assert.match(await text('.split'), /^5 min Easy 9 min Steady 14 min Hard$/);
+  assert.match(await text('#td'), /Steady is between easy and hard \(zone 3\)/);
   assert.match(await text('#td'), /The plan asked for an easy run/);
   assert.equal(await page.$$eval('#td tr.on', (a) => a.length), 1);
   assert.equal(await page.$$eval('#list img, #td img', (a) => a.length), 0);
@@ -197,6 +198,40 @@ const run = (date, min, km, hr, more) => ({
   assert.match(await text('#td'), /only an estimate/);
   assert.doesNotMatch(await text('#td'), /190/);
   await page.click('#td [data-close]');
+  // Zones that cannot be right are not drawn.
+  await page.evaluate(() => {
+    Object.assign(S.acts.get('fit'), { easyMin: 20, hardMin: 20 });
+    Detail.open('fit');
+  });
+  assert.match(await text('#td'), /do not add up to the time of this run/);
+  assert.equal(await page.$('.split'), null);
+  await page.click('#td [data-close]');
+  // After a very hard training, the hard session of the next day moves with one tap, and back with another.
+  const swap = (f) => page.evaluate((f) => save('plan/b', f, 'update').then(() => db.commit()), f);
+  await swap({ date: '2026-12-22', hard: true });
+  await page.click('#lanes [data-s="g"]');
+  assert.equal(await text('#ease'), '');
+  await page.click('#td [data-feel="9"]');
+  await page.waitForSelector('#ease button');
+  assert.match(
+    await text('#ease'),
+    /^Easy 5 km is today, and that makes two hard days in a row\. Move it to tomorrow$/,
+  );
+  await page.waitForTimeout(300);
+  await shot('detail-ease-320');
+  const low = await page.evaluate(() => [
+    $('ease').getBoundingClientRect().bottom,
+    $('td').querySelector('.btns').getBoundingClientRect().top,
+  ]);
+  assert.ok(low[0] <= low[1], 'the buttons do not cover it');
+  await page.click('#ease button');
+  await said('Easy 5 km is now tomorrow');
+  assert.ok(await page.isHidden('#td'));
+  assert.equal(saved().plan.b.date, '2026-12-23');
+  await page.click('#msg button');
+  await said('is back today');
+  assert.equal(saved().plan.b.date, '2026-12-22');
+  await swap({ date: '2026-12-24', hard: false });
   // From the week: a finished session opens the training, with its sets.
   await page.click('#lanes [data-s="g"]');
   assert.match(await text('#td'), /Gym A .*Bench press 50 kg, 8, 8, ✓/);

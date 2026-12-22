@@ -142,8 +142,12 @@
   font-size: 14px;
   line-height: 1.25;
 }
-.split .low {
+.split .easy {
   background: #0b7f6b;
+}
+.split .steady {
+  color: var(--ink);
+  background: #c3e1f7;
 }
 .split b {
   display: block;
@@ -192,6 +196,14 @@
   background: var(--fill);
   border-color: var(--fill);
   color: #fff;
+}
+#td .split + p + p:not(.small) {
+  margin-top: 10px;
+}
+#ease button {
+  margin-top: 8px;
+  color: var(--blue);
+  border-color: var(--rim);
 }
 #td details {
   font-size: 16px;

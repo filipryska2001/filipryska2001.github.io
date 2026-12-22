@@ -30,9 +30,8 @@ const Arrived = (() => {
     const a = acts.get(id),
       p = Detail.planOf(plan, id)[1],
       tired = +a.effort >= 7,
-      after = [...plan.values()].find((q) => q.status === 'planned' && q.hard && q.date === add(a.date, 1));
-    if (tired && a.kind !== 'gym' && after && after.date >= now)
-      return `${after.title} is ${wd(after.date, now)}, and that makes two hard days in a row. You can move it to another day.`;
+      after = ease(plan, acts, id, now);
+    if (after) return after.text;
     if (a.kind !== 'run') return '';
     const z = Detail.easy(a),
       share = z && z.low / a.min,
@@ -46,7 +45,7 @@ const Arrived = (() => {
         : `It really was an easy run: your heart rate was easy for ${minutes}.`;
     }
     if (p?.hard && z && a.hardMin >= HARD_MIN)
-      return `You spent ${Math.round(a.hardMin)} minutes in your two highest heart rate zones, and that is what this session is for.`;
+      return `You spent ${Math.round(a.hardMin)} minutes in the hard heart rate zones, and that is what this session is for.`;
     return p?.hard ? '' : Detail.compare(a, Detail.similar(plan, acts, id)).text;
   }
 
@@ -62,13 +61,14 @@ const Arrived = (() => {
   function answer() {
     const a = S.acts.get(told),
       [pid, p] = Detail.planOf(S.plan, told),
+      after = ease(S.plan, S.acts, told, today()),
       sets = a?.kind === 'gym' && p && !p.sets?.length ? Gym.button(pid, p) : '',
       text = !a?.effort
         ? ''
         : sets
           ? 'Add your sets while you still remember them.'
-          : (p?.sets?.length && Gym.news(pid)) || useful(S.plan, S.acts, told, today());
-    return { text, sets };
+          : (!after && p?.sets?.length && Gym.news(pid)) || useful(S.plan, S.acts, told, today());
+    return { text, sets: sets || (after ? moveTo(after) : '') };
   }
   function draw() {
     const id = latest(S.acts, today(), no),
@@ -84,7 +84,7 @@ const Arrived = (() => {
   }
   box.addEventListener('click', async (e) => {
     const n = +e.target.closest('[data-came]')?.dataset.came;
-    if (e.target.closest('[data-no]')) {
+    if (e.target.closest('[data-no], [data-day]')) {
       if (told) told = '';
       else {
         no = latest(S.acts, today(), no);

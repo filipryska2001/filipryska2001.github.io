@@ -17,6 +17,7 @@ const {
   clearDay,
   hint,
   missedOne,
+  ease,
   coachText,
   isFresh,
   reason,
@@ -27,8 +28,9 @@ const {
   tooFast,
   isHard,
   Review,
+  Detail,
 } = vm.runInContext(
-  '({ adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap, tooFast, isHard, Review })',
+  '({ adapt, clash, clearDay, hint, missedOne, ease, coachText, isFresh, reason, propose, add, mon, gap, tooFast, isHard, Review, Detail })',
   ctx,
 );
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -249,6 +251,48 @@ test('coach: written text is used only while no newer data exists', () => {
   assert.equal(fresh({ writtenAt: d(5) + 'T12:00:00+01:00' }, acts(act(5, { time: '17:00' }))), false);
   assert.equal(fresh({ writtenAt: d(5) + 'T20:00:00+01:00' }, acts(act(5, { time: '17:00' }))), true);
   assert.equal(fresh({ coach: [] }), false);
+});
+
+test('after a hard day: what is on the next day can move to a clear day', () => {
+  const e = (a, p, now = d(5)) => plain(ease(plan(p), acts(act(5, a)), [...acts(act(5, a)).keys()][0], now));
+  const two = e({ effort: 7 }, { h: hardRun(6) });
+  assert.deepEqual([two.id, two.day], ['h', d(7)]);
+  assert.equal(two.text, 'Intervals is tomorrow, and that makes two hard days in a row.');
+  assert.equal(e({ effort: 7 }, { g: gym(6) }), null, 'leg gym may follow a hard run');
+  assert.match(
+    e({ effort: 9 }, { g: gym(6) }).text,
+    /^Gym A is tomorrow, and your legs may still feel heavy/,
+  );
+  assert.equal(e({ effort: 9 }, { g: gym(6, { title: 'Upper body', steps: ['Bench press 3 × 8'] }) }), null);
+  assert.equal(e({ effort: 9 }, { r: run(6) }), null, 'an easy run may stay');
+  assert.equal(e({ effort: 5 }, { h: hardRun(6) }), null);
+  assert.equal(e({ effort: 7, kind: 'gym' }, { h: hardRun(6) }), null);
+  assert.equal(e({ effort: 9, kind: 'gym' }, { h: hardRun(6) }).id, 'h');
+  // Not rated yet: only a measured heart rate counts.
+  const quiet = { effort: null, hr: 170, easyMin: 5, hardMin: 20 };
+  assert.equal(e(quiet, { h: hardRun(6) }).id, 'h');
+  assert.equal(e({ ...quiet, note: 'heart rate is an estimate' }, { h: hardRun(6) }), null);
+  // The next morning it says today. Later, or when it is done or dropped, there is nothing to move.
+  assert.match(e({ effort: 7 }, { h: hardRun(6) }, d(6)).text, /^Intervals is today/);
+  assert.equal(e({ effort: 7 }, { h: hardRun(6) }, d(7)), null);
+  assert.equal(e({ effort: 7 }, { h: hardRun(6, { status: 'skipped' }) }), null);
+  // The nearest days are taken, and when all are, no day is named.
+  assert.equal(e({ effort: 7 }, { h: hardRun(6), r: run(7) }).day, d(8));
+  const full = e({ effort: 7 }, { h: hardRun(6), a: run(7), b: run(8), c: run(9) });
+  assert.equal(full.day, '');
+  assert.match(full.text, /No clearer day is close by, so take it easy then or drop it\.$/);
+});
+test('zones: three parts that add up to the run, or nothing', () => {
+  const z = (o) => plain(Detail.zones({ kind: 'run', min: 30, hr: 150, easyMin: 12.4, hardMin: 6.6, ...o }));
+  assert.deepEqual(z(), { easy: 12, steady: 11, hard: 7 });
+  assert.deepEqual(z({ easyMin: 10.5, hardMin: 19.5 }), { easy: 10, steady: 0, hard: 20 }, 'rounding');
+  assert.deepEqual(z({ easyMin: 31.4, hardMin: 0 }), { easy: 30, steady: 0, hard: 0 });
+  assert.equal(z({ easyMin: 25, hardMin: 12 }), null, 'more than the run took');
+  assert.equal(z({ easyMin: 0, hardMin: 0 }), null, 'a heart rate, but no zones');
+  assert.equal(z({ hardMin: null }), null);
+  assert.equal(z({ hr: null }), null);
+  assert.equal(z({ note: 'heart rate is an estimate' }), null);
+  assert.equal(z({ kind: 'gym' }), null);
 });
 
 test('adapt: "I did this" finishes that session, whatever the effort or the week', () => {
