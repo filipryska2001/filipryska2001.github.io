@@ -166,7 +166,7 @@ async function walk(browser, width) {
 
   // The workout, and moving a later one from its own window
   await page.click('#nopen');
-  assert.match(await text('#sbody'), /marked done by itself/);
+  assert.match(await text('#sbody'), /marked as done for you/);
   assert.equal(await page.locator('#sbody .days button').count(), 14);
   await step('workout');
   await page.click('#sbody [data-close]');

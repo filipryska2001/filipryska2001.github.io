@@ -116,7 +116,7 @@ function lanes() {
         ps
           .map(([id, p]) => {
             const s = state(p);
-            return `<button class="bib ${E(s)}" data-s="${E(id)}"><b>${E(p.title)}</b><i style="background:${col(p.kind)}"></i>${E(hm(+p.min))}<span class="st">${{ done: 'Done', skipped: 'Dropped', missed: 'Missed', planned: p.garmin === 'synced' ? 'In Garmin' : 'Waiting for Garmin' }[s] || ''}</span></button>`;
+            return `<button class="bib ${E(s)}" data-s="${E(id)}"><b>${E(p.title)}</b><i style="background:${col(p.kind)}"></i>${E(hm(+p.min))}<span class="st">${{ done: 'Done', skipped: 'Dropped', missed: 'Not done', planned: p.garmin === 'synced' ? 'In Garmin' : 'Waiting for Garmin' }[s] || ''}</span></button>`;
           })
           .join('') +
         ex

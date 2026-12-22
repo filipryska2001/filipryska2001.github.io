@@ -209,12 +209,12 @@ const run = (date, min, km, hr, more) => ({
   await page.click('#prev');
   assert.match(
     await text('#wrev'),
-    /You trained 1 h 40 min, with 2 runs and 1 gym session\. Went well: Your run on Tuesday took less effort.*This week: Run Easy 5 km on Thursday slowly/,
+    /You trained 1 h 40 min, with 2 runs and 1 gym session\. Went well: Your run on Tuesday took less effort.*This week: On Thursday, run Easy 5 km so slowly/,
   );
   await page.locator('#wrev').scrollIntoViewIfNeeded();
   await shot('review-320');
   await page.click('#prev');
-  assert.match(await text('#wrev'), /You did not train this week\.$/);
+  assert.match(await text('#wrev'), /There were no trainings\.$/);
   const due = await page.evaluate(() => {
     const p = new Map([['x', { status: 'planned', date: '2026-12-27' }]]),
       w = '2026-12-21';
@@ -232,7 +232,10 @@ const run = (date, min, km, hr, more) => ({
   await page.evaluate(() => sessionStorage.setItem('training-seen', Date.now()));
   await page.reload();
   await page.waitForSelector('#wrev:not([hidden])');
-  assert.match(await text('#wrev'), /^Last week in short .*This week: Nothing is planned yet. You can add four weeks at the top/);
+  assert.match(
+    await text('#wrev'),
+    /^Last week in short .*This week: Nothing is planned yet. You can add four weeks at the top/,
+  );
   // A brand new user has nothing to look back at.
   await page.evaluate(() => {
     S.acts = new Map();

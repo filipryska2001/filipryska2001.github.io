@@ -6,17 +6,34 @@
 //   https://link.springer.com/10.1186/s40798-019-0195-y
 // - 48 to 72 hours between high-intensity sessions. American Council on Exercise, 2025,
 //   https://www.acefitness.org/continuing-education/certified/june-2025/8891/
+// - A run comes before leg gym on the same day, whatever its pace, with half a day between them if possible.
+//   James Cook University, 2019, https://www.jcu.edu.au/news/releases/2019/april/how-to-combine-leg-day-with-running
+//   The same page says strength work can tire the legs for several days, so two leg days in a row get a mild hint.
 // The plan works in whole days, so only the day right before and right after a session count as too close.
 const TRIAL = /time trial|\brace\b/i;
 const LEGS = /squat|deadlift|lunge|leg (press|curl|extension|day)|\blegs\b|hip thrust|full body/i,
-  HARD_MIN = 10, // minutes in heart rate zones 4 and 5, the same limit the Garmin import uses
+  // Minutes in heart rate zones 4 and 5. Zone 3 counts in neither easyMin nor hardMin.
+  HARD_MIN = 10, // makes any run a hard one, the same limit the Garmin import uses
+  HARD_PLANNED = 5, // enough when the plan asked for a hard run, because the heart rate rises late in short repeats
   estimated = (a) => /estimate/i.test(a.note || ''),
+  // Was there a heart rate at all? Without one the import writes 0 easy and 0 hard minutes.
+  measured = (a) =>
+    !estimated(a) && a.hardMin != null && (+a.hr > 0 || (+a.easyMin || 0) + (+a.hardMin || 0) > 0),
   isLegs = (p) =>
     p.kind === 'gym' &&
     [p.title, p.garminName, ...(p.steps || []).filter((s) => !/skip/i.test(s))].some((s) =>
       LEGS.test(s || ''),
     ),
-  isHard = (a) => a.kind !== 'gym' && (+a.effort ? +a.effort >= 7 : !estimated(a) && +a.hardMin >= HARD_MIN);
+  // p is the planned session it finished, if there was one.
+  isHard = (a, p) =>
+    a.kind !== 'gym' &&
+    (+a.effort
+      ? +a.effort >= 7
+      : measured(a)
+        ? +a.hardMin >= (p?.hard ? HARD_PLANNED : HARD_MIN)
+        : !!p?.hard),
+  // A run that was meant to be easy but was not: less than half of it in zones 1 and 2, or enough hard minutes.
+  tooFast = (a) => measured(a) && a.easyMin != null && (+a.easyMin < a.min / 2 || +a.hardMin >= HARD_MIN);
 
 // What is on a day: sessions still to come and trainings already done. Missed and dropped sessions do not count.
 function onDay(plan, acts, date, skip, now) {
@@ -31,7 +48,7 @@ function onDay(plan, acts, date, skip, now) {
         title: p.title,
         kind: p.kind,
         min: +(a || p).min,
-        hard: a && (a.effort || a.hardMin != null) && !estimated(a) ? isHard(a) : !!p.hard,
+        hard: a ? isHard(a, p) : !!p.hard,
         legs: isLegs(p),
         done: true,
       });
@@ -43,6 +60,9 @@ function onDay(plan, acts, date, skip, now) {
       out.push({ title: a.name, kind: a.kind, min: +a.min, hard: isHard(a), legs: false, done: true });
   return out;
 }
+// Which planned session each training finished.
+const finished = (plan, acts) =>
+  new Map([...plan.values()].filter((p) => p.doneBy).map((p) => [acts.get(p.doneBy), p]));
 // One short sentence when a session does not fit well on a day, or '' when it does.
 function clash(plan, acts, id, date, now) {
   const p = plan.get(id),
@@ -51,10 +71,10 @@ function clash(plan, acts, id, date, now) {
     me = { hard: !!p.hard, run: p.kind === 'run', legs: isLegs(p) };
   if (same?.done) return `You already did a training that day: ${same.title}.`;
   if (same) {
-    const runFirst = (me.hard && me.run && same.legs) || (me.legs && same.hard && same.kind === 'run');
+    const runFirst = (me.run && same.legs) || (me.legs && same.kind === 'run');
     return (
       `${same.title} is on the same day, about ${hm(+p.min + same.min)} in total.` +
-      (runFirst ? ' Do the run first, while your legs are fresh.' : '')
+      (runFirst ? ' Do the run first, and the gym later in the day.' : '')
     );
   }
   const before = at(-1),
@@ -70,6 +90,10 @@ function clash(plan, acts, id, date, now) {
   if (me.legs) {
     const r = after.find((x) => x.hard && x.kind === 'run');
     if (r) return `${r.title} is the day after, and your legs may still feel heavy then.`;
+    const b = before.find((x) => x.legs),
+      g = b || after.find((x) => x.legs);
+    if (g)
+      return `${g.title} also trains your legs the day ${b ? 'before' : 'after'}, so go easier on your legs.`;
   }
   return '';
 }
@@ -115,20 +139,13 @@ function missedOne(plan, acts, now) {
 }
 
 // Were the easy runs easy? Looks at the last three runs that were planned easy, from the past three weeks, and
-// only at measured heart rate. Below half of the time in zones 1 and 2 does not count as an easy run.
+// only at measured heart rate. Easy means at least half of the time in zones 1 and 2, and a newest run that was not hard.
 function easyRuns(plan, acts, now) {
   const runs = [...plan.values()]
     .filter((p) => p.kind === 'run' && !p.hard && p.status === 'done')
     .map((p) => acts.get(p.doneBy))
     .filter(
-      (a) =>
-        a?.kind === 'run' &&
-        !estimated(a) &&
-        a.easyMin != null &&
-        a.hardMin != null &&
-        +a.easyMin + +a.hardMin > 0 &&
-        a.date <= now &&
-        gap(a.date, now) <= 21,
+      (a) => a?.kind === 'run' && measured(a) && a.easyMin != null && a.date <= now && gap(a.date, now) <= 21,
     )
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .slice(0, 3);
@@ -138,8 +155,16 @@ function easyRuns(plan, acts, now) {
       total,
       runs.reduce((t, a) => t + +a.easyMin, 0),
     ),
-    good = calm >= total / 2,
     many = runs.length > 1;
+  // The minutes together can be fine while the newest run was a hard one, and then that one is what counts.
+  if (calm >= total / 2 && +runs[0].hardMin >= HARD_MIN)
+    return {
+      good: false,
+      ids: new Set([runs[0]]),
+      title: 'Your last easy run was faster than easy',
+      text: `Your heart rate was in the hard zones 4 and 5 for ${Math.round(runs[0].hardMin)} of ${Math.round(runs[0].min)} minutes. Slow down or walk for a minute when it climbs.`,
+    };
+  const good = calm >= total / 2;
   return {
     good,
     ids: new Set(runs),
@@ -147,8 +172,8 @@ function easyRuns(plan, acts, now) {
       ? `Your easy ${many ? 'runs were' : 'run was'} easy`
       : `Your easy ${many ? 'runs were' : 'run was'} faster than easy`,
     text:
-      `Your heart rate was in zones 1 and 2 for ${Math.round(calm)} of ${Math.round(total)} minutes in your last ${many ? runs.length + ' easy runs' : 'easy run'}` +
-      (good ? '.' : ', so slow down or walk for a minute when it climbs.'),
+      `Your heart rate was in the easy zones 1 and 2 for ${Math.round(calm)} of ${Math.round(total)} minutes in your last ${many ? runs.length + ' easy runs' : 'easy run'}` +
+      (good ? '.' : '. Slow down or walk for a minute when it climbs.'),
   };
 }
 
@@ -228,13 +253,14 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   else
     tell(
       false,
-      'This week is below your goal',
-      `${sum} That is ${hm(goal - done - ahead)} short of your goal.`,
+      'The plan is below your goal this week',
+      `${sum} That is ${hm(goal - done - ahead)} less than your goal.`,
     );
   // Days since the last hard run. Runs without a measured heart rate or an effort cannot be judged.
-  const runs = A.filter((a) => a.kind === 'run' && (+a.effort || (!estimated(a) && a.hardMin != null))),
+  const planned = finished(plan, acts),
+    runs = A.filter((a) => a.kind === 'run' && (+a.effort || measured(a) || planned.get(a)?.hard)),
     lastHard = runs
-      .filter(isHard)
+      .filter((a) => isHard(a, planned.get(a)))
       .sort((a, b) => (a.date < b.date ? -1 : 1))
       .at(-1),
     hard = lastHard?.date,
@@ -257,7 +283,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     tell(
       true,
       'You did a hard run this past week',
-      `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : `, with ${Math.round(lastHard.hardMin)} minutes in heart rate zones 4 and 5`}.${then}`,
+      `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : measured(lastHard) ? `, with ${Math.round(lastHard.hardMin)} minutes in the hard heart rate zones 4 and 5` : ''}.${then}`,
     );
   // A hard run in the coming days is in the plan already, so there is nothing to work on.
   else if (runs.length && (!hard || since > 10) && !offered && !(soon && gap(now, soon.date) <= 10))
@@ -280,7 +306,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     else if (diff <= -20)
       tell(true, 'You fall asleep earlier', `${base}, ${hm(-diff)} earlier than in the three weeks before.`);
     else if (a <= -30) tell(true, 'Your bedtime is steady', `${base}.`);
-    else tell(false, 'Your bedtime is still late', `${base}. Your target is 23:30.`);
+    else tell(false, 'You fall asleep after 23:30', `${base}. Your target is 23:30.`);
   }
   // Resting heart rate: three days against the days before. HRV: Garmin's 7-day average against your own range.
   const R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21),
@@ -297,8 +323,8 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   if (low)
     tell(
       false,
-      'Your HRV is below your usual range',
-      `The 7-day average is ${h.week} ms and your range is ${h.low} to ${h.high}. If you also feel tired, swap a hard session for an easy one.`,
+      'Your heart rate variability is below your usual range',
+      `The 7-day average is ${h.week} ms, and your usual range is ${h.low} to ${h.high}. If you also feel tired, do an easy session in place of a hard one.`,
     );
   if (up >= 4)
     tell(
@@ -310,7 +336,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     tell(
       true,
       'Your recovery numbers look normal',
-      `Your HRV is within your usual range, and your resting heart rate is about the same as before.`,
+      `Your heart rate variability is within your usual range, and your resting heart rate is about the same as before.`,
     );
   // The line at the top of the page appears only when it can change what you do today.
   const night = N.at(-1),

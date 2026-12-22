@@ -94,7 +94,7 @@ const gym = (date, more) => ({
   await enter();
   assert.equal(
     await page.textContent('#goal'),
-    '5 km time trial on Sunday 17 January, in about 4 weeks. 2 trainings to go before it.',
+    '5 km time trial on Sunday 17 January, in about 4 weeks. You have 2 trainings before it.',
   );
   assert.equal(await page.textContent('#lnote'), 'Example lifts.');
 

@@ -5,15 +5,32 @@ const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
 const ctx = vm.createContext({ console, document: { addEventListener() {} } });
-for (const f of ['util', 'plan', 'coach', 'goal'])
+const el = () => ({ after() {}, append() {}, setAttribute() {}, addEventListener() {} });
+Object.assign(ctx.document, { createElement: el, getElementById: el });
+for (const f of ['util', 'plan', 'charts', 'coach', 'gym', 'detail', 'review', 'goal'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../training', f + '.js'), 'utf8'), ctx, {
     filename: f,
   });
-const { adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap } =
-  vm.runInContext(
-    '({ adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap })',
-    ctx,
-  );
+const {
+  adapt,
+  clash,
+  clearDay,
+  hint,
+  missedOne,
+  coachText,
+  isFresh,
+  reason,
+  propose,
+  add,
+  mon,
+  gap,
+  tooFast,
+  isHard,
+  Review,
+} = vm.runInContext(
+  '({ adapt, clash, clearDay, hint, missedOne, coachText, isFresh, reason, propose, add, mon, gap, tooFast, isHard, Review })',
+  ctx,
+);
 const plain = (x) => JSON.parse(JSON.stringify(x));
 // March 2030: the 4th is a Monday.
 const d = (n) => '2030-03-' + String(n).padStart(2, '0');
@@ -173,7 +190,10 @@ test('coach: nothing to say without data, and says so when the data is old', () 
 test('coach: weekly minutes, done plus planned', () => {
   const a = acts(act(26, { min: 60 }), act(13, { min: 100 }), act(20, { min: 60 }));
   assert.match(tell({ acts: a }).headline, /1 h 20 min a week on average over the last 2 full weeks/);
-  assert.match(tell({ acts: a }).coach[0].text, /1 h and nothing more is planned. That is 1 h 40 min short/);
+  assert.match(
+    tell({ acts: a }).coach[0].text,
+    /1 h and nothing more is planned. That is 1 h 40 min less than your goal/,
+  );
   assert.ok(
     titles({ acts: a, plan: plan({ x: gym(30, { min: 100 }) }) }).includes('This week can reach your goal'),
   );
@@ -206,7 +226,8 @@ test('coach: recovery numbers in and out of range', () => {
   assert.ok(titles({ series: s(55, 60) }).includes('Your resting heart rate is up'));
   const low = titles({ series: s(50, 50) });
   assert.ok(
-    low.includes('Your HRV is below your usual range') && !low.includes('Your recovery numbers look normal'),
+    low.includes('Your heart rate variability is below your usual range') &&
+      !low.includes('Your recovery numbers look normal'),
   );
   assert.ok(!titles({ series: s(50, 90) }).includes('Your recovery numbers look normal'));
 });
@@ -272,12 +293,12 @@ test('coach: easy runs are judged by measured minutes only, in one sentence', ()
   assert.ok(good.good);
   assert.equal(
     good.text,
-    'Your heart rate was in zones 1 and 2 for 78 of 90 minutes in your last 3 easy runs.',
+    'Your heart rate was in the easy zones 1 and 2 for 78 of 90 minutes in your last 3 easy runs.',
   );
   const bad = line(done(27, 4));
   assert.equal(bad.length, 1);
   assert.ok(!bad[0].good);
-  assert.match(bad[0].text, /4 of 30 minutes in your last easy run, so slow down/);
+  assert.match(bad[0].text, /4 of 30 minutes in your last easy run\. Slow down/);
   const all = tell({
     plan: new Map([done(27, 4)[0]]),
     acts: new Map([done(27, 4)[1]]),
@@ -382,4 +403,82 @@ test('coach: points to the suggestion, and does not complain about its light fir
   assert.ok(!t.some((c) => /None is planned/.test(c.text)));
   const q = new Map([...p, ...propose(p, trialDone, d(18))]);
   assert.equal(say(q, d(18))[0].title, 'This is a light week on purpose');
+});
+
+// Hard minutes are zones 4 and 5 only, and zone 3 is in neither number.
+const hr = (easyMin, hardMin, o) => ({
+  date: d(26),
+  kind: 'run',
+  name: 'Run',
+  min: 30,
+  hr: 150,
+  easyMin,
+  hardMin,
+  ...o,
+});
+test('hard: ten minutes make any run hard, five are enough when it was planned hard', () => {
+  assert.ok(isHard(hr(2, 12)) && !isHard(hr(2, 9)));
+  assert.ok(isHard(hr(2, 6), { hard: true }) && !isHard(hr(2, 4), { hard: true }));
+  assert.ok(!isHard(hr(2, 6), { hard: false }));
+  assert.ok(!isHard(hr(2, 20, { effort: 4 })), 'how it felt counts more');
+  const blind = hr(0, 0, { hr: null });
+  assert.ok(isHard(blind, { hard: true }) && !isHard(blind), 'without a heart rate the plan decides');
+  assert.ok(!isHard(hr(2, 20, { kind: 'gym' }), { hard: true }));
+});
+test('easy: a run all in zone 3 is not easy, and it does count as measured', () => {
+  assert.ok(tooFast(hr(0, 0)));
+  assert.ok(!tooFast(hr(16, 4)));
+  assert.ok(tooFast(hr(16, 10)), 'half easy but with ten hard minutes');
+  assert.ok(!tooFast(hr(0, 0, { hr: null })) && !tooFast(hr(0, 20, { note: 'heart rate is an estimate' })));
+  const line = (...r) =>
+    tell({
+      plan: new Map(r.map((a, i) => ['p' + i, run(26, { status: 'done', doneBy: 'a' + i })])),
+      acts: new Map(r.map((a, i) => ['a' + i, a])),
+    }).coach;
+  assert.ok(line(hr(0, 0)).some((c) => c.title === 'Your easy run was faster than easy'));
+  const mix = line(hr(28, 0, { date: d(20) }), hr(28, 0, { date: d(22) }), hr(10, 14));
+  assert.deepEqual(
+    mix.filter((c) => /easy run|hard run/.test(c.title)).map((c) => [c.good, c.title]),
+    [[false, 'Your last easy run was faster than easy']],
+    'not praised as easy or as hard',
+  );
+  assert.match(mix.find((c) => /easy run/.test(c.title)).text, /for 14 of 30 minutes/);
+});
+test('coach: planned intervals with few hard minutes are still your last hard run', () => {
+  const t = titles({
+    plan: plan({ h: hardRun(26, { status: 'done', doneBy: 'x' }) }),
+    acts: new Map([['x', hr(12, 7)]]),
+  });
+  assert.ok(t.includes('You did a hard run this past week'));
+});
+test('review: measured minutes decide which run was hard or easy', () => {
+  const well = (a, p) =>
+    Review.build(
+      p ? plan({ p: { ...p, status: 'done', doneBy: 'x' } }) : none,
+      new Map([['x', a]]),
+      d(25),
+      d(31),
+    ).well;
+  assert.match(well(hr(2, 15)), /hard run on Tuesday/);
+  assert.match(well(hr(20, 4)), /most of your run on Tuesday easy/);
+  assert.doesNotMatch(
+    well(hr(2, 15), run(26)),
+    /hard run|easy/,
+    'an easy run that got hard is not praised for it',
+  );
+  assert.doesNotMatch(well(hr(24, 0), hardRun(26)), /hard run|easy/, 'intervals that were not run hard');
+  const next = Review.build(
+    plan({ p: run(19, { status: 'done', doneBy: 'x' }), n: run(26) }),
+    new Map([['x', hr(2, 15, { date: d(19) })]]),
+    d(18),
+    d(25),
+  );
+  assert.equal(next.todo, 'On Tuesday, run Easy run so slowly that you can still talk.');
+});
+test('clash: a run comes before leg gym, and two leg days in a row get a hint', () => {
+  assert.match(at({ g: gym(5), e: run(9) }, 'e', 5), /Do the run first, and the gym later/);
+  assert.match(at({ g: gym(9), e: run(5) }, 'g', 5), /Do the run first/);
+  assert.match(at({ a: gym(5), b: gym(9) }, 'b', 6), /Gym A also trains your legs the day before/);
+  assert.match(at({ a: gym(5), b: gym(9) }, 'b', 4), /also trains your legs the day after/);
+  assert.equal(at({ a: gym(5), b: gym(9, { steps: ['Bench press'] }) }, 'b', 6), '');
 });
