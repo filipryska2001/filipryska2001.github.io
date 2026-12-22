@@ -1,10 +1,13 @@
 // Page text, dialogs, logging and login.
 function rest() {
-  const s = S.app.get('summary') || {},
+  const s = summaryNow(),
     t = s.today || {},
     L = S.app.get('lifts') || {};
   $('lead').textContent = s.headline ? s.headline + '.' : '';
   $('today').textContent = t.date === today() ? `${t.title}. ${t.text}` : '';
+  $('basis').textContent = s.until
+    ? `Worked out from your data up to ${fd(s.until, { day: 'numeric', month: 'long' })}.`
+    : '';
   for (const [id, g] of [
     ['good', true],
     ['fix', false],
@@ -73,7 +76,7 @@ function synced() {
 }
 function draw() {
   // One part with odd data must not take the rest of the page down.
-  for (const part of [next, lanes, figs, bars, vo2, nights, rest])
+  for (const part of [next, showMissed, lanes, figs, bars, vo2, nights, rest])
     try {
       part();
     } catch (e) {
@@ -91,9 +94,10 @@ function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
   const s = state(p),
-    live = s === 'planned' || s === 'missed';
+    live = s === 'planned' || s === 'missed',
+    h = s === 'planned' && clash(S.plan, S.acts, id, p.date, today());
   $('sbody').innerHTML =
-    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
+    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
   const m = $('mv');
   if (m)
     m.onchange = () => {
@@ -119,7 +123,7 @@ const act = (f, ok) =>
     try {
       await f();
       await db.commit();
-      say(ok);
+      typeof ok === 'function' ? ok() : say(ok);
       return true;
     } catch (e) {
       db.drop();
@@ -249,12 +253,8 @@ document.addEventListener('click', (e) => {
     openL(S.plan.get(d.done));
   }
   if (d.skip) {
-    const p = S.plan.get(d.skip);
     $('sd').close();
-    act(async () => {
-      await save('plan/' + d.skip, { status: 'skipped', garmin: 'pending' }, 'update');
-      await note(`You dropped ${p.title} on ${fd(p.date)}.`);
-    }, 'Dropped.');
+    drop(d.skip);
   }
   if (d.back) {
     $('sd').close();
@@ -268,7 +268,12 @@ document.addEventListener('click', (e) => {
       for (const u of S.acts.get(d.del)?.undo || [])
         // A session that another training has finished since then stays finished.
         if (S.plan.has(u.id) && [undefined, null, d.del].includes(S.plan.get(u.id).doneBy))
-          await save('plan/' + u.id, { ...u.was, garmin: 'pending' }, 'update');
+          await save(
+            'plan/' + u.id,
+            // A session that never left its day is still in Garmin, so it does not have to go there again.
+            { ...u.was, ...('garmin' in u.was ? { garmin: 'pending' } : {}) },
+            'update',
+          );
       await note('You removed a logged training, so its plan changes were undone.');
       await db.doc('acts/' + d.del).delete();
     }, 'Removed.');

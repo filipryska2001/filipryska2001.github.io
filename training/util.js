@@ -27,16 +27,28 @@ let mine = new Map(),
   week = mon(iso(new Date())),
   shown = 12;
 const today = () => iso(new Date()),
-  say = (t) => {
-    const m = $('msg');
+  // A short message at the bottom. With an undo it stays longer, and it waits while you point at it or focus it.
+  say = (t, undo) => {
+    const m = $('msg'),
+      hide = () =>
+        m.matches(':hover, :focus-within') ? (say.t = setTimeout(hide, 2000)) : (m.textContent = '');
     // A popover sits above an open dialog, so a failed save is seen while the form is still open.
     if (m.matches('[popover]') && m.showPopover) {
       if (m.matches(':popover-open')) m.hidePopover();
       m.showPopover();
     }
     m.textContent = t;
+    if (undo) {
+      const b = document.createElement('button');
+      b.textContent = 'Undo';
+      b.onclick = () => {
+        m.textContent = '';
+        undo();
+      };
+      m.append(b);
+    }
     clearTimeout(say.t);
-    say.t = setTimeout(() => ($('msg').textContent = ''), 6000);
+    say.t = setTimeout(hide, undo ? 15000 : 6000);
   };
 async function save(path, data, op = 'set') {
   await db.doc(path)[op](data);
@@ -44,5 +56,6 @@ async function save(path, data, op = 'set') {
 async function note(text) {
   const id = today() + '-' + Date.now();
   await save('changes/' + id, { at: new Date().toISOString(), text });
+  return id;
 }
 const state = (p) => (p.status === 'planned' && p.date < today() ? 'missed' : p.status);

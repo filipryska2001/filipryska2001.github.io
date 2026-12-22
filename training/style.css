@@ -901,6 +901,34 @@ input[type='range'] {
   width: max-content;
   max-width: calc(100vw - 32px);
 }
+#msg:has(button) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#msg button {
+  flex: none;
+}
+#missed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 18px;
+  font-weight: 500;
+}
+#missed span {
+  max-width: 54ch;
+}
+#basis:empty {
+  display: none;
+}
+.tipline {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--soft);
+}
 #msg:empty {
   display: none;
 }

@@ -188,6 +188,57 @@ const server = http.createServer((q, r) => {
   );
   assert.equal(await text('#head'), 'Gym A on Thursday');
 
+  // A day that does not fit well gives a hint and an undo, and the undo puts everything back.
+  const before = saved();
+  await ctx.clock.setFixedTime(new Date('2026-12-22T13:01:00+01:00'));
+  await page.click('[data-day="2026-12-26"]');
+  await page.waitForSelector('#msg button');
+  assert.match(await text('#msg'), /Gym A is now on Saturday\. Easy 5 km is on the same day/);
+  assert.equal(saved().plan['2026-12-24-gym'].date, '2026-12-26');
+  await shot('hint');
+  await page.click('#lanes [data-s="2026-12-24-gym"]');
+  assert.match(await text('#sbody .tipline'), /Easy 5 km is on the same day/);
+  await shot('hint-dialog');
+  await page.click('#sbody [data-close]');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await shot('hint-320');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.click('#msg button');
+  await page.waitForFunction(() => /is back/.test(document.querySelector('#msg').textContent), null, {
+    polling: 50,
+  });
+  const { oldDate, ...back } = saved().plan['2026-12-24-gym'];
+  assert.equal(oldDate, null);
+  assert.deepEqual(back, before.plan['2026-12-24-gym']);
+  assert.deepEqual(saved().changes, before.changes);
+  assert.equal(await text('#lead'), 'Example headline.');
+
+  // Two days later: the written texts are older than the data, and a session was missed.
+  const kept = file;
+  const later = saved();
+  later.app.series.nights.push({ d: '2026-12-25', bed: 60, up: '07:00', h: 5.5, s: 60 });
+  file = Buffer.from(JSON.stringify(later));
+  sha++;
+  await ctx.clock.setFixedTime(new Date('2026-12-25T13:00:00+01:00'));
+  await page.reload();
+  await page.waitForSelector('#missed:not([hidden])');
+  assert.match(await text('#missed'), /Gym A on Thursday is still open. Your next gym session is today/);
+  assert.match(await text('#lead'), /a week on average/);
+  assert.match(await text('#basis'), /up to 25 December/);
+  await shot('missed', { fullPage: true });
+  await page.setViewportSize({ width: 320, height: 700 });
+  await shot('missed-320', { fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.click('#missed [data-skip]');
+  await page.waitForSelector('#msg button');
+  assert.equal(saved().plan['2026-12-24-gym'].status, 'skipped');
+  assert.ok(await page.isHidden('#missed'));
+  file = kept;
+  sha++;
+  await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
+  await page.reload();
+  await page.waitForSelector('#main:not([hidden])');
+
   await page.click('#lock');
   await page.waitForSelector('#login:not([hidden])');
   await page.fill('#pw', 'wrong');
