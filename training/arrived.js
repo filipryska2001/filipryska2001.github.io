@@ -1,4 +1,4 @@
-// One calm line above the next training when a training has come in from Garmin: how did it feel?
+// One calm line under the next training when a training has come in from Garmin: how did it feel?
 // There is no list of what you have seen. The effort itself is the mark: it is in data.json, so an answer on the phone
 // also clears the line on the computer, and asking costs no save. "Not now" stays on the device, because it is not
 // worth a save. The other device may then ask once more, and after two days nobody asks.
