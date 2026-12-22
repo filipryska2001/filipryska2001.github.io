@@ -6,7 +6,7 @@ const Arrived = (() => {
   const KEY = 'training-notnow',
     DAYS = 2,
     WHAT = { run: 'run', gym: 'gym session', football: 'football', bike: 'bike ride' },
-    long = (min) => (min < 60 ? `${Math.round(min)} minutes` : hm(min)),
+    long = (min) => (min < 60 ? `${Math.round(min)} minutes` : hm(min).replace(/ /g, '\u00a0')),
     when = (a) => a.date + (a.time || '');
   // The newest training from Garmin, when it is at most two days old and has no effort yet. Older ones never queue up.
   function latest(acts, now, no) {
