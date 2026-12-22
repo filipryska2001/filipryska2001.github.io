@@ -8,7 +8,7 @@ const box = vm.createContext({});
 for (const f of ['util.js', 'charts.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'training', f), 'utf8'), box);
 const X = vm.runInContext(
-  '({ add, mon, hm, weekStats, weekText, vo2Stats, vo2Text, axis, monthTicks, nightStats, nightText, sleepParts, awakeMin, nightCount, above, vo2Labels })',
+  '({ add, mon, hm, weekStats, weekText, vo2Stats, vo2Text, axis, monthTicks, nightStats, nightText, sleepParts, awakeMin, longestAwake, nightCount, vo2Labels })',
   box,
 );
 const same = (a, b) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b);
@@ -121,7 +121,7 @@ assert.equal(
 );
 assert.match(nt(sleep([...f14(-40), ...f14(20)]))[0], /00:20 .* 1 h later/);
 assert.match(nt(sleep([...f14(0), ...f14(10)]))[0], /about the same/);
-assert.match(nt(sleep([...f14(0), ...f14(-30)]))[1], /by 23:30 on 14 of 14 recorded nights and slept 7\.0/);
+assert.match(nt(sleep([...f14(0), ...f14(-30)]))[1], /by 23:30 on 14 of 14 recorded nights\.$/);
 assert.match(nt(sleep(f14(20), '2026-12-20'))[0], /in the two weeks to 20 Dec/);
 {
   const { slots, now } = X.nightStats(sleep([...f14(0), ...Array(5).fill(null), ...Array(9).fill(0)]));
@@ -137,6 +137,19 @@ assert.equal(
   undefined,
   'broken nights are left out',
 );
+
+// The nights before the ones shown, and a small phone that shows ten: the text follows the chart.
+{
+  const n = sleep([...f14(20), ...f14(-40)]),
+    old = X.nightText(X.nightStats(n), T, true);
+  same(old, [
+    'You usually fell asleep around 00:20 from 10 to 23 Dec, 1 h later than the two weeks after.',
+    'You were asleep by 23:30 on 0 of 14 recorded nights.',
+  ]);
+  const small = X.nightText(X.nightStats(sleep([...f14(20), ...f14(-40)]), 10), T);
+  assert.match(small[0], /23:20 in the last 10 nights, 1 h earlier than the 10 nights before/);
+  assert.match(small[1], /10 of 10/);
+}
 
 // Times awake. The bar is split only by 15 minutes or more in one go.
 {
@@ -161,6 +174,8 @@ assert.equal(
   );
   // Awake at the very start or end leaves an empty part there, which is drawn as a thin edge.
   same(parts([[-40, 10], [400, 420]]), [[-20, -20], [10, 400], [420, 420]]); // prettier-ignore
+  same(X.longestAwake(night([[60, 80], [200, 230], [225, 240], [300, 320]])), [200, 240]); // prettier-ignore
+  assert.equal(X.longestAwake(night([[60, 70]])), null);
   assert.equal(X.awakeMin({ aw: 47, wake: [[1, 2]] }), 47);
   assert.equal(X.awakeMin({ aw: 0 }), 0);
   assert.equal(X.awakeMin({ wake: [[1, 21]] }), 20);
@@ -171,12 +186,6 @@ same(
   [10, 14, 14, 28, 28],
 );
 assert.equal(X.nightCount(294, true), 10, 'fewer nights when wide numbers stand side by side');
-// A number never touches the line, and otherwise sits just above its bar.
-for (let bar = 0; bar < 120; bar++) {
-  const b = X.above(bar, 60, 16);
-  assert.ok(b <= 58 || b - 16 >= 62, 'number on the line for a bar at ' + bar);
-  assert.ok(b <= bar && bar - b <= 26);
-}
 // VO2 max numbers: always the best and the lowest, then month ends, and none on top of another.
 {
   const list = [...Array(37)].map((_, i) => ({

@@ -103,10 +103,11 @@ function monthTicks(a, z, max) {
     : [a, z].map((d) => [d, fd(d)]);
 }
 
-// 28 calendar nights up to the newest one. A night without a recording stays empty.
+// 28 calendar nights up to the newest one. A night without a recording stays empty. `now` holds the newest `size`
+// nights and `before` the same number before them, so the text can speak about the nights a phone shows.
 const BED = -30, // 23:30, in minutes from midnight
   AWAKE = 15; // shorter times awake are not drawn
-function nightStats(list) {
+function nightStats(list, size = 14) {
   const all = list
       .map((n) => {
         const [h, m] = String(n.up).split(':').map(Number);
@@ -115,7 +116,7 @@ function nightStats(list) {
       .filter((n) => n.d && Number.isFinite(n.bed) && Number.isFinite(n.h) && n.end > n.bed)
       .sort(byDay),
     last = all.at(-1);
-  if (!last) return { slots: [], now: [], before: [] };
+  if (!last) return { slots: [], now: [], before: [], size };
   const by = new Map(all.map((n) => [n.d, n])),
     slots = [...Array(28)].map((_, i) => ({ d: add(last.d, i - 27), n: by.get(add(last.d, i - 27)) })),
     some = (a, b) =>
@@ -123,7 +124,7 @@ function nightStats(list) {
         .slice(a, b)
         .map((s) => s.n)
         .filter(Boolean);
-  return { slots, last, now: some(14), before: some(0, 14) };
+  return { slots, last, size, now: some(28 - size), before: some(28 - 2 * size, 28 - size) };
 }
 // The parts of a night's bar, split where you lay awake for at least 15 minutes in one go.
 function sleepParts({ bed, end, wake }) {
@@ -144,6 +145,14 @@ function sleepParts({ bed, end, wake }) {
   }
   return out;
 }
+// The longest time awake in one go that shows as a gap, or null.
+function longestAwake(n) {
+  const parts = sleepParts(n);
+  return parts
+    .slice(1)
+    .map((p, i) => [parts[i][1], p[0]])
+    .reduce((m, g) => (m && m[1] - m[0] >= g[1] - g[0] ? m : g), null);
+}
 // Minutes awake: the recorded total, or the sum of the periods when there is no total. Null when not known.
 function awakeMin({ aw, wake }) {
   if (aw != null && Number.isFinite(+aw)) return +aw;
@@ -152,22 +161,29 @@ function awakeMin({ aw, wake }) {
 }
 // How many nights fit side by side with their number: four weeks, two weeks, ten nights or one.
 const nightCount = (width, wide) => [28, 14, 10].find((n) => width / n >= (wide ? 22 : 17.5)) || 7;
-// Where the bottom of a number goes: just above its bar, or above the line that would cross it. All in pixels from the top.
-const above = (bar, line, h) => (bar - 2 > line - 3 && bar - 2 - h < line + 4 ? line - 3 : bar - 2);
-function nightText({ last, now, before }, t) {
+// "9 to 22 Dec" or "25 Nov to 8 Dec".
+const span = (a, b) => (a.slice(0, 7) === b.slice(0, 7) ? D(a).getDate() : fd(a)) + ' to ' + fd(b);
+// The text is about the nights in the chart: the newest ones, or the ones before them when `older` is set.
+function nightText({ slots, last, now, before, size }, t, older) {
   if (!last) return ['There are no recorded nights yet.', ''];
   const bed = (a) => Math.round(median(a.map((n) => n.bed))),
-    x = bed(now) - bed(before),
-    late = gap(last.d, t) > 2,
-    detail = `You were asleep by 23:30 on ${now.filter((n) => n.bed <= BED).length} of ${now.length} recorded nights and slept ${mean(now.map((n) => n.h)).toFixed(1)} hours on average.`,
-    start = `You usually fell asleep around ${clock(bed(now))} in the ${late ? 'two weeks to ' + fd(last.d) : 'last two weeks'}`;
-  if (now.length < 5) return ['There are too few recorded nights to show a trend.', ''];
-  if (before.length < 5) return [start + '.', detail];
+    shown = older ? before : now,
+    end = 28 - (older ? size : 0),
+    words = size === 14 ? 'two weeks' : size + ' nights',
+    when = older
+      ? 'from ' + span(slots[end - size].d, slots[end - 1].d)
+      : `in the ${gap(last.d, t) > 2 ? `${words} to ${fd(last.d)}` : 'last ' + words}`;
+  if (shown.length < 5) return ['There are too few recorded nights to show a trend.', ''];
+  const start = `You usually fell asleep around ${clock(bed(shown))} ${when}`,
+    detail = `You were asleep by 23:30 on ${shown.filter((n) => n.bed <= BED).length} of ${shown.length} recorded nights.`;
+  if ((older ? now : before).length < 5) return [start + '.', detail];
+  const x = bed(shown) - bed(older ? now : before),
+    other = `the ${words} ${older ? 'after' : 'before'}`;
   return [
     start +
       (Math.abs(x) < 15
-        ? ', about the same as the two weeks before.'
-        : `, ${hm(Math.abs(x))} ${x < 0 ? 'earlier' : 'later'} than the two weeks before.`),
+        ? `, about the same as ${other}.`
+        : `, ${hm(Math.abs(x))} ${x < 0 ? 'earlier' : 'later'} than ${other}.`),
     detail,
   ];
 }
@@ -281,18 +297,13 @@ function bars() {
     el = $('bars');
   const [main, more] = weekText(st, goal);
   takeaway('wsub', [main, more]);
-  $('wgoal').textContent = `Goal, ${hm(goal)}`;
+  $('wgoal').textContent = `Goal, ${(goal / 60).toFixed(1).replace('.0', '')} hours`; // same unit as on the bars
   $('woth').hidden = !R.some((r) => r.oth);
   $('wcap').textContent = st.rows[11].known ? 'The numbers are hours trained.' : '';
-  const H = el.clientHeight || 230,
-    lift = (r) => {
-      const bar = H - (r.sum / mx) * 0.88 * H - 2 * [r.run, r.gym, r.oth].filter(Boolean).length;
-      return bar - above(bar, H - (goal / mx) * 0.88 * H - 2, 18);
-    };
   el.innerHTML =
     R.map(
       (r) =>
-        `<div${r.now ? ' class="now"' : ''}><span class="v" style="margin-bottom:${lift(r)}px">${r.known ? (r.sum ? (r.sum / 60).toFixed(1) : 0) : ''}</span>${[
+        `<div${r.now ? ' class="now"' : ''}><span class="v">${r.known ? (r.sum ? (r.sum / 60).toFixed(1) : 0) : ''}</span>${[
           'oth',
           'gym',
           'run',
@@ -435,30 +446,52 @@ function vo2() {
   );
 }
 function nights() {
-  const st = nightStats(S.app.get('series')?.nights || []),
+  const list = S.app.get('series')?.nights || [],
+    all = nightStats(list).slots,
     el = $('nights'),
-    box = $('nbox');
-  takeaway('ssub', nightText(st, today()));
+    box = $('nbox'),
+    more = $('nold'),
+    width = box.clientWidth,
+    big = (s) => s?.n?.h >= 9.95,
+    wide = all.some((s, i) => big(s) && big(all[i - 1])), // two numbers like 10.2 side by side
+    count = nightCount((width || 330) - 36, wide),
+    size = Math.min(14, count),
+    st = nightStats(list, size),
+    pages = count < 28 && st.before.length > 0,
+    older = pages && !!el.older;
+  takeaway('ssub', nightText(st, today(), older));
   box.hidden = !st.last;
   if (!st.last) return;
-  const width = box.clientWidth,
-    big = (s) => s?.n?.h >= 9.95,
-    wide = st.slots.some((s, i) => big(s) && big(st.slots[i - 1])), // two numbers like 10.2 side by side
-    count = nightCount((width || 330) - 36, wide),
-    slots = st.slots.slice(-count),
+  const to = 28 - (older ? count : 0),
+    slots = all.slice(to - count, to),
     N = slots.filter((s) => s.n).map((s) => s.n),
     H = el.clientHeight || 320,
-    lo = Math.min(-90, ...N.map((n) => n.bed)) - 60, // room for a number above the earliest bar
-    hi = Math.max(480, ...N.map((n) => n.end)) + 15,
+    // The scale fits all four weeks, so a bar means the same on both pages of a phone.
+    R = all.filter((s) => s.n).map((s) => s.n),
+    lo = Math.min(-90, ...R.map((n) => n.bed)) - 60, // room for a number above the earliest bar
+    hi = Math.max(480, ...R.map((n) => n.end)) + 15,
     y = (m) => ((m - lo) / (hi - lo)) * H,
     lines = [];
+  more.hidden = !pages;
+  more.textContent = older ? `Back to the last ${count} nights` : `See the ${count} nights before`;
+  more.onclick = () => {
+    el.older = !older;
+    nights();
+  };
   // The number of nights depends on the width, so draw again when the phone is turned or the window changes.
   el.dataset.w = width;
   if (!el.ro) {
     el.ro = new ResizeObserver(() => box.clientWidth && box.clientWidth !== +el.dataset.w && nights());
     el.ro.observe(box);
   }
-  $('ncap').textContent = `The numbers are hours asleep, last ${count} nights.`;
+  $('ncap').textContent = `The numbers are hours asleep${older ? '' : `, last ${count} nights`}.`;
+  // The average stands over the nights it belongs to: two weeks each on a wide screen, all of them on a phone.
+  $('navg').innerHTML = (count === 28 ? [slots.slice(0, 14), slots.slice(14)] : [slots])
+    .map((part) => {
+      const h = part.filter((s) => s.n).map((s) => s.n.h);
+      return `<p>${h.length ? `<b>${mean(h).toFixed(1)} hours</b> on average` : 'Not recorded'}, ${tie(span(part[0].d, part.at(-1).d))}</p>`;
+    })
+    .join('');
   $('ngap').hidden = !N.some((n) => sleepParts(n).length > 1);
   for (let m = Math.ceil(lo / 120) * 120; m < hi; m += 120) if (Math.abs(m - BED) > 60) lines.push(m);
   // A part is at least 2 px high, so a night that starts or ends awake still shows where it began and ended.
@@ -477,7 +510,7 @@ function nights() {
     slots
       .map(({ n }) =>
         n
-          ? `<div class="n${n.bed <= BED ? ' ok' : ''}">${sleepParts(n).map(part).join('')}<span class="v" style="bottom:${(H - above(y(n.bed), y(BED), 16)).toFixed(1)}px">${n.h.toFixed(1)}</span></div>`
+          ? `<div class="n${n.bed <= BED ? ' ok' : ''}">${sleepParts(n).map(part).join('')}<span class="v" style="bottom:${(H - y(n.bed) + 2).toFixed(1)}px">${n.h.toFixed(1)}</span></div>`
           : `<div class="n"><span class="v" style="bottom:${(H - y(BED) + 3).toFixed(1)}px">–</span></div>`,
       )
       .join('');
@@ -493,11 +526,12 @@ function nights() {
     el,
     'Sleep per night',
     slots.map(({ d, n }) => {
-      const aw = n && awakeMin(n);
+      const aw = n && awakeMin(n),
+        long = n && longestAwake(n);
       return (
         `Night to ${fd(d, { weekday: 'short', day: 'numeric', month: 'short' })}: ` +
         (n
-          ? `${clock(n.bed)} to ${n.up}, ${hm(n.h * 60)} asleep${aw ? `, ${hm(aw)} awake` : ''}${n.s == null ? '' : ', score ' + n.s}.`
+          ? `${clock(n.bed)} to ${n.up}, ${hm(n.h * 60)} asleep${aw ? `, ${hm(aw)} awake` : ''}${n.s == null ? '' : ', score ' + n.s}.${long ? ` Longest time awake ${clock(long[0])} to ${clock(long[1])}.` : ''}`
           : 'not recorded.')
       );
     }),

@@ -1,0 +1,47 @@
+/* Charts: what round 3 added. The older chart styles are still in style.css. */
+/* A number sits right on its bar. Where the goal or the 23:30 line would cross it, the line stops for it. */
+.bars .v,
+#nights .v {
+  background: linear-gradient(transparent 3px, var(--card) 3px);
+}
+.bars .v {
+  padding: 0 3px;
+}
+.bars > .on .v,
+#nights .on .v {
+  background: var(--soft);
+}
+/* The average over the nights it belongs to. */
+#navg {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 0 36px;
+  font-size: 15px;
+  line-height: 1.3;
+}
+#navg p {
+  flex: 1;
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--rim);
+  color: var(--dim);
+}
+#navg b {
+  color: var(--ink);
+  font-weight: 600;
+}
+#nold {
+  margin-top: 14px;
+  color: var(--blue);
+  border-color: var(--rim);
+}
+@media (max-width: 900px) {
+  #navg {
+    gap: 2px;
+  }
+}
+@media (max-width: 560px) {
+  /* Room for the longest line, so the button below does not jump while you slide over the nights. */
+  #nights-read {
+    min-height: 4.2em;
+  }
+}
