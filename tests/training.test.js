@@ -280,7 +280,9 @@ const server = http.createServer((q, r) => {
   const before = saved();
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:01:00+01:00'));
   await page.click('[data-day="2026-12-26"]');
-  await page.waitForSelector('#msg button');
+  await page.waitForFunction(() => /Gym A/.test(document.querySelector('#msg').textContent), null, {
+    polling: 50,
+  });
   assert.match(await text('#msg'), /Gym A is now on Saturday\. Easy 5 km is on the same day/);
   assert.equal(saved().plan['2026-12-24-gym'].date, '2026-12-26');
   await shot('hint');
