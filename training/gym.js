@@ -181,6 +181,7 @@ const Gym = (() => {
     }
     const e = ex[b.i],
       v = +b.v;
+    box.querySelector('.err').textContent = '';
     if (b.g === 'kg')
       e.kg = Math.min(500, Math.max(0, +((e.kg ?? (parseFloat(e.old?.last) || 0)) + v * STEP).toFixed(2)));
     if (b.g === 'rep') e.r[e.at] = Math.min(100, Math.max(0, e.r[e.at] == null ? 8 : e.r[e.at] + v));
