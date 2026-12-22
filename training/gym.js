@@ -1,6 +1,7 @@
 // Gym sets: reads the exercises from the plan, lets you tick off sets, and keeps the lifts table up to date.
 // Saved on the plan session itself, so the Garmin activity can still mark the session as done:
-// plan/<id>.sets = [{ n: name, kg: number or null, reps: [8, 8, 7], goal: reps or null, of: planned sets }]
+// plan/<id>.sets = [{ n: name, kg: number or null, reps: [8, 8, 7], goal: reps or null, of: planned sets,
+//   short: true when you chose fewer sets }]
 const Gym = (() => {
   const STEP = 2.5,
     KEY = 'training-sets-';
@@ -28,10 +29,17 @@ const Gym = (() => {
       .filter(([id, p]) => id !== skip && Array.isArray(p.sets))
       .flatMap(([, p]) => p.sets.filter((x) => !n || key(x.n) === key(n)).map((x) => ({ ...x, p })))
       .sort((a, b) => (a.p.date < b.p.date ? 1 : -1));
+  // Short on time: the same weights with fewer sets, two per exercise and about eight in all. With some five minutes
+  // to warm up and two and a half per set that is about 25 minutes. Strength holds with little volume as long as the
+  // weight stays: Spiering 2021, https://pubmed.ncbi.nlm.nih.gov/33629972
+  const few = (of) => of.map((n, i) => Math.min(n, i < 8 - of.length ? 2 : 1));
   const full = (x) => !!x.goal && x.reps.length >= x.of && x.reps.every((r) => r >= x.goal);
   function advice(x) {
     if (x.kg == null) return 'Note the weight next time';
     if (!x.goal) return x.kg ? 'Same weight' : 'Same again';
+    // Fewer sets on purpose are no reason to aim for more next time.
+    if (x.short && x.reps.every((r) => r >= x.goal))
+      return `${x.kg ? 'Same weight' : 'Same again'}, ${x.of} × ${x.goal}`;
     if (!full(x)) return `${x.kg ? 'Same weight' : 'Same again'}, aim for ${x.of} × ${x.goal}`;
     return x.kg ? `${kilo(x.kg + STEP)} × ${x.goal}` : `${x.of} × ${x.goal + 1}`;
   }
@@ -50,7 +58,7 @@ const Gym = (() => {
           n: x.n,
           day: (x.p.title.match(/^Gym (\S+)$/) || [])[1] || out[i]?.day || '',
           last: x.kg == null ? 'No weight noted' : kilo(x.kg),
-          sets: `${count(x.reps)} on ${fd(x.p.date)}${diff > 0 ? `, up ${diff} kg` : ''}`,
+          sets: `${count(x.reps)} on ${fd(x.p.date)}${x.short ? ', short session' : ''}${diff > 0 ? `, up ${diff} kg` : ''}`,
           next: advice(x),
         };
       if (i >= 0) out[i] = row;
@@ -72,14 +80,14 @@ const Gym = (() => {
     return { kg: m ? +m[1] : /^bodyweight$/i.test(r.last) ? 0 : null, old: r };
   }
 
-  let id, ex, busy;
+  let id, ex, busy, short, others;
   const box = document.createElement('dialog');
   box.id = 'gd';
   box.setAttribute('aria-labelledby', 'gt');
   $('app').append(box);
   const keep = () => {
     try {
-      sessionStorage.setItem(KEY + id, JSON.stringify(ex.map((e) => ({ n: e.n, kg: e.kg, r: e.r }))));
+      sessionStorage.setItem(KEY + id, JSON.stringify(ex.map((e) => ({ n: e.n, kg: e.kg, r: e.r, short }))));
     } catch {}
   };
   const draft = () => {
@@ -97,10 +105,25 @@ const Gym = (() => {
         : e.old
           ? `Last time ${String(e.old.last).toLowerCase()}, ${e.old.sets}`
           : '';
-    return `<h3>${E(e.n)} <span>${e.of} ${e.goal ? '× ' + e.goal : 'sets'}</span></h3><p class="dim small">${E([e.more, last].filter(Boolean).join('. '))}</p>
+    return `<h3>${E(e.n)} <span>${short ? e.r.length : e.of} ${e.goal ? '× ' + e.goal : 'sets'}</span></h3><p class="dim small">${E([e.more, last].filter(Boolean).join('. '))}</p>
       <div class="gkg"><button type="button" data-g="kg" data-i="${i}" data-v="-1" aria-label="Less weight for ${E(e.n)}">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="any" data-i="${i}" value="${E(e.kg)}" aria-label="Weight in kg for ${E(e.n)}, 0 is bodyweight" />kg</label><button type="button" data-g="kg" data-i="${i}" data-v="1" aria-label="More weight for ${E(e.n)}">+</button></div>
       <div class="gsets">${e.r.map((r, k) => `<button type="button" data-g="set" data-i="${i}" data-v="${k}" aria-pressed="${r !== ''}" class="${k === at ? 'at' : ''}" aria-label="${E(e.n)}, set ${k + 1}, ${r === '' ? 'not done' : word(r)}"><small>Set ${k + 1}</small>${r === '' ? (e.goal ?? '–') : E(r ?? '✓')}</button>`).join('')}</div>
       ${at == null ? '' : `<div class="grep"><button type="button" data-g="rep" data-i="${i}" data-v="-1" aria-label="One rep less in set ${at + 1}">−</button><span aria-live="polite">Set ${at + 1}: ${E(word(e.r[at]))}</span><button type="button" data-g="rep" data-i="${i}" data-v="1" aria-label="One rep more in set ${at + 1}">+</button></div>`}`;
+  }
+  // Draws the sets for the full or the short session. Sets you already did always stay.
+  function size() {
+    const n = few(ex.map((e) => e.of)),
+      more = short ? others.filter((s) => /warm/i.test(s)) : others;
+    ex.forEach((e, i) => {
+      const done = e.r.findLastIndex((r) => r !== '') + 1;
+      e.r = Array.from({ length: Math.max(short ? n[i] : e.of, done) }, (_, k) => (k in e.r ? e.r[k] : ''));
+      box.querySelector(`[data-part="${i}"]`).innerHTML = part(e, i);
+    });
+    $('gshort').innerHTML =
+      `<button type="button" data-g="short" aria-pressed="${short}">${short ? 'Back to the full session' : 'Short on time?'}</button><p class="dim small" aria-live="polite">${short ? 'About 25 minutes. Same weights, fewer sets. That is enough to keep your strength.' : ''}</p>`;
+    $('gmore').innerHTML = more.length
+      ? `<p class="gother"><b>Also in this session</b></p><ul>${more.map((s) => `<li>${E(s)}</li>`).join('')}</ul>`
+      : '';
   }
   function open(pid) {
     const p = S.plan.get(pid);
@@ -113,16 +136,12 @@ const Gym = (() => {
         old = saved.find((x) => key(x.n) === key(e.n)),
         mine = d.find((x) => key(x.n) === key(e.n)),
         r = mine?.r || old?.reps || [];
-      return {
-        ...e,
-        was: s.was,
-        old: s.old,
-        kg: mine ? mine.kg : old ? (old.kg ?? null) : s.kg,
-        r: Array.from({ length: Math.max(e.of, r.length) }, (_, k) => (k in r ? r[k] : '')),
-      };
+      return { ...e, was: s.was, old: s.old, kg: mine ? mine.kg : old ? (old.kg ?? null) : s.kg, r };
     });
-    const other = (p.steps || []).filter((s) => !read(s));
-    box.innerHTML = `<h2 id="gt">${E(p.title)}</h2><p class="dim">Tap a set when you have done it. Set the weight to 0 for bodyweight.</p>${ex.map((e, i) => `<section data-part="${i}">${part(e, i)}</section>`).join('')}${other.length ? `<p class="gother"><b>Also in this session</b></p><ul>${other.map((s) => `<li>${E(s)}</li>`).join('')}</ul>` : ''}<p class="err" role="alert"></p><div class="btns"><button type="button" class="ink" data-g="save">Save your sets</button><button type="button" data-close>Close</button></div>`;
+    others = (p.steps || []).filter((s) => !read(s));
+    short = d.length ? !!d[0].short : saved.some((x) => x.short);
+    box.innerHTML = `<h2 id="gt">${E(p.title)}</h2><p class="dim">Tap a set when you have done it. Set the weight to 0 for bodyweight.</p><div id="gshort"></div>${ex.map((e, i) => `<section data-part="${i}"></section>`).join('')}<div id="gmore"></div><p class="err" role="alert"></p><div class="btns"><button type="button" class="ink" data-g="save">Save your sets</button><button type="button" data-close>Close</button></div>`;
+    size();
     box.showModal();
     box.scrollTop = 0;
     awake();
@@ -154,6 +173,12 @@ const Gym = (() => {
     const b = ev.target.closest('[data-g]')?.dataset;
     if (!b) return;
     if (b.g === 'save') return save_();
+    if (b.g === 'short') {
+      short = !short;
+      size();
+      $('gshort').firstChild.focus({ preventScroll: true });
+      return keep();
+    }
     const e = ex[b.i],
       v = +b.v;
     if (b.g === 'kg')
@@ -176,7 +201,14 @@ const Gym = (() => {
       p = S.plan.get(id),
       had = p?.sets || [],
       sets = ex
-        .map((e) => ({ n: e.n, kg: e.kg, reps: e.r.filter((r) => r !== ''), goal: e.goal, of: e.of }))
+        .map((e) => ({
+          n: e.n,
+          kg: e.kg,
+          reps: e.r.filter((r) => r !== ''),
+          goal: e.goal,
+          of: e.of,
+          ...(short && e.r.length < e.of ? { short } : {}),
+        }))
         .filter((e) => e.reps.length);
     err.textContent = '';
     if (!sets.length && !had.length) {
@@ -214,5 +246,5 @@ const Gym = (() => {
     p.date <= today() && p.status !== 'skipped' && list(p).length
       ? `<button class="ink" data-sets="${E(pid)}">${p.sets?.length ? 'Change your sets' : 'Log your sets'}</button>`
       : '';
-  return { read, rows, source, button, open };
+  return { read, few, rows, source, button, open };
 })();

@@ -1,7 +1,10 @@
 // The plan: how a training changes it, the next training, the week view.
 // What to store when a session leaves its day. oldDate is the day Garmin still has it on, so it must not change
 // again while an earlier move is waiting for the sync.
+// A reason that names a day may be wrong on another one, so it is marked and reason() leaves those sentences out.
+const DAYWORD = /\b(yesterday|today|tomorrow|moved|(mon|tues|wednes|thurs|fri|satur|sun)day)\b/i;
 const moved = (p, date) => ({
+    ...(DAYWORD.test(p.why) ? { staleWhy: p.why } : {}),
     date,
     oldDate: p.garmin === 'pending' && p.oldDate ? p.oldDate : p.date,
     garmin: 'pending',
@@ -11,10 +14,24 @@ const moved = (p, date) => ({
     garmin: 'pending',
     ...(p.garmin === 'synced' ? { oldDate: p.date } : {}),
   });
+const sentences = (t) =>
+  String(t || '')
+    .replace(/([.!?])\s+/g, '$1\n')
+    .split('\n')
+    .filter(Boolean);
+// Why a session is there, without sentences that are no longer true.
+function reason(id, plan = S.plan, acts = S.acts, now = today()) {
+  const p = plan.get(id),
+    old = p.staleWhy && p.staleWhy === p.why,
+    rested = !onDay(plan, acts, add(p.date, -1), id, now).length;
+  return sentences(p.why)
+    .filter((t) => !(old && DAYWORD.test(t)) && !(rested && /\byesterday\b/i.test(t)))
+    .join(' ');
+}
 // Works out how a logged training changes the plan. Returns [id, fields, sentence] rows.
-// a.of is the session you pressed "I did this" on, and that one always counts.
+// `want` is the session whose "I did this" was tapped, so there is nothing to guess.
 // Only sessions from today on are moved or dropped. The day rules are in coach.js.
-function adapt(plan, a, acts = S.acts, now = today()) {
+function adapt(plan, a, acts = S.acts, now = today(), want = a.of || '') {
   const out = [],
     P = [...plan].map(([id, p]) => ({ id, ...p })).filter((p) => p.status === 'planned'),
     hard = a.effort >= 7,
@@ -31,14 +48,14 @@ function adapt(plan, a, acts = S.acts, now = today()) {
   // An easy run does not stand in for intervals on another day, or the other way round.
   const hit = P.filter(
     (p) =>
-      (p.id === a.of && p.kind === a.kind) ||
-      (p.kind === a.kind &&
-        mon(p.date) === mon(a.date) &&
-        far(p) <= 3 &&
-        (a.kind !== 'run' || !!p.hard === hard || p.date === a.date)),
+      p.kind === a.kind &&
+      (p.id === want ||
+        (mon(p.date) === mon(a.date) &&
+          far(p) <= 3 &&
+          (a.kind !== 'run' || !!p.hard === hard || p.date === a.date))),
   ).sort(
     (x, y) =>
-      (y.id === a.of) - (x.id === a.of) ||
+      (y.id === want) - (x.id === want) ||
       (a.kind === 'run' ? (!!y.hard === hard) - (!!x.hard === hard) : 0) ||
       far(x) - far(y) ||
       (x.date < y.date ? -1 : 1),
@@ -112,28 +129,37 @@ function lanes() {
     })
     .join('');
 }
-const wd = (d) =>
-  d === today()
+const wd = (d, now = today()) =>
+  d === now
     ? 'today'
-    : d === add(today(), 1)
+    : d === add(now, 1)
       ? 'tomorrow'
-      : 'on ' + fd(d, { weekday: 'long' }) + (gap(today(), d) > 6 ? ' ' + fd(d) : '');
+      : 'on ' + fd(d, { weekday: 'long' }) + (gap(now, d) > 6 ? ' ' + fd(d) : '');
+// Two on one day: the hard run comes first, then any other run, then gym. The same order as the hint in clash().
+const order = (p) => (p.hard ? 0 : p.kind === 'run' ? 1 : 2);
 // The next training and its day picker, at the top of the page.
 function next() {
   const t = today(),
     P = [...S.plan]
       .filter(([, p]) => p.status === 'planned' && p.date >= t)
-      .sort((a, b) => (a[1].date < b[1].date ? -1 : 1)),
-    [id, p] = P[0] || [];
+      .sort((a, b) => (a[1].date === b[1].date ? order(a[1]) - order(b[1]) : a[1].date < b[1].date ? -1 : 1)),
+    [id, p] = P[0] || [],
+    offered = offer(!p);
   for (const x of ['pick', 'nopen', 'ndone', 'nst', 'nsets']) $(x).hidden = !p;
   if (!p) {
+    if (offered) return;
     $('head').textContent = 'Nothing planned yet';
     $('nsub').textContent = 'Tell Claude when you want to train again.';
     return;
   }
   // The day stays together on one line.
   $('head').innerHTML = `${E(p.title)} <span class="when">${E(wd(p.date))}</span>`;
-  $('nsub').textContent = `About ${hm(+p.min)}. ${p.why || ''}`;
+  const also = P.slice(1).filter(([, q]) => q.date === p.date);
+  $('nsub').textContent =
+    `About ${hm(+p.min)}. ${reason(id)}` +
+    (also.length
+      ? ` ${also.map(([, q]) => q.title).join(' and ')} ${also.length > 1 ? 'are' : 'is'} on the same day.`
+      : '');
   $('nst').textContent = p.garmin === 'synced' ? 'In your Garmin calendar' : 'Waiting to go to Garmin';
   $('nst').className = p.garmin === 'synced' ? 'ok' : '';
   $('nopen').dataset.s = id;

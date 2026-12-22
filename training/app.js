@@ -133,7 +133,7 @@ function openS(id) {
     sets = Gym.button(id, p),
     html = [
       `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p>`,
-      `<ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>`,
+      `<ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(reason(id))}</p>`,
       h && `<p class="tipline">${E(h)}</p>`,
       p.garminName &&
         `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>`,
@@ -190,10 +190,11 @@ const fields = () => {
   $('f-kml').hidden = k === 'gym' || k === 'football';
   $('f-notel').textContent = k === 'gym' ? 'Weights, or how it felt' : 'How it felt';
 };
+// The session whose "I did this" was tapped, so the log finishes that one.
 let filled = false,
-  did;
-function openL(p, id) {
-  did = id;
+  want = '';
+function openL(p, id = '') {
+  want = id;
   // What you typed stays when you close the form, but not what came from a planned session.
   if (p || filled) $('lf').reset();
   filled = !!p;
@@ -263,7 +264,7 @@ $('lf').onsubmit = async (e) => {
       ),
     // If it is a different training, the one from Garmin must not count as this one.
     others = twin ? new Map([...S.acts].filter(([k]) => k !== twin[0])) : S.acts,
-    ch = same ? [] : adapt(S.plan, { ...a, id, of: did }, others);
+    ch = same ? [] : adapt(S.plan, { ...a, id }, others, today(), want);
   if (
     await (same
       ? act(
@@ -332,7 +333,8 @@ document.addEventListener('click', (e) => {
   if (d.del)
     act(async () => {
       if (!S.acts.has(d.del)) return;
-      for (const u of S.acts.get(d.del).undo || []) {
+      const undo = S.acts.get(d.del).undo || [];
+      for (const u of undo) {
         const q = S.plan.get(u.id),
           back = { ...u.was };
         // A session that another training has finished since then stays finished, and one you changed stays changed.
@@ -345,7 +347,7 @@ document.addEventListener('click', (e) => {
         else if (q.garmin === 'pending') delete back.oldDate;
         await save('plan/' + u.id, back, 'update');
       }
-      await note('You removed a logged training, so its plan changes were undone.');
+      await note(`You removed a logged training${undo.length ? ', so its plan changes were undone' : ''}.`);
       await db.doc('acts/' + d.del).delete();
     }, 'Removed.');
 });
