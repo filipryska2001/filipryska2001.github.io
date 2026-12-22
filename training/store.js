@@ -229,17 +229,28 @@ const Store = (() => {
       const [parent, id] = find(d, p);
       return parent?.[id];
     };
-    const mark = (x) => x && JSON.stringify([x.status ?? null, x.doneBy ?? null]);
+    const mark = (x) => x && JSON.stringify([x.status ?? null, x.doneBy ?? null]),
+      // The day, and what Garmin's calendar has. A move or a drop is worked out from these.
+      place = (x) => x && JSON.stringify([x.date ?? null, x.garmin ?? null, x.oldDate ?? null]),
+      // Which trainings Garmin brought in. A training you log may be one of them.
+      brought = (d) => Object.keys(d.app?.garmin?.acts || {}).join();
     const apply = (d, list) => {
       // Someone else may have finished, dropped or removed the same training since it was on the screen.
-      for (const [op, p, v, was] of list) {
+      let again = false;
+      for (const [op, p, v, was, stood] of list) {
         const now = at(d, p);
-        if (op !== 'update' || (now && mark(now) === was)) continue;
+        if (op === 'set' && stood !== undefined && !now && brought(d) !== stood) again = true;
+        if (op !== 'update') continue;
+        // Already so, for example because an earlier try did arrive.
+        if (now && Object.keys(v).every((k) => JSON.stringify(now[k]) === JSON.stringify(v[k]))) continue;
         // Gym sets or an effort fit a session that was finished in the meantime just as well.
         if (now && !('status' in v || 'date' in v)) continue;
-        if (!now || Object.keys(v).some((k) => JSON.stringify(now[k]) !== JSON.stringify(v[k])))
-          throw new Error('changed');
+        if (!now || mark(now) !== was) throw new Error('changed');
+        if (place(now) !== stood) again = true;
       }
+      // The same training, but Garmin's calendar or another device moved it, or a new one came in:
+      // whoever asked works it out again.
+      if (again) throw new Error('again');
       for (const [op, p, v] of list) {
         const [parent, id] = find(d, p, true);
         if (op === 'delete') delete parent[id];
@@ -280,7 +291,7 @@ const Store = (() => {
             // Every change sets fixed values, so sending it twice does no harm.
             const again = e.status
               ? [409, 422].includes(e.status) || e.status >= 500
-              : !e.message.match(/^(broken|changed)$/);
+              : !e.message.match(/^(broken|changed|again)$/);
             if (n > 2 || !again) throw e;
             await new Promise((ok) => setTimeout(ok, 300 * (n + 1)));
           }
@@ -346,10 +357,10 @@ const Store = (() => {
       },
       doc: (p) => ({
         set: async (v) => {
-          ops.push(['set', p, v]);
+          ops.push(['set', p, v, null, ...(p.startsWith('acts/') ? [brought(data)] : [])]);
         },
         update: async (v) => {
-          ops.push(['update', p, v, mark(at(data, p))]);
+          ops.push(['update', p, v, mark(at(data, p)), place(at(data, p))]);
         },
         delete: async () => {
           ops.push(['delete', p]);

@@ -169,7 +169,7 @@ function openS(id) {
 const oops = (e) =>
   e.message === 'newer'
     ? 'Newer trainings came in just now, so nothing was changed. Look at it and try again if you still need to.'
-    : e.message === 'changed'
+    : ['changed', 'again'].includes(e.message)
       ? 'This training has changed in the meantime, for example because new data came in from Garmin. Look at it and try again if you still need to.'
       : e.message === 'broken'
         ? 'That did not save, because data.json on GitHub is damaged. Go back to its last good version there.'
@@ -188,8 +188,16 @@ const act = (f, ok) => {
       // the tap only counts when the trainings are still the ones you saw.
       if (db.old()) say('Checking for newer data, then this is saved.');
       if (!(await db.settled(seen))) throw new Error('newer');
-      await f();
-      await db.commit();
+      for (let n = 0; ; n++)
+        try {
+          await f();
+          await db.commit();
+          break;
+        } catch (e) {
+          // The day changed on GitHub since it was on the screen. The page has the new one now, so once more from there.
+          if (e.message !== 'again' || n > 2) throw e;
+          db.drop();
+        }
       typeof ok === 'function' ? ok() : say(ok);
       return true;
     } catch (e) {
@@ -281,60 +289,67 @@ $('lf').onsubmit = async (e) => {
       note: $('f-note').value.trim(),
       src: 'you',
       loggedAt: new Date().toISOString(),
-    },
-    twin = [...S.acts]
+    };
+  let asked,
+    same,
+    ch = [];
+  // Runs again when Garmin brought something in at the same moment, so the training is never counted twice.
+  const put = async () => {
+    const twin = [...S.acts]
       .filter(
         ([, x]) =>
           x.src === 'garmin' &&
-          !x.effort &&
           x.date === a.date &&
           x.kind === kind &&
           Math.abs(x.min - a.min) <= Math.max(15, x.min * 0.35),
       )
-      .sort((x, y) => Math.abs(x[1].min - a.min) - Math.abs(y[1].min - a.min))[0],
+      // One without an effort comes first, but you may also log a training that you already gave one.
+      .sort(
+        ([, x], [, y]) => !!x.effort - !!y.effort || Math.abs(x.min - a.min) - Math.abs(y.min - a.min),
+      )[0];
     // Already here from Garmin: add the effort and note to it instead of counting the training twice.
-    same =
-      twin &&
-      confirm(
+    if (twin && asked !== twin[0])
+      same = confirm(
         `${NAME[kind]} of ${hm(+twin[1].min)} on ${fd(a.date)} already came in from Garmin. Is this the same training?`,
-      ),
+      );
+    asked = twin?.[0];
+    if (twin && same)
+      return save(
+        'app/garmin/acts/' + twin[0],
+        {
+          effort: a.effort,
+          ...(a.note ? { note: [twin[1].note, a.note].filter(Boolean).join('. ') } : {}),
+        },
+        'update',
+      );
+    same = false;
     // If it is a different training, the one from Garmin must not count as this one.
-    others = twin ? new Map([...S.acts].filter(([k]) => k !== twin[0])) : S.acts,
-    ch = same ? [] : adapt(S.plan, { ...a, id }, others, today(), want);
+    const others = new Map([...S.acts].filter(([k]) => k !== asked));
+    ch = adapt(S.plan, { ...a, id }, others, today(), want);
+    await save('acts/' + id, {
+      ...a,
+      undo: ch.map(([pid, f]) => {
+        const p = S.plan.get(pid),
+          o = {};
+        for (const k in f) o[k] = p[k] ?? null;
+        return { id: pid, was: o, now: f };
+      }),
+    });
+    for (const [pid, f] of ch) await save('plan/' + pid, f, 'update');
+    await note(
+      ch.length ? ch.map((c) => c[2]).join(' ') : `${a.name} logged. The rest of the plan stays as it is.`,
+    );
+  };
   if (
-    await (same
-      ? act(
-          () =>
-            save(
-              'app/garmin/acts/' + twin[0],
-              {
-                effort: a.effort,
-                ...(a.note ? { note: [twin[1].note, a.note].filter(Boolean).join('. ') } : {}),
-              },
-              'update',
-            ),
-          'Your effort and note are added to the training from Garmin.',
-        )
-      : act(
-          async () => {
-            await save('acts/' + id, {
-              ...a,
-              undo: ch.map(([pid, f]) => {
-                const p = S.plan.get(pid),
-                  o = {};
-                for (const k in f) o[k] = p[k] ?? null;
-                return { id: pid, was: o, now: f };
-              }),
-            });
-            for (const [pid, f] of ch) await save('plan/' + pid, f, 'update');
-            await note(
-              ch.length
-                ? ch.map((c) => c[2]).join(' ')
-                : `${a.name} logged. The rest of the plan stays as it is.`,
-            );
-          },
-          ch.length ? ch.map((c) => c[2]).join(' ') : 'Saved. Your plan stays as it is.',
-        ))
+    await act(put, () =>
+      say(
+        same
+          ? 'Your effort and note are added to the training from Garmin.'
+          : ch.length
+            ? ch.map((c) => c[2]).join(' ')
+            : 'Saved. Your plan stays as it is.',
+      ),
+    )
   ) {
     $('ld').close();
     $('lf').reset();
@@ -361,10 +376,10 @@ document.addEventListener('click', (e) => {
   }
   if (d.back) {
     $('sd').close();
-    act(
-      () => save('plan/' + d.back, { status: 'planned', garmin: 'pending' }, 'update'),
-      'Back in the plan.',
-    );
+    act(async () => {
+      if (S.plan.get(d.back)?.status !== 'skipped') throw new Error('changed');
+      await save('plan/' + d.back, { status: 'planned', garmin: 'pending' }, 'update');
+    }, 'Back in the plan.');
   }
   if (d.del)
     act(async () => {
