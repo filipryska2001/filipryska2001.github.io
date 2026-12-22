@@ -1,4 +1,6 @@
 // The plan: how a training changes it, the next training, the week view.
+// The day Garmin's calendar still has. After a second move before the sync that is the first one.
+const inGarmin = (p) => (p.garmin === 'pending' && p.oldDate) || p.date;
 // Works out how a logged training changes the plan. Returns [id, fields, sentence] rows.
 function adapt(plan, a) {
   const out = [],
@@ -9,7 +11,8 @@ function adapt(plan, a) {
   );
   if (a.kind === 'run') {
     const s = c.filter((p) => !!p.hard === hard);
-    if (s.length) c = s;
+    // An easy run does not finish the intervals of another day, nor the other way round.
+    c = s.length ? s : c.filter((p) => p.date === a.date);
   }
   c.sort((x, y) => Math.abs(gap(x.date, a.date)) - Math.abs(gap(y.date, a.date)));
   const hit = c[0];
@@ -19,7 +22,7 @@ function adapt(plan, a) {
       {
         status: 'done',
         doneBy: a.id,
-        ...(hit.date !== a.date ? { date: a.date, oldDate: hit.date, garmin: 'pending' } : {}),
+        ...(hit.date !== a.date ? { date: a.date, oldDate: inGarmin(hit), garmin: 'pending' } : {}),
       },
       `${hit.title} is done.`,
     ]);
@@ -43,7 +46,7 @@ function adapt(plan, a) {
       if (!P.some((p) => p.date === free))
         out.push([
           n.id,
-          { date: free, oldDate: n.date, garmin: 'pending' },
+          { date: free, oldDate: inGarmin(n), garmin: 'pending' },
           `That was very hard, so ${n.title} moves a day to ${fd(free)}.`,
         ]);
       else
@@ -136,7 +139,11 @@ async function move(id, v) {
   if (!p || !v || v === p.date) return;
   await act(
     async () => {
-      await save('plan/' + id, { date: v, oldDate: p.date, status: 'planned', garmin: 'pending' }, 'update');
+      await save(
+        'plan/' + id,
+        { date: v, oldDate: inGarmin(p), status: 'planned', garmin: 'pending' },
+        'update',
+      );
       await note(`You moved ${p.title} from ${fd(p.date)} to ${fd(v)}.`);
     },
     `${p.title} is now ${wd(v)}. Garmin follows at the next sync.`,
