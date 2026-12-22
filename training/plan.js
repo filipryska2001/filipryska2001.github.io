@@ -165,9 +165,11 @@ function next() {
   $('nst').className = p.garmin === 'synced' ? 'ok' : '';
   $('nopen').dataset.s = id;
   $('ndone').dataset.done = id;
-  // On a gym day the sets are what you need. Any other training can be ticked off here.
-  $('nsets').innerHTML = p.date === t ? Gym.button(id, p) : '';
-  $('ndone').hidden = p.date !== t || !!$('nsets').innerHTML;
+  // On a gym day the sets are what you need, also when a run comes first. Any other training can be ticked off here.
+  const sets = p.date === t ? Gym.button(id, p) : '';
+  $('nsets').innerHTML =
+    sets || (p.date === t ? also.map(([k, q]) => Gym.button(k, q, true)).find(Boolean) || '' : '');
+  $('ndone').hidden = p.date !== t || !!sets;
   $('days').innerHTML = dayButtons(id, p, t, Math.max(7, Math.min(14, gap(t, p.date) + 1)));
 }
 // Day buttons to move a session with, the same at the top of the page and in the workout window.

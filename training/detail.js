@@ -70,6 +70,9 @@ const Detail = (() => {
     [9, 'Very hard'],
   ];
   const feel = (n) => FEEL.reduce((b, f) => (Math.abs(f[0] - n) < Math.abs(b[0] - n) ? f : b))[0];
+  // Saves how hard a training felt. Used here and by the line at the top of the page.
+  const rate = (k, n, told = 'Saved how it felt.') =>
+    act(() => save((mine.has(k) ? 'acts/' : 'app/garmin/acts/') + k, { effort: n }, 'update'), told);
   const fig = (n, unit, name) =>
     `<div><p>${name}</p><div class="num">${E(n)}<small> ${unit}</small></div></div>`;
   const split = (z) => {
@@ -167,10 +170,7 @@ const Detail = (() => {
           .querySelectorAll('[data-feel]')
           .forEach((b) => b.setAttribute('aria-pressed', !!v && feel(+v) === +b.dataset.feel));
     press(n);
-    const ok = await act(
-      () => save((mine.has(at) ? 'acts/' : 'app/garmin/acts/') + at, { effort: n }, 'update'),
-      'Saved how it felt.',
-    );
+    const ok = await rate(at, n);
     if (!ok && id === at) press(a.effort);
     busy = false;
   });
@@ -178,5 +178,5 @@ const Detail = (() => {
     const b = e.target.closest('[data-act]');
     if (b) open(b.dataset.act);
   });
-  return { open, similar, compare, easy, mixed };
+  return { open, similar, compare, easy, mixed, planOf, rate, FEEL };
 })();
