@@ -15,6 +15,7 @@ const types = {
   svg: 'image/svg+xml',
   png: 'image/png',
   webp: 'image/webp',
+  woff2: 'font/woff2',
   webmanifest: 'application/manifest+json',
 };
 const server = http.createServer((q, r) => {
@@ -72,6 +73,12 @@ const server = http.createServer((q, r) => {
   const page = await ctx.newPage(),
     errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => /Content Security Policy/.test(m.text()) && errors.push(m.text()));
+  const outside = new Set();
+  page.on('request', (q) => {
+    const host = new URL(q.url()).hostname;
+    if (host !== 'localhost' && host !== 'api.github.com') outside.add(host);
+  });
   const shot = (n, o) => shots && page.screenshot({ path: path.join(shots, n + '.png'), ...o });
   const text = (s) => page.textContent(s);
   await page.goto(`http://localhost:${port}/`);
@@ -140,8 +147,36 @@ const server = http.createServer((q, r) => {
       (await page.evaluate(() => document.documentElement.scrollWidth)) <= width,
       `sideways scroll at ${width}`,
     );
+    const small = await page.evaluate(() =>
+      [...document.querySelectorAll('#app button, #app summary')]
+        .filter((b) => b.checkVisibility())
+        .map((b) => [b.textContent.trim() || b.ariaLabel, b.offsetWidth, b.offsetHeight])
+        .filter(([, w, h]) => h < 44 || w < 36),
+    );
+    assert.deepEqual(small, [], `buttons too small for a thumb at ${width}`);
     if (width === 375) await shot('phone', { fullPage: true });
   }
+
+  // The log form on a phone: big enough text that iPhones do not zoom in, and a failed save shows above it.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.click('#log');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'ldh');
+  assert.ok(
+    await page.$$eval('#lf input, #lf select, #lf textarea', (a) =>
+      a.every((e) => parseFloat(getComputedStyle(e).fontSize) >= 16),
+    ),
+  );
+  await page.waitForTimeout(300);
+  const onTop = await page.evaluate(() => {
+    say('That did not save.');
+    const m = document.querySelector('#msg'),
+      r = m.getBoundingClientRect();
+    return m.matches(':popover-open') && r.width > 0 && r.bottom <= innerHeight;
+  });
+  assert.ok(onTop, 'the message must show above an open dialog');
+  await shot('phone-log');
+  await page.keyboard.press('Escape');
+  assert.deepEqual([...outside], [], 'no other site may be asked for anything');
   assert.deepEqual(errors, []);
   await browser.close();
   server.close();

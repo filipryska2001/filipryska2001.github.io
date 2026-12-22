@@ -30,7 +30,13 @@ let mine = new Map(),
   shown = 12;
 const today = () => iso(new Date()),
   say = (t) => {
-    $('msg').textContent = t;
+    const m = $('msg');
+    // A popover sits above an open dialog, so a failed save is seen while the form is still open.
+    if (m.matches('[popover]') && m.showPopover) {
+      if (m.matches(':popover-open')) m.hidePopover();
+      m.showPopover();
+    }
+    m.textContent = t;
     clearTimeout(say.t);
     say.t = setTimeout(() => ($('msg').textContent = ''), 6000);
   };

@@ -67,9 +67,7 @@ function lanes() {
           ? 'Last week'
           : 'Week of ' + fd(week)) +
     ', ' +
-    fd(week) +
-    ' to ' +
-    fd(add(week, 6));
+    `${fd(week)} to ${fd(add(week, 6))}`.replace(/ /g, '\u00a0');
   $('lanes').innerHTML = [0, 1, 2, 3, 4, 5, 6]
     .map((i) => {
       const d = add(week, i),
