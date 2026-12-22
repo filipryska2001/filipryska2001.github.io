@@ -54,6 +54,10 @@ assert.equal(
   'You averaged 1 h 45 min a week over the last 3 full weeks, about the same as the 3 weeks before.',
 );
 assert.match(wk(acts([0, 0, 40, 40]))[0], /40 min a week .* up from 0 min/);
+assert.equal(
+  wk([...acts([60, 0, 0, 0, 0, 0, 0, 0, 0])])[0],
+  'There are no trainings in the last 8 full weeks.',
+);
 assert.match(wk(acts([200, 160, 159]))[1], /in 2 of the last 3 full weeks/);
 // The running week never counts, whatever is in it.
 assert.equal(
@@ -89,6 +93,11 @@ assert.equal(vt(v(['2026-11-01', 50], ['2027-01-02', 50]))[1], '', 'all equal: n
 assert.equal(X.vo2Stats(v(['2027-01-02', 50], ['2026-11-05', 'x'], ['2026-11-07', 48]), T).v.length, 2);
 assert.equal(X.vo2Stats(v(['2024-02-29', 50]), '2024-02-29').v.length, 1);
 
+// A day in the year before carries its year once the same day this year could be meant.
+assert.match(
+  vt(v(['2026-02-04', 55], ['2026-11-05', 50], ['2027-01-02', 51]))[1],
+  /55\.0 on 4 Feb 2026, 4\.0/,
+);
 for (const vals of [[50], [53, 56], [52.9, 56.1], [40.2, 40.3], [30, 62], [61]]) {
   const { lo, hi, ticks } = X.axis(vals);
   assert.ok(lo <= Math.min(...vals) && hi >= Math.max(...vals), 'the axis must hold ' + vals);
@@ -121,8 +130,15 @@ assert.equal(
 );
 assert.match(nt(sleep([...f14(-40), ...f14(20)]))[0], /00:20 .* 1 h later/);
 assert.match(nt(sleep([...f14(0), ...f14(10)]))[0], /about the same/);
-assert.match(nt(sleep([...f14(0), ...f14(-30)]))[1], /by 23:30 on 14 of 14 recorded nights\.$/);
+assert.match(
+  nt(sleep([...f14(0), ...f14(-30)]))[1],
+  /^Of 14 recorded nights, you were asleep by 23:30 on 14 and slept 8 hours or more on 0\.$/,
+);
 assert.match(nt(sleep(f14(20), '2026-12-20'))[0], /in the two weeks to 20 Dec/);
+{
+  const n = sleep(f14(0)).map((x, i) => ({ ...x, h: [7.94, 7.96, 8, 9.5][i] ?? 6 }));
+  assert.match(nt(n)[1], /8 hours or more on 3\.$/, 'a bar that says 8.0 counts');
+}
 {
   const { slots, now } = X.nightStats(sleep([...f14(0), ...Array(5).fill(null), ...Array(9).fill(0)]));
   assert.equal(slots.length, 28);
@@ -144,11 +160,11 @@ assert.equal(
     old = X.nightText(X.nightStats(n), T, true);
   same(old, [
     'You usually fell asleep around 00:20 from 10 to 23 Dec, 1 h later than the two weeks after.',
-    'You were asleep by 23:30 on 0 of 14 recorded nights.',
+    'Of 14 recorded nights, you were asleep by 23:30 on 0 and slept 8 hours or more on 0.',
   ]);
   const small = X.nightText(X.nightStats(sleep([...f14(20), ...f14(-40)]), 10), T);
   assert.match(small[0], /23:20 in the last 10 nights, 1 h earlier than the 10 nights before/);
-  assert.match(small[1], /10 of 10/);
+  assert.match(small[1], /Of 10 .* on 10 and/);
 }
 
 // Times awake. The bar is split only by 15 minutes or more in one go.
