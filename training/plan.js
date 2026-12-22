@@ -1,57 +1,81 @@
 // The plan: how a training changes it, the next training, the week view.
+// What to store when a session leaves its day. oldDate is the day Garmin still has it on, so it must not change
+// again while an earlier move is waiting for the sync.
+const moved = (p, date) => ({
+    date,
+    oldDate: p.garmin === 'pending' && p.oldDate ? p.oldDate : p.date,
+    garmin: 'pending',
+  }),
+  dropped = (p) => ({
+    status: 'skipped',
+    garmin: 'pending',
+    ...(p.garmin === 'synced' ? { oldDate: p.date } : {}),
+  });
 // Works out how a logged training changes the plan. Returns [id, fields, sentence] rows.
-function adapt(plan, a) {
+// Only sessions from today on are moved or dropped. The day rules are in coach.js.
+function adapt(plan, a, acts = S.acts, now = today()) {
   const out = [],
     P = [...plan].map(([id, p]) => ({ id, ...p })).filter((p) => p.status === 'planned'),
-    hard = a.effort >= 7;
-  let c = P.filter(
-    (p) => p.kind === a.kind && mon(p.date) === mon(a.date) && Math.abs(gap(p.date, a.date)) <= 3,
-  );
-  if (a.kind === 'run') {
-    const s = c.filter((p) => !!p.hard === hard);
-    if (s.length) c = s;
-  }
-  c.sort((x, y) => Math.abs(gap(x.date, a.date)) - Math.abs(gap(y.date, a.date)));
-  const hit = c[0];
-  if (hit)
+    hard = a.effort >= 7,
+    // Garmin may have brought in the same training already, and that copy has taken its session.
+    twin = [...acts].some(
+      ([id, b]) =>
+        id !== a.id &&
+        b.src === 'garmin' &&
+        b.date === a.date &&
+        b.kind === a.kind &&
+        Math.abs(b.min - a.min) <= Math.max(15, b.min * 0.35),
+    ),
+    far = (p) => Math.abs(gap(p.date, a.date));
+  // An easy run does not stand in for intervals on another day, or the other way round.
+  const hit = P.filter(
+    (p) =>
+      p.kind === a.kind &&
+      mon(p.date) === mon(a.date) &&
+      far(p) <= 3 &&
+      (a.kind !== 'run' || !!p.hard === hard || p.date === a.date),
+  ).sort(
+    (x, y) =>
+      (a.kind === 'run' ? (!!y.hard === hard) - (!!x.hard === hard) : 0) ||
+      far(x) - far(y) ||
+      (x.date < y.date ? -1 : 1),
+  )[0];
+  if (hit && !twin)
     out.push([
       hit.id,
-      {
-        status: 'done',
-        doneBy: a.id,
-        ...(hit.date !== a.date ? { date: a.date, oldDate: hit.date, garmin: 'pending' } : {}),
-      },
+      { status: 'done', doneBy: a.id, ...(hit.date !== a.date ? moved(hit, a.date) : {}) },
       `${hit.title} is done.`,
     ]);
-  else if (hard && a.min >= 40 && a.kind !== 'gym') {
-    const t = P.filter((p) => p.hard && gap(a.date, p.date) >= 0 && gap(a.date, p.date) <= 7).sort((x, y) =>
-      x.date < y.date ? -1 : 1,
-    )[0];
+  else if (!twin && hard && a.min >= 40 && a.kind !== 'gym') {
+    const t = P.filter(
+      (p) => p.hard && p.date >= now && p.date >= a.date && mon(p.date) === mon(a.date),
+    ).sort((x, y) => (x.date < y.date ? -1 : 1))[0];
     if (t)
       out.push([
         t.id,
-        { status: 'skipped', garmin: 'pending' },
+        dropped(t),
         `${NAME[a.kind]} was your hard session, so ${t.title} on ${fd(t.date)} is dropped.`,
       ]);
   }
-  if (a.effort >= 9) {
-    const nx = add(a.date, 1),
-      used = new Set(out.map((o) => o[0])),
-      n = P.find((p) => p.date === nx && !used.has(p.id)),
-      free = add(a.date, 2);
-    if (n) {
-      if (!P.some((p) => p.date === free))
-        out.push([
-          n.id,
-          { date: free, oldDate: n.date, garmin: 'pending' },
-          `That was very hard, so ${n.title} moves a day to ${fd(free)}.`,
-        ]);
-      else
-        out.push([
-          n.id,
-          { status: 'skipped', garmin: 'pending' },
-          `That was very hard, so ${n.title} on ${fd(nx)} is dropped to let you recover.`,
-        ]);
+  // The day after a very hard training is for recovery, and the day after a hard one is not for another hard one.
+  const nx = add(a.date, 1),
+    very = a.effort >= 9;
+  if (nx >= now && (very || (hard && a.kind !== 'gym'))) {
+    const later = new Map(plan),
+      did = new Map(acts).set(a.id, a);
+    for (const [id, f] of out) later.set(id, { ...later.get(id), ...f });
+    for (const n of P) {
+      if (n.date !== nx || later.get(n.id).status !== 'planned' || !(very || n.hard)) continue;
+      const free = [2, 3].map((i) => add(a.date, i)).find((d) => !clash(later, did, n.id, d, now)),
+        f = free ? moved(n, free) : very ? dropped(n) : null;
+      if (!f) continue;
+      later.set(n.id, { ...later.get(n.id), ...f });
+      out.push([
+        n.id,
+        f,
+        `That was ${very ? 'very hard' : 'a hard day'}, so ${n.title} ` +
+          (free ? `moves to ${fd(free)}.` : `on ${fd(nx)} is dropped to let you recover.`),
+      ]);
     }
   }
   return out;
@@ -131,14 +155,49 @@ function next() {
     })
     .join('');
 }
+// Saves one change to a session and offers to undo it.
+async function change(id, f, told, ok) {
+  const p = S.plan.get(id),
+    was = Object.fromEntries(Object.keys(f).map((k) => [k, p[k] ?? null]));
+  let noteId;
+  const undo = () => {
+    const q = S.plan.get(id);
+    if (!q || Object.keys(f).some((k) => k !== 'garmin' && q[k] !== f[k]))
+      return say('This training has changed again since then, so it stays as it is.');
+    // If Garmin already followed, it has to follow back.
+    const back =
+      q.garmin === f.garmin ? was : { ...was, garmin: 'pending', ...(f.date ? { oldDate: f.date } : {}) };
+    act(
+      async () => {
+        await save('plan/' + id, back, 'update');
+        await db.doc('changes/' + noteId).delete();
+      },
+      `${p.title} is back ${wd(p.date)}.`,
+    );
+  };
+  await act(
+    async () => {
+      await save('plan/' + id, f, 'update');
+      noteId = await note(told);
+    },
+    () => say(ok, undo),
+  );
+}
 async function move(id, v) {
   const p = S.plan.get(id);
   if (!p || !v || v === p.date) return;
-  await act(
-    async () => {
-      await save('plan/' + id, { date: v, oldDate: p.date, status: 'planned', garmin: 'pending' }, 'update');
-      await note(`You moved ${p.title} from ${fd(p.date)} to ${fd(v)}.`);
-    },
-    `${p.title} is now ${wd(v)}. Garmin follows at the next sync.`,
+  const h = hint(S.plan, S.acts, id, v, today());
+  await change(
+    id,
+    { ...moved(p, v), status: 'planned' },
+    `You moved ${p.title} from ${fd(p.date)} to ${fd(v)}.`,
+    `${p.title} is now ${wd(v)}. ` +
+      (h.text
+        ? h.text + (h.day ? ` A clearer day is ${wd(h.day).replace(/^on /, '')}.` : '')
+        : 'Garmin follows at the next sync.'),
   );
+}
+async function drop(id) {
+  const p = S.plan.get(id);
+  await change(id, dropped(p), `You dropped ${p.title} on ${fd(p.date)}.`, `${p.title} is dropped.`);
 }
