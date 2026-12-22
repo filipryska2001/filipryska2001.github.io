@@ -49,7 +49,7 @@ function rest() {
   $('list').innerHTML = A.slice(0, shown)
     .map(
       ([id, a]) =>
-        `<li><span class="dim">${fd(a.date)}</span><b>${E(named(a))}</b><span>${E(hm(+a.min))}</span><span class="dim small">${[
+        `<li><span class="dim">${fd(a.date)}</span><button class="open" data-act="${E(id)}"><b>${E(named(a))}</b><span>${E(hm(+a.min))}</span><span class="dim small">${[
           a.km && (+a.km).toFixed(1) + ' km',
           a.km &&
             a.kind === 'run' &&
@@ -60,7 +60,9 @@ function rest() {
         ]
           .filter(Boolean)
           .map(E)
-          .join(', ')}</span>${a.src === 'you' ? `<button data-del="${E(id)}">Remove</button>` : ''}</li>`,
+          .join(
+            ', ',
+          )}</span></button>${a.src === 'you' ? `<button data-del="${E(id)}">Remove</button>` : ''}</li>`,
     )
     .join('');
   $('more').hidden = A.length <= shown;
@@ -124,6 +126,7 @@ const later = () => {
 function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
+  if (p.status === 'done' && S.acts.has(p.doneBy)) return Detail.open(p.doneBy);
   const s = state(p),
     t = today(),
     live = s === 'planned' || s === 'missed',

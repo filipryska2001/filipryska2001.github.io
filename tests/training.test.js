@@ -335,6 +335,7 @@ const server = http.createServer((q, r) => {
   file = Buffer.from(JSON.stringify(over));
   sha++;
   await ctx.clock.setFixedTime(new Date('2027-01-12T09:00:00+01:00'));
+  await page.evaluate(() => sessionStorage.setItem('training-seen', Date.now()));
   puts = 0;
   await page.reload();
   await page.waitForSelector('#offer:not([hidden])');
