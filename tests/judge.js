@@ -3,8 +3,8 @@
 //
 //   node tests/judge.js [data.json] [--port=8080] [--today=2026-12-22] [--shots=folder] [--values]
 //
-// The default is the made-up data on the day it was made for. For another file the day is the date in
-// summary.updatedAt. It prints only what is wrong, and ends with code 1 then. The data can be private, so a
+// The default is the made-up data on the day it was made for, and 45 days later without any new data.
+// For another file the day is the date in summary.updatedAt. It prints only what is wrong, and ends with code 1 then. The data can be private, so a
 // problem is named by its place, like "night 3". With --values it also prints what is shown and what is right.
 const { chromium } = require('playwright');
 const fs = require('fs'),
@@ -644,8 +644,8 @@ module.exports = { serve, judge, truth, day };
 if (require.main === module)
   (async () => {
     const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('='))), // prettier-ignore
-      file =
-        process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, 'example-data.json'),
+      given = process.argv.slice(2).find((a) => !a.startsWith('--')),
+      file = given || path.join(__dirname, 'example-data.json'),
       raw = JSON.parse(fs.readFileSync(file)),
       port = +opt.port || 8080,
       today = opt.today || String(raw.app?.summary?.updatedAt || new Date().toISOString()).slice(0, 10);
@@ -653,7 +653,13 @@ if (require.main === module)
     const srv = await serve(port),
       browser = await chromium.launch();
     try {
-      const { n, bad } = await judge(browser, port, raw, today, { shots: opt.shots });
+      let n = 0;
+      const bad = [];
+      for (const t of given || opt.today ? [today] : [today, day(today, 45)]) {
+        const r = await judge(browser, port, raw, t, { shots: opt.shots });
+        n += r.n;
+        bad.push(...r.bad.map((b) => ({ ...b, where: t === today ? b.where : b.where + ', 45 days later' })));
+      }
       for (const b of bad)
         console.log('WRONG ' + b.where + ('values' in opt && 'right' in b ? `: shows ${b.shown}, should be ${b.right}` : '')); // prettier-ignore
       if (n < 500) console.log(`WRONG only ${n} checks ran`);
