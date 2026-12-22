@@ -87,7 +87,7 @@ const gym = (date, more) => ({
   };
   const open = async (id) => {
     await page.click(`#lanes [data-s="${id}"], #nopen[data-s="${id}"]`);
-    await page.click('[data-sets]');
+    await page.click('#sbody [data-sets]');
   };
   const set = (i, k) => page.click(`[data-g="set"][data-i="${i}"][data-v="${k}"]`);
   await page.addInitScript(() => sessionStorage.setItem('training-session', 'good'));
@@ -114,12 +114,12 @@ const gym = (date, more) => ({
 
   // Not before the day itself
   await page.click('#lanes [data-s="soon"]');
-  assert.equal(await page.locator('[data-sets]').count(), 0);
+  assert.equal(await page.locator('#sbody [data-sets]').count(), 0);
   await page.click('#sd [data-close]');
 
   await page.click('#nopen');
   await shot('gym-workout');
-  await page.click('[data-sets]');
+  await page.click('#sbody [data-sets]');
   assert.equal(await page.locator('#gd section').count(), 3);
   assert.equal(await page.inputValue('#gd input[data-i="0"]'), '62.5', 'starts at the weight in the plan');
   assert.equal(await page.inputValue('#gd input[data-i="1"]'), '0', 'bodyweight');

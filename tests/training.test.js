@@ -232,7 +232,7 @@ const server = http.createServer((q, r) => {
   await page.click('#missed [data-skip]');
   await page.waitForSelector('#msg button');
   assert.equal(saved().plan['2026-12-24-gym'].status, 'skipped');
-  assert.ok(await page.isHidden('#missed'));
+  await page.waitForSelector('#missed', { state: 'hidden' });
   file = kept;
   sha++;
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));

@@ -96,6 +96,7 @@
   --ink: #0d2438;
   --dim: #4f6577;
   --line: #d9e6ef;
+  --rim: #a9c4d8;
   --soft: #eaf5fd;
   --on: #08304f;
   --chip: rgb(255 255 255/0.78);
@@ -189,8 +190,23 @@ button {
   color: inherit;
   cursor: pointer;
 }
+/* Second buttons: blue with a soft rim on white, and the same light chip as the days on the photo. */
+.wk button,
+#missed button,
+.btns button,
+.log button {
+  color: var(--blue);
+  border-color: var(--rim);
+}
+.nact button,
+.nact #nsets button {
+  background: var(--chip);
+  color: var(--on);
+  border-color: transparent;
+}
 button.main,
-button.ink {
+button.ink,
+.nact button.main {
   background: var(--fill);
   color: #fff;
   border-color: var(--fill);
@@ -262,9 +278,12 @@ h1 {
   font-size: clamp(44px, 7.4vw, 88px);
   line-height: 0.98;
   font-weight: 700;
-  max-width: 16ch;
+  max-width: 22ch;
   overflow-wrap: anywhere;
   margin-top: 4px;
+}
+h1 .when {
+  display: inline-block;
 }
 #nsub {
   font-size: 19px;
@@ -279,13 +298,16 @@ h1 {
   font-size: 17px;
   margin-bottom: 8px;
 }
-#days {
+.days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   max-width: 860px;
 }
-#days button {
+.days .short {
+  display: none;
+}
+.days button {
   min-height: 92px;
   padding: 9px 6px;
   border: 0;
@@ -301,12 +323,12 @@ h1 {
   justify-content: center;
   gap: 1px;
 }
-#days b {
+.days b {
   font:
     700 32px/1.05 'Barlow Condensed',
     sans-serif;
 }
-#days small {
+.days small {
   font-size: 13px;
   max-width: 100%;
   overflow: hidden;
@@ -314,7 +336,7 @@ h1 {
   white-space: nowrap;
 }
 @media (hover: hover) {
-  #days button:not([aria-pressed='true']):hover {
+  .days button:not([aria-pressed='true']):hover {
     background: var(--chip2);
   }
   button.main:hover,
@@ -328,9 +350,12 @@ h1 {
 button:active {
   transform: scale(0.98);
 }
-#days button[aria-pressed='true'] {
+.days button[aria-pressed='true'] {
   background: var(--fill);
   color: #fff;
+}
+#nsets {
+  display: contents;
 }
 .nact {
   margin-top: 18px;
@@ -365,7 +390,7 @@ button:active {
   padding: 10px 14px;
   border-radius: 10px;
   background: #fff;
-  color: #a3123a;
+  color: #b3261e;
   font-weight: 600;
 }
 #upd a {
@@ -384,11 +409,15 @@ button:active {
   margin: 0;
   flex: 1 1 200px;
 }
+.wk h2 small {
+  margin-left: 6px;
+  font-size: 19px;
+  color: var(--dim);
+  white-space: nowrap;
+}
 .wk button {
-  width: 44px;
+  width: 46px;
   padding: 0;
-  color: var(--blue);
-  border-color: var(--line);
 }
 .wk svg {
   width: 22px;
@@ -445,7 +474,7 @@ button:active {
   background: var(--card);
   color: var(--ink);
   border: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   padding: 9px 10px 10px;
   font:
     500 14px/1.3 Barlow,
@@ -673,8 +702,7 @@ svg text {
 }
 .coach {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 48px;
+  gap: 22px;
   margin-top: 18px;
 }
 .coach h3 {
@@ -770,9 +798,21 @@ td {
   list-style: none;
   display: grid;
   grid-template-columns: 62px minmax(0, 1fr) auto;
-  gap: 4px 12px;
+  gap: 0 12px;
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
+}
+.log .small {
+  grid-column: 2/4;
+  line-height: 1.45;
+}
+.log .small:empty {
+  display: none;
+}
+.log button {
+  grid-column: 2/4;
+  justify-self: start;
+  margin-top: 8px;
 }
 .log {
   font-variant-numeric: tabular-nums;
@@ -829,7 +869,8 @@ dialog ol {
 dialog li {
   margin: 4px 0;
 }
-label {
+label,
+.label {
   display: block;
   font-weight: 500;
   font-size: 15px;
@@ -850,6 +891,33 @@ textarea {
   border-radius: 10px;
   background: var(--bg);
   color: var(--ink);
+}
+/* The days in the workout window: smaller, and what else is on them as one word. */
+dialog .days {
+  gap: 5px;
+  margin: 8px 0 12px;
+}
+dialog .days button {
+  min-height: 66px;
+  padding: 5px 0;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  justify-content: flex-start;
+}
+dialog .days b {
+  font-size: 24px;
+}
+dialog .days .long {
+  display: none;
+}
+dialog .days .short {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+dialog p + .small {
+  margin-top: 10px;
 }
 textarea {
   resize: vertical;
@@ -914,7 +982,11 @@ input[type='range'] {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  margin-top: 18px;
+  margin-top: 20px;
+  width: fit-content;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255/0.88);
   font-weight: 500;
 }
 #missed span {
@@ -925,20 +997,16 @@ input[type='range'] {
 }
 .tipline {
   margin-top: 10px;
-  padding: 9px 12px;
-  border-radius: 9px;
+  padding: 10px 14px;
+  border-radius: 10px;
   background: var(--soft);
 }
 #msg:empty {
   display: none;
 }
 @media (max-width: 900px) {
-  .two,
-  .coach {
+  .two {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .coach {
-    gap: 22px;
   }
   main,
   .two {
@@ -1043,12 +1111,18 @@ input[type='range'] {
   #pick {
     margin-top: 20px;
   }
-  .wk #now {
-    display: none;
+  .wk {
+    gap: 6px;
   }
   .wk h2 {
     flex: 1 1 0;
-    font-size: 23px;
+    font-size: 24px;
+    white-space: nowrap;
+  }
+  .wk h2 small {
+    display: block;
+    margin: 1px 0 0;
+    font-size: 16px;
   }
   .card {
     padding: 18px 16px 20px;
@@ -1071,27 +1145,26 @@ input[type='range'] {
   #nst {
     font-size: 15px;
   }
-  #days {
+  .days {
     gap: 5px;
   }
-  #days button {
+  .days button {
     min-height: 78px;
     padding: 6px 0;
     font-size: 14px;
     gap: 2px;
   }
-  #days b {
+  .days b {
     font-size: 27px;
   }
-  #days small {
-    font-size: 0;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    margin-top: 3px;
+  .days .long {
+    display: none;
   }
-  #days small.has {
-    background: currentColor;
+  .days .short {
+    display: block;
+    font-size: 12px;
+    line-height: 1.2;
+    min-height: 1.2em;
   }
   .bars,
   .xl {
@@ -1127,12 +1200,34 @@ input[type='range'] {
     flex: 1 1 auto;
     min-height: 50px;
   }
+  /* Four buttons stand two by two. */
+  dialog .btns:has(button:nth-child(4)) button {
+    flex-basis: 40%;
+  }
+  #missed span {
+    flex: 1 0 100%;
+  }
   .box {
     padding: 24px 20px;
   }
 }
 @media (max-width: 340px) {
-  #days button {
+  dialog .days button {
+    font-size: 12px;
+  }
+  .wk {
+    gap: 5px;
+  }
+  .wk h2 {
+    font-size: 21px;
+  }
+  .wk button {
+    width: 44px;
+  }
+  .wk #now {
+    padding: 0 8px;
+  }
+  .days button {
     font-size: 13px;
   }
   .brand {
@@ -1164,7 +1259,7 @@ input[type='range'] {
   }
 }
 @media (forced-colors: active) {
-  #days button[aria-pressed='true'] {
+  .days button[aria-pressed='true'] {
     outline: 3px solid Highlight;
   }
   .leg i,

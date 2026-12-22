@@ -4,7 +4,18 @@ function rest() {
     t = s.today || {},
     L = S.app.get('lifts') || {};
   $('lead').textContent = s.headline ? s.headline + '.' : '';
-  $('today').textContent = t.date === today() ? `${t.title}. ${t.text}` : '';
+  // After you moved or dropped something, what the text says about tomorrow may be wrong, so that part goes.
+  const changed = [...S.changes.values()].some(
+    (c) => iso(new Date(c.at)) === today() && /^You (moved|dropped)/.test(c.text),
+  );
+  $('today').textContent =
+    t.date !== today()
+      ? ''
+      : `${t.title}. ${t.text}`
+          .match(/.+?(?:[.!?](?=\s|$)|$)\s*/g)
+          .filter((x) => !changed || !/tomorrow/i.test(x))
+          .join('')
+          .trim();
   $('basis').textContent = s.until
     ? `Worked out from your data up to ${fd(s.until, { day: 'numeric', month: 'long' })}.`
     : '';
@@ -38,7 +49,18 @@ function rest() {
   $('list').innerHTML = A.slice(0, shown)
     .map(
       ([id, a]) =>
-        `<li><span class="dim">${fd(a.date)}</span><span><b>${E(a.name)}</b><br><span class="dim small">${[a.km && (+a.km).toFixed(1) + ' km', a.km && a.kind === 'run' && ((p) => Math.floor(p / 60) + ':' + pad(p % 60) + ' per km')(Math.round((a.min * 60) / a.km)), a.hr && 'average ' + a.hr + ' bpm', a.effort && 'effort ' + a.effort + ' of 10', a.note].filter(Boolean).map(E).join(', ')}</span></span><span>${E(hm(+a.min))}${a.src === 'you' ? ` <button data-del="${E(id)}">Remove</button>` : ''}</span></li>`,
+        `<li><span class="dim">${fd(a.date)}</span><b>${E(named(a))}</b><span>${E(hm(+a.min))}</span><span class="dim small">${[
+          a.km && (+a.km).toFixed(1) + ' km',
+          a.km &&
+            a.kind === 'run' &&
+            ((p) => Math.floor(p / 60) + ':' + pad(p % 60) + ' per km')(Math.round((a.min * 60) / a.km)),
+          a.hr && a.hr + ' bpm',
+          a.effort && 'effort ' + a.effort + ' of 10',
+          a.note,
+        ]
+          .filter(Boolean)
+          .map(E)
+          .join(', ')}</span>${a.src === 'you' ? `<button data-del="${E(id)}">Remove</button>` : ''}</li>`,
     )
     .join('');
   $('more').hidden = A.length <= shown;
@@ -94,17 +116,32 @@ function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
   const s = state(p),
+    t = today(),
     live = s === 'planned' || s === 'missed',
-    h = s === 'planned' && clash(S.plan, S.acts, id, p.date, today());
-  $('sbody').innerHTML =
-    `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p><ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>${h ? `<p class="tipline">${E(h)}</p>` : ''}${p.garminName ? `<p class="dim small" style="margin-top:10px">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>` : ''}${live ? `<label>Move to another day<input type="date" id="mv" value="${E(p.date)}"></label>` : ''}<div class="btns">${Gym.button(id, p)}${live ? `<button class="ink" data-done="${E(id)}">I did this</button><button data-skip="${E(id)}">Drop it</button>` : p.status === 'skipped' ? `<button class="ink" data-back="${E(id)}">Put it back</button>` : ''}<button data-close>Close</button></div>`;
-  const m = $('mv');
-  if (m)
-    m.onchange = () => {
-      move(id, m.value);
-      $('sd').close();
-    };
+    h = s === 'planned' && clash(S.plan, S.acts, id, p.date, t),
+    // Two rows of days, from the Monday of its week or from today.
+    from = mon(p.date) > t ? mon(p.date) : t,
+    sets = Gym.button(id, p),
+    html = [
+      `<h2>${E(p.title)}</h2><p class="dim">${fd(p.date, { weekday: 'long', day: 'numeric', month: 'long' })}, about ${E(hm(+p.min))}</p>`,
+      `<ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(p.why)}</p>`,
+      h && `<p class="tipline">${E(h)}</p>`,
+      p.garminName &&
+        `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>`,
+      live &&
+        `<p class="label" id="mvl">Move it to another day</p><div class="days" role="group" aria-labelledby="mvl">${dayButtons(id, p, from, 14)}</div>`,
+      live &&
+        p.date === t &&
+        '<p class="dim small">If you wear your watch, this is marked done by itself within the hour.</p>',
+      `<div class="btns">${sets}`,
+      live && p.date <= t && `<button${sets ? '' : ' class="ink"'} data-done="${E(id)}">I did this</button>`,
+      live && `<button data-skip="${E(id)}">Drop it</button>`,
+      s === 'skipped' && `<button class="ink" data-back="${E(id)}">Put it back</button>`,
+      '<button data-close>Close</button></div>',
+    ];
+  $('sbody').innerHTML = html.filter(Boolean).join('');
   $('sd').showModal();
+  $('sd').scrollTop = 0;
 }
 const oops = (e) =>
   e.message === 'changed'
@@ -138,7 +175,17 @@ const eff = () =>
     ['', 'very easy', 'very easy', 'easy', 'easy', 'steady', 'solid', 'hard', 'hard', 'very hard', 'all out'][
       $('f-eff').value
     ]);
+// Kilometres only for trainings that have them.
+const fields = () => {
+  const k = $('f-kind').value;
+  $('f-kml').hidden = k === 'gym' || k === 'football';
+  $('f-notel').textContent = k === 'gym' ? 'Weights, or how it felt' : 'How it felt';
+};
+let filled = false;
 function openL(p) {
+  // What you typed stays when you close the form, but not what came from a planned session.
+  if (p || filled) $('lf').reset();
+  filled = !!p;
   if (p) {
     $('f-kind').value = p.kind;
     $('f-min').value = p.min;
@@ -146,9 +193,11 @@ function openL(p) {
   }
   $('f-date').value = p && p.date <= today() ? p.date : today();
   eff();
+  fields();
   $('ld').showModal();
 }
 $('f-eff').oninput = eff;
+$('f-kind').onchange = fields;
 $('log').onclick = () => openL();
 $('prev').onclick = () => {
   week = add(week, -7);
@@ -161,6 +210,7 @@ $('next7').onclick = () => {
 $('now').onclick = () => {
   week = mon(today());
   lanes();
+  $('prev').focus({ preventScroll: true });
 };
 $('more').onclick = () => {
   shown += 20;
@@ -178,7 +228,7 @@ $('lf').onsubmit = async (e) => {
       kind,
       name: NAME[kind],
       min: +$('f-min').value,
-      km: +$('f-km').value || null,
+      km: ($('f-kml').hidden ? 0 : +$('f-km').value) || null,
       effort: +$('f-eff').value,
       note: $('f-note').value.trim(),
       src: 'you',
@@ -249,7 +299,10 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if ('close' in d) b.closest('dialog').close();
   if (d.s) openS(d.s);
-  if (d.day) move(d.id, d.day);
+  if (d.day) {
+    $('sd').close();
+    move(d.id, d.day);
+  }
   if (d.done) {
     $('sd').close();
     openL(S.plan.get(d.done));
@@ -294,6 +347,15 @@ const tip = (e) => {
   $('tip').style.top = Math.max(8, cy - h - 14) + 'px';
 };
 document.addEventListener('pointermove', tip);
+// A tap beside the workout window closes it.
+$('sd').onclick = (e) => {
+  const r = $('sd').getBoundingClientRect();
+  if (
+    e.target === $('sd') &&
+    (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right)
+  )
+    $('sd').close();
+};
 document.addEventListener('focusin', (e) => e.target.dataset?.tip && tip(e));
 document.addEventListener('focusout', () => ($('tip').style.display = 'none'));
 const ro = new ResizeObserver(vo2);
