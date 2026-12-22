@@ -260,6 +260,11 @@ $('more').onclick = () => {
   shown += 20;
   rest();
 };
+$('cmore').onclick = (e) => {
+  const all = document.querySelector('.coach').classList.toggle('all');
+  e.target.textContent = all ? 'Show less' : 'Show more';
+  e.target.setAttribute('aria-expanded', all);
+};
 $('older').onclick = () => {
   told += 10;
   rest();

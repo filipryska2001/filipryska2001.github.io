@@ -125,24 +125,18 @@ const gym = (date, more) => ({
   assert.equal(await page.inputValue('#gd input[data-i="1"]'), '0', 'bodyweight');
   assert.equal(await page.inputValue('#gd input[data-i="2"]'), '', 'unknown stays empty');
   await page.waitForTimeout(300);
-  const b = await page.locator('[data-g="save"]').boundingBox();
-  await page.mouse.click(b.x + 20, b.y + 20);
+  await page.click('#gd .btns [data-g="save"]');
   assert.match(await page.textContent('#gd .err'), /at least one set/);
-  // The buttons are always in reach, and what went wrong shows right above them without scrolling.
+  // What went wrong shows right above the buttons, and the bar for the next set does not hide it.
   const bar = await page.evaluate(() => {
     const r = (q) => document.querySelector('#gd ' + q).getBoundingClientRect();
-    return {
-      from: document.querySelector('#gd').scrollTop,
-      err: r('.err'),
-      btns: r('.btns'),
-      high: innerHeight,
-    };
+    return { err: r('.err'), btns: r('.btns'), next: r('#gbar') };
   });
   assert.ok(
-    bar.from === 0 &&
-      bar.err.height > 0 &&
-      bar.err.bottom <= bar.btns.top + 2 &&
-      bar.btns.bottom <= bar.high + 1,
+    bar.err.height > 0 &&
+      bar.err.top >= 0 &&
+      bar.err.bottom <= bar.next.top &&
+      bar.btns.top - bar.err.bottom < 30,
     JSON.stringify(bar),
   );
   for (const k of [0, 1, 2]) await set(0, k);

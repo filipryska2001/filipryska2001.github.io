@@ -253,6 +253,23 @@ async function walk(browser, width) {
   await page.locator('#good').scrollIntoViewIfNeeded();
   assert.match(await text('#good'), /\w/);
   assert.match(await text('#fix'), /\w/);
+  // A phone shows one point per side, and a button for the others only when there are any.
+  const wide = page.viewportSize(),
+    points = () => page.locator('.coach li:visible').count(),
+    all = await page.locator('.coach li').count();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.ok(!(await page.isVisible('#cmore button')) && (await points()) === all, 'nothing more to show');
+  await page.evaluate(() =>
+    $('fix').insertAdjacentHTML('beforeend', '<li><b>One more</b>Example text.</li>'),
+  );
+  assert.equal(await points(), all);
+  await page.click('#cmore button');
+  assert.equal(await points(), all + 1);
+  assert.equal(await page.getAttribute('#cmore button', 'aria-expanded'), 'true');
+  await page.click('#cmore button');
+  assert.equal(await points(), all);
+  await page.setViewportSize(wide);
+  assert.equal(await points(), wide.width > 560 ? all + 1 : all);
   await step('coach');
   assert.equal(await page.locator('#list li').count(), 5);
   await page.click('#more');

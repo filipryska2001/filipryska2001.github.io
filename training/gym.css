@@ -118,6 +118,7 @@
    part of this window may stick to the bottom, because it would hide the bar. */
 #gd {
   padding-bottom: 0;
+  scroll-padding: 12px 0 170px;
 }
 #gbar {
   position: sticky;
@@ -161,7 +162,26 @@
   color: #fff;
   border-color: var(--blue);
 }
-#gd section,
-#gd .err {
-  scroll-margin: 12px 0 170px;
+/* Little height, like a phone on its side or a page zoomed in: the bar takes one row, or scrolls along. */
+@media (max-height: 500px) {
+  #gd {
+    scroll-padding-bottom: 90px;
+  }
+  #gbar {
+    display: flex;
+    gap: 16px;
+  }
+  #gbar > div + div {
+    flex: 1 1 0;
+    margin-top: 0;
+  }
+  #gbar > div + div button {
+    min-height: 46px;
+  }
+}
+@media (max-height: 500px) and (max-width: 500px) {
+  #gbar {
+    position: static;
+    display: block;
+  }
 }

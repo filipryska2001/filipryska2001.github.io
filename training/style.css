@@ -388,7 +388,7 @@ button:active {
   border-radius: var(--r-box);
   background: var(--chip);
   text-wrap: pretty;
-  margin-top: 20px;
+  margin-top: 14px;
   max-width: 60ch;
   font-size: var(--p);
   font-weight: 500;
@@ -613,6 +613,9 @@ button:active {
 }
 .coach ul {
   padding: 0;
+}
+#cmore {
+  display: none;
 }
 .coach b {
   display: block;
@@ -948,8 +951,25 @@ input[type='range'] {
     line-height: 1.4;
     margin-top: 8px;
   }
+  #next {
+    padding-top: 28px;
+  }
   #pick {
     margin-top: 20px;
+  }
+  /* The most important point on each side. The button shows the others. */
+  .coach:not(.all) li:nth-child(n + 2) {
+    display: none;
+  }
+  .coach:not(.all) li {
+    border: 0;
+  }
+  .coach {
+    gap: 10px;
+  }
+  .coach:has(li:nth-child(2)) + #cmore {
+    display: flex;
+    margin-top: 6px;
   }
   .wk {
     gap: 6px;
@@ -1095,6 +1115,7 @@ input[type='range'] {
   }
   .lifts td:nth-child(3) {
     grid-area: 1 / 3;
+    text-wrap: balance;
     padding-left: 12px;
     font-weight: 600;
     color: var(--blue);
