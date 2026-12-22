@@ -1,44 +1,153 @@
+/* Barlow, SIL Open Font License, see fonts/OFL.txt. The -ext files load only when a letter needs them. */
+@font-face {
+  font-family: Barlow;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/barlow-400.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 400;
+  font-display: swap;
+  src: url(fonts/barlow-400-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+2C60-2C7F;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/barlow-500.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/barlow-500-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+2C60-2C7F;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-600.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: Barlow;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-600-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+2C60-2C7F;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-condensed-600.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/barlow-condensed-600-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+2C60-2C7F;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/barlow-condensed-700.woff2) format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/barlow-condensed-700-ext.woff2) format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB,
+    U+2C60-2C7F;
+}
 :root {
   color-scheme: light;
-  --bg: light-dark(#fff, #13202d);
-  --card: light-dark(#fff, #13202d);
-  --ink: light-dark(#0d2438, #eaf3fa);
-  --dim: light-dark(#4f6577, #9db2c4);
-  --line: light-dark(#d9e6ef, #26394a);
-  --soft: light-dark(#eaf5fd, #1b2d3e);
-  --on: light-dark(#08304f, #fff);
-  --chip: light-dark(rgb(255 255 255/0.72), rgb(6 48 90/0.62));
-  --chip2: light-dark(#fff, rgb(6 48 90/0.85));
-  --sky1: light-dark(rgb(176 224 255/0.8), rgb(6 34 66/0.62));
-  --sky2: light-dark(rgb(196 233 255/0.62), rgb(10 58 104/0.4));
-  --sky3: light-dark(rgb(214 240 255/0.42), rgb(8 40 72/0.45));
-  --blue: light-dark(#0b6db3, #5cb8f5);
-  --fill: light-dark(#0b6db3, #1c76b8);
-  --run: light-dark(#0f86d6, #2f9be6);
-  --gym: light-dark(#0f9f86, #17a68c);
-  --oth: light-dark(#7a68c9, #8f7fe0);
+  --bg: #fff;
+  --card: #fff;
+  --ink: #0d2438;
+  --dim: #4f6577;
+  --line: #d9e6ef;
+  --soft: #eaf5fd;
+  --on: #08304f;
+  --chip: rgb(255 255 255/0.78);
+  --chip2: #fff;
+  --sky: #96cff7;
+  --mist: #d6edfc;
+  --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --blue: #0b6db3;
+  --fill: #0b6db3;
+  --run: #0f86d6;
+  --gym: #0f9f86;
+  --oth: #7a68c9;
 }
 * {
   box-sizing: border-box;
   min-width: 0;
 }
+html {
+  background: var(--mist);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 body {
   margin: 0;
-  background: light-dark(#a9d8f6, #143a63);
   color: var(--ink);
   font:
     16px/1.5 Barlow,
     system-ui,
     sans-serif;
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
+button,
+a,
+input,
+select {
+  touch-action: manipulation;
+}
+/* The photo fades into flat sky above and mist below, so the ridge can sit at the same height on every screen.
+   --w is the photo's width, --h its height, and the ridge is 44% down the photo. */
 #bg {
+  --w: max(100vw, 96vh);
+  --h: calc(var(--w) * 0.7604);
+  --ridge: 62vh;
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   background:
-    linear-gradient(180deg, var(--sky1), var(--sky2) 50%, var(--sky3)),
-    url(mountain.webp) 50% 34% / cover;
+    url(mountain.webp) 50% calc(var(--ridge) - var(--h) * 0.438) / var(--w) var(--h) no-repeat,
+    linear-gradient(var(--sky) 50%, var(--mist) 90%);
 }
 h1,
 h2,
@@ -71,7 +180,8 @@ h2 {
 button {
   font-size: 18px;
   font-weight: 600;
-  min-height: 44px;
+  line-height: 1.15;
+  min-height: 46px;
   padding: 0 18px;
   border: 1.5px solid currentColor;
   border-radius: 10px;
@@ -85,29 +195,43 @@ button.ink {
   color: #fff;
   border-color: var(--fill);
 }
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.top button {
+  border-color: transparent;
+}
+.top .main {
+  background: #fff;
+  color: var(--blue);
+  box-shadow: 0 2px 10px rgb(6 40 74/0.12);
+}
 :focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 .hero,
 main {
-  width: min(1200px, 100% - 40px);
+  width: min(1200px, 100% - 2 * var(--edge));
   margin-inline: auto;
 }
 main {
   display: grid;
   gap: 18px;
-  padding-bottom: 48px;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
 }
 .card {
   background: var(--card);
   border-radius: 16px;
   padding: 24px 26px 26px;
-  box-shadow: 0 8px 28px rgb(6 40 74/0.18);
+  box-shadow:
+    0 1px 2px rgb(6 40 74/0.08),
+    0 10px 30px rgb(6 40 74/0.1);
 }
 .hero {
   color: var(--on);
-  padding: 20px 0 30px;
+  padding: calc(18px + env(safe-area-inset-top)) 0 30px;
 }
 .top {
   display: flex;
@@ -128,7 +252,7 @@ main {
   align-items: center;
 }
 #next {
-  padding-top: clamp(36px, 7vh, 76px);
+  padding-top: clamp(24px, 6vh, 72px);
 }
 .kick {
   font-size: 18px;
@@ -139,7 +263,7 @@ h1 {
   line-height: 0.98;
   font-weight: 700;
   max-width: 16ch;
-  text-wrap: balance;
+  overflow-wrap: anywhere;
   margin-top: 4px;
 }
 #nsub {
@@ -189,8 +313,20 @@ h1 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#days button:hover {
-  background: var(--chip2);
+@media (hover: hover) {
+  #days button:not([aria-pressed='true']):hover {
+    background: var(--chip2);
+  }
+  button.main:hover,
+  button.ink:hover {
+    filter: brightness(1.08);
+  }
+  button.bib:hover {
+    box-shadow: 0 2px 10px rgb(6 40 74/0.24);
+  }
+}
+button:active {
+  transform: scale(0.98);
 }
 #days button[aria-pressed='true'] {
   background: var(--fill);
@@ -207,6 +343,11 @@ h1 {
   content: '✓ ';
 }
 #today {
+  width: fit-content;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--chip);
+  text-wrap: pretty;
   margin-top: 20px;
   max-width: 60ch;
   font-size: 17px;
@@ -230,6 +371,16 @@ h1 {
   padding: 0;
   color: var(--blue);
   border-color: var(--line);
+}
+.wk svg {
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .wk #now {
   width: auto;
@@ -320,16 +471,22 @@ h1 {
 .bib.done .st::before {
   content: '✓ ';
 }
+/* One panel with thin lines between the figures, however many there are. */
 .figs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  background: var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(6 40 74/0.08),
+    0 10px 30px rgb(6 40 74/0.1);
 }
 .figs > div {
+  flex: 1 1 200px;
   background: var(--card);
-  border-radius: 16px;
-  padding: 18px 20px;
-  box-shadow: 0 8px 28px rgb(6 40 74/0.18);
+  padding: 20px 22px 22px;
 }
 .figs .num {
   font-size: 44px;
@@ -342,6 +499,7 @@ h1 {
   font-weight: 600;
 }
 .figs p {
+  text-wrap: balance;
   font-size: 15px;
   line-height: 1.35;
 }
@@ -503,7 +661,12 @@ svg text {
   color: var(--ink);
   font-weight: 600;
 }
+.log li:last-child,
+tbody tr:last-child td {
+  border-bottom: 0;
+}
 table {
+  font-variant-numeric: tabular-nums;
   width: 100%;
   border-collapse: collapse;
   margin-top: 12px;
@@ -529,6 +692,7 @@ td {
   border-bottom: 1px solid var(--line);
 }
 .log {
+  font-variant-numeric: tabular-nums;
   padding: 0;
   margin-top: 10px !important;
 }
@@ -536,9 +700,9 @@ td {
   font-weight: 600;
 }
 .log button {
-  min-height: 32px;
-  font-size: 15px;
-  padding: 0 10px;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 0 12px;
 }
 details {
   margin-top: 12px;
@@ -546,19 +710,31 @@ details {
 }
 summary {
   cursor: pointer;
-  min-height: 32px;
+  min-height: 44px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[tabindex='-1']:focus {
+  outline: none;
 }
 dialog {
+  max-height: calc(100dvh - 32px);
+  overscroll-behavior: contain;
   border: 0;
   border-radius: 16px;
   padding: 26px;
   width: min(480px, calc(100vw - 32px));
   background: var(--card);
   color: var(--ink);
-  box-shadow: 0 20px 60px rgb(0 0 0/0.35);
+  box-shadow: 0 20px 60px rgb(6 40 74/0.3);
 }
 dialog::backdrop {
-  background: rgb(0 0 0/0.5);
+  background: rgb(8 48 79/0.45);
 }
 dialog h2 {
   margin-bottom: 4px;
@@ -592,6 +768,14 @@ textarea {
   background: var(--bg);
   color: var(--ink);
 }
+textarea {
+  resize: vertical;
+}
+input[type='date'] {
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: left;
+}
 input[type='range'] {
   padding: 0;
   border: 0;
@@ -615,20 +799,21 @@ input[type='range'] {
   background: var(--ink);
   color: var(--bg);
   padding: 7px 10px;
-  border-radius: 4px;
+  border-radius: 8px;
   font-size: 14px;
   max-width: 240px;
   display: none;
 }
 #msg {
   position: fixed;
-  left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
+  inset: auto auto calc(20px + env(safe-area-inset-bottom)) 50%;
+  translate: -50%;
+  margin: 0;
+  border: 0;
   background: var(--ink);
-  color: var(--bg);
+  color: #fff;
   padding: 12px 18px;
-  border-radius: 4px;
+  border-radius: 10px;
   z-index: 30;
   width: max-content;
   max-width: calc(100vw - 32px);
@@ -636,18 +821,7 @@ input[type='range'] {
 #msg:empty {
   display: none;
 }
-#load {
-  padding: 60px 16px;
-  text-align: center;
-}
 @media (max-width: 900px) {
-  .figs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  .figs > div:last-child:nth-child(odd) {
-    grid-column: 1/-1;
-  }
   .two,
   .coach {
     grid-template-columns: minmax(0, 1fr);
@@ -655,42 +829,108 @@ input[type='range'] {
   .coach {
     gap: 22px;
   }
-  main {
+  main,
+  .two {
     gap: 14px;
+  }
+  .figs > div {
+    flex-basis: 40%;
   }
   #nights {
     gap: 2px;
   }
+  /* The week becomes a list: one row per day, and rest days stay thin. */
   #lanes {
-    grid-template-columns: 1fr;
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
   .lane {
     min-height: 0;
     display: grid;
-    grid-template-columns: 62px minmax(0, 1fr);
-    gap: 6px 12px;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 6px 10px;
     align-items: center;
+    background: none;
+    border-radius: 0;
+    border-top: 1px solid var(--line);
+    padding: 7px 0;
+  }
+  .lane.today {
+    box-shadow: none;
   }
   .day {
-    flex-direction: column;
-    gap: 0;
-    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  .day span:first-child {
+    width: 38px;
+  }
+  .day .num {
+    font-size: 22px;
+  }
+  .today .day {
+    color: var(--blue);
+    font-weight: 600;
   }
   .bib,
   .rest {
     margin-top: 0;
     grid-column: 2;
   }
+  .rest {
+    padding: 5px 12px;
+  }
+  .bib {
+    position: relative;
+    background: var(--soft);
+    box-shadow: none;
+    padding: 9px 30px 9px 12px;
+    font-size: 15px;
+  }
+  .bib b {
+    margin-bottom: 3px;
+  }
+  .bib .st {
+    display: inline;
+    margin-left: 12px;
+  }
+  button.bib::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 2px 2px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+    opacity: 0.6;
+  }
 }
 @media (max-width: 560px) {
-  #bg {
-    background-image:
-      linear-gradient(180deg, var(--sky1), var(--sky2) 50%, var(--sky3)), url(mountain-small.webp);
+  :root {
+    --edge: 14px;
   }
-  .hero,
-  main {
-    width: calc(100% - 28px);
+  #bg {
+    --w: max(100vw, 78vh);
+    --h: calc(var(--w) * 1.0137);
+    --ridge: 60vh;
+    background-image: url(mountain-small.webp), linear-gradient(var(--sky) 50%, var(--mist) 90%);
+  }
+  .top .acts {
+    gap: 2px;
+  }
+  #lock {
+    padding: 0 10px;
+    margin-right: -10px;
+  }
+  #nsub {
+    font-size: 18px;
+    line-height: 1.4;
+    margin-top: 8px;
+  }
+  #pick {
+    margin-top: 20px;
   }
   .wk #now {
     display: none;
@@ -702,22 +942,42 @@ input[type='range'] {
   .card {
     padding: 18px 16px 20px;
   }
+  .card.week {
+    padding-bottom: 10px;
+  }
+  .figs > div {
+    padding: 15px 16px 16px;
+  }
+  .figs .num {
+    font-size: 40px;
+  }
+  .nact {
+    gap: 8px 10px;
+  }
+  .nact button {
+    padding: 0 16px;
+  }
+  #nst {
+    font-size: 15px;
+  }
   #days {
     gap: 5px;
   }
   #days button {
-    min-height: 76px;
-    padding: 8px 0;
-    font-size: 13px;
+    min-height: 78px;
+    padding: 6px 0;
+    font-size: 14px;
+    gap: 2px;
   }
   #days b {
-    font-size: 26px;
+    font-size: 27px;
   }
   #days small {
     font-size: 0;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
+    margin-top: 3px;
   }
   #days small.has {
     background: currentColor;
@@ -733,12 +993,70 @@ input[type='range'] {
     font-size: 12px;
   }
   table {
-    font-size: 14px;
+    font-size: 15px;
+  }
+  .log li {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+  }
+  /* Dialogs sit at the bottom, close to the thumb. */
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  dialog .btns button,
+  .box .btns button {
+    flex: 1 1 auto;
+    min-height: 50px;
+  }
+  .box {
+    padding: 24px 20px;
+  }
+}
+@media (max-width: 340px) {
+  #days button {
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 23px;
+  }
+  .top button {
+    font-size: 17px;
+    padding: 0 13px;
+  }
+  .lane {
+    grid-template-columns: 66px minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   button {
-    transition: background-color 0.15s;
+    transition:
+      background-color 0.15s,
+      box-shadow 0.15s,
+      transform 0.1s;
+  }
+  dialog[open] {
+    animation: rise 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+}
+@media (forced-colors: active) {
+  #days button[aria-pressed='true'] {
+    outline: 3px solid Highlight;
+  }
+  .leg i,
+  .bars i,
+  .bib i,
+  #nights .n i {
+    forced-color-adjust: none;
   }
 }
 [hidden] {
@@ -746,6 +1064,7 @@ input[type='range'] {
 }
 #gate {
   min-height: 100vh;
+  min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 32px 16px;
@@ -765,6 +1084,13 @@ input[type='range'] {
 .box p {
   margin-top: 10px;
 }
+.help {
+  color: var(--dim);
+  font-size: 15px;
+}
+.box .help {
+  margin-top: 18px;
+}
 .box .btns {
   margin-top: 22px;
 }
@@ -776,11 +1102,12 @@ input[type='range'] {
   margin: 7px 0;
 }
 .box a {
+  padding: 10px 0;
   color: var(--blue);
   font-weight: 600;
 }
 .err {
-  color: light-dark(#b3261e, #ff9d94);
+  color: #b3261e;
   font-weight: 500;
 }
 .err:empty {

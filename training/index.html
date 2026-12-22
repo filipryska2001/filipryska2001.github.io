@@ -2,23 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Training dashboard</title>
     <meta name="robots" content="noindex,nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#0b63a5" />
+    <meta name="theme-color" content="#96cff7" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="icon" href="icon-48.png" sizes="48x48" type="image/png" />
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png" />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap"
-    />
+    <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -35,6 +34,10 @@
           <div class="btns">
             <button class="ink">Log in</button><button type="button" id="forget">Set up again</button>
           </div>
+          <p class="help">
+            Forgot your password? Press Set up again to make a new access key and choose a new password. Your
+            training data stays as it is.
+          </p>
         </form>
         <form id="setup" hidden>
           <h1>Set up this device</h1>
@@ -62,7 +65,8 @@
           <p class="err" id="serr" role="alert"></p>
           <div class="btns"><button class="ink">Finish setup</button></div>
         </form>
-        <p id="nojs">Loading.</p>
+        <p id="nojs">Opening your training.</p>
+        <noscript><p>This page needs JavaScript to open your training.</p></noscript>
       </div>
     </div>
     <div id="app" hidden>
@@ -92,8 +96,12 @@
         <section class="card week">
           <div class="wk">
             <h2 id="wkname">This week</h2>
-            <button id="prev" aria-label="Previous week">‹</button><button id="now">This week</button
-            ><button id="next7" aria-label="Next week">›</button>
+            <button id="prev" aria-label="Previous week">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button
+            ><button id="now">This week</button
+            ><button id="next7" aria-label="Next week">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
           </div>
           <div id="lanes"></div>
         </section>
@@ -147,9 +155,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Lift</th>
-                  <th>Last logged</th>
-                  <th>Next time</th>
+                  <th scope="col">Lift</th>
+                  <th scope="col">Last logged</th>
+                  <th scope="col">Next time</th>
                 </tr>
               </thead>
               <tbody id="lifts"></tbody>
@@ -167,10 +175,10 @@
           <div class="btns"><button id="more">Show more</button></div>
         </section>
       </main>
-      <dialog id="sd"><div id="sbody"></div></dialog>
-      <dialog id="ld">
+      <dialog id="sd" aria-label="Workout"><div id="sbody" tabindex="-1" autofocus></div></dialog>
+      <dialog id="ld" aria-labelledby="ldh">
         <form id="lf">
-          <h2>Log a training</h2>
+          <h2 id="ldh" tabindex="-1" autofocus>Log a training</h2>
           <p class="dim small">The plan adjusts as soon as you save.</p>
           <div class="row">
             <label
@@ -213,7 +221,7 @@
         </form>
       </dialog>
       <div id="tip"></div>
-      <div id="msg" role="status"></div>
+      <div id="msg" role="status" popover="manual"></div>
     </div>
     <script src="store.js"></script>
     <script src="util.js"></script>
