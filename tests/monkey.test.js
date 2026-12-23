@@ -6,6 +6,7 @@
 // without it those steps are left out. SHRINK=1 looks for the fewest steps that still give the same failure,
 // ONLY=3,9,20 runs just those steps, LOG=1 prints every step.
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const { spawn } = require('child_process');
 const fs = require('fs'),
   http = require('http'),
@@ -185,6 +186,7 @@ async function play(browser, seed, only) {
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers }).catch(() => {});
     if (q.headers().authorization !== 'Bearer good') return answer(401, {});
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return answer(200, await recent(q));
     const mode = hub.mode;
     if (q.method() === 'GET') {
       if (mode === 'get500') {

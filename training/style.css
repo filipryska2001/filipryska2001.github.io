@@ -408,6 +408,9 @@ button:active {
   color: var(--bad);
   font-weight: 600;
 }
+#reread {
+  margin-top: 8px;
+}
 #upd a {
   color: inherit;
 }
@@ -703,6 +706,12 @@ label,
   font-size: var(--m);
   margin-top: 14px;
 }
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
 input,
 select,
 textarea {
@@ -718,6 +727,13 @@ textarea {
   color: var(--ink);
 }
 /* The days in the workout window: smaller, and what else is on them as one word. */
+.tick input {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--blue);
+}
 dialog .days {
   gap: 5px;
   margin: 8px 0 12px;

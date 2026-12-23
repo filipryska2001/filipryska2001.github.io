@@ -1,6 +1,7 @@
 // Browser test of one training's view and the short look back at a week, with made-up data only.
 // Run: node tests/detail.test.js [port] [folder for screenshots]
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const assert = require('node:assert/strict');
 const fs = require('fs'),
   http = require('http'),
@@ -96,7 +97,7 @@ const run = (date, min, km, hr, more) => ({
     }),
     at = (d) => ctx.clock.setFixedTime(new Date(d + 'T13:00:00+01:00'));
   await at('2026-12-22');
-  await ctx.route('https://api.github.com/**', (route) => {
+  await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),
       headers = {
         'access-control-allow-origin': '*',
@@ -106,6 +107,7 @@ const run = (date, min, km, hr, more) => ({
       answer = (status, json) => route.fulfill({ status, headers, json });
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return answer(200, await recent(q));
     if (q.method() === 'GET') return answer(200, { sha: 's' + sha, content: file.toString('base64') });
     if (fail) return answer(422, {});
     file = Buffer.from(q.postDataJSON().content, 'base64');

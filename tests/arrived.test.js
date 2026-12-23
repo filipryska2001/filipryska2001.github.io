@@ -1,6 +1,7 @@
 // Browser test of the line about a training that just came in, and of gym sets that must never get lost.
 // Made-up data and a stand-in for GitHub's API. Run: node tests/arrived.test.js [port] [folder for screenshots]
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const assert = require('node:assert/strict');
 const fs = require('fs'),
   http = require('http'),
@@ -88,6 +89,7 @@ async function phone(acts, plans, { width = 360, height = 640 } = {}) {
     if (hub.down) return route.abort('internetdisconnected');
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return answer(200, await recent(q));
     if (q.method() === 'GET')
       return answer(200, { sha: 's' + hub.sha, content: Buffer.from(hub.text).toString('base64') });
     if (hub.slow) await hub.slow;

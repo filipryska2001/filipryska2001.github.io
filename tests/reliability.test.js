@@ -1,6 +1,7 @@
 // Browser test of saving, login and odd data, with made-up data and a stand-in for GitHub's API.
 // Run: node tests/reliability.test.js [port] [folder for screenshots]
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const assert = require('node:assert/strict');
 const fs = require('fs'),
   http = require('http'),
@@ -64,6 +65,7 @@ async function open(change = () => {}, { now = '2026-12-22T13:00:00+01:00', raw,
       sha = 's' + hub.sha;
     if (q.url().includes('/git/blobs/')) return answer(200, { sha, content });
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return hub.ask ? hub.ask(q, answer) : answer(200, await recent(q));
     if (await hub.before(q, route)) return;
     if (q.method() === 'GET')
       return answer(200, { sha, size: hub.text.length, content: hub.big ? '' : content }).catch(() => {});
@@ -773,6 +775,122 @@ const checks = {
     await page.reload();
     await ready(page);
     assert.match(await page.textContent('#head'), /Easy 5 km tomorrow/);
+  },
+  async 'opening the app after a while asks Garmin for a reading and shows what came in'() {
+    const { page, hub } = await open((d) => (d.app.summary.updatedAt = '2026-12-22T10:00:00+01:00'));
+    const puts = [];
+    hub.ask = (q, answer) => {
+      if (q.method() === 'GET') return answer(404, {});
+      puts.push(Buffer.from(q.postDataJSON().content, 'base64').toString());
+      setTimeout(
+        () =>
+          hub.edit((d) => {
+            d.app.summary.updatedAt = '2026-12-22T13:00:20+01:00';
+            d.app.garmin.acts.new = { date: '2026-12-22', time: '12:00', kind: 'run', name: 'Run', min: 30, km: 5, src: 'garmin' }; // prettier-ignore
+          }),
+        1000,
+      );
+      return answer(201, {});
+    };
+    await ready(page);
+    await page.waitForFunction(() => /last read today at 10:00\. Reading it again now/.test($('upd').textContent), null, { polling: 50 }); // prettier-ignore
+    assert.ok(await page.isDisabled('#reread'));
+    if (shots) await page.screenshot({ path: path.join(shots, 'reading.png') });
+    await page.waitForFunction(() => /last read today at 13:00\. *$/.test($('upd').textContent), null, { polling: 50, timeout: 9000 }); // prettier-ignore
+    assert.equal(await page.evaluate(() => S.acts.has('new')), true);
+    assert.deepEqual(puts, ['2026-12-22T12:00:00.000Z']);
+    if (shots) await page.screenshot({ path: path.join(shots, 'read.png') });
+    assert.deepEqual(hub.errors, []);
+  },
+  async 'Update now asks again, says when there is nothing new and when it cannot start'() {
+    const { page, hub } = await open((d) => (d.app.summary.updatedAt = '2026-12-22T12:55:00+01:00'));
+    let puts = 0,
+      status = 201;
+    hub.ask = async (q, answer) => {
+      if (q.method() === 'GET') return answer(200, await recent(q));
+      puts++;
+      if (status === 201) hub.edit((d) => (d.app.summary.updatedAt = '2026-12-22T13:00:20+01:00'));
+      return answer(status, {});
+    };
+    await ready(page);
+    await page.waitForTimeout(500);
+    assert.equal(puts, 0);
+    await page.click('#reread');
+    await page.waitForFunction(() => /nothing new/.test($('upd').textContent), null, { polling: 50, timeout: 9000 }); // prettier-ignore
+    assert.equal(puts, 1);
+    status = 500;
+    await page.click('#reread');
+    await page.waitForFunction(() => /could not start/.test($('upd').textContent), null, { polling: 50 });
+    assert.ok(await page.isEnabled('#reread'));
+    assert.deepEqual(hub.errors, []);
+  },
+  async 'staying signed in opens a new tab without the password, until you log out'() {
+    const { page, ctx, hub } = await open();
+    await ready(page);
+    const fresh = async () => {
+      const p = await ctx.newPage();
+      p.setDefaultTimeout(6000);
+      await p.addInitScript(() => {
+        if (!sessionStorage.getItem('was')) sessionStorage.setItem('was', 1), sessionStorage.removeItem('training-session'); // prettier-ignore
+      });
+      await p.goto(`http://localhost:${port}/`);
+      return p;
+    };
+    // Set up with the box ticked.
+    await page.click('#lock');
+    await page.waitForSelector('#setup:not([hidden])');
+    for (const [id, v] of [['#tok', hub.key], ['#p1', 'password-123'], ['#p2', 'password-123']]) await page.fill(id, v); // prettier-ignore
+    await page.check('#stay2');
+    if (shots) await page.screenshot({ path: path.join(shots, 'stay.png'), fullPage: true });
+    await page.click('#setup .ink');
+    await ready(page);
+    const kept = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+    assert.ok(!kept.includes(btoa('good')) && !kept.includes('"good'));
+    // The key in the browser does not give itself out.
+    assert.equal(
+      await page.evaluate(
+        () =>
+          new Promise((ok) => {
+            const r = indexedDB.open('training', 1);
+            r.onsuccess = () => {
+              const q = r.result.transaction('keys').objectStore('keys').get('stay');
+              q.onsuccess = () => (r.result.close(), ok(q.result.extractable));
+            };
+          }),
+      ),
+      false,
+    );
+    const second = await fresh();
+    await ready(second);
+    // Three days without a tap does not log out now, and a month later it still opens.
+    await ctx.clock.setFixedTime(new Date('2027-01-25T10:00:00+01:00'));
+    await second.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await second.waitForTimeout(400);
+    assert.ok(await second.isVisible('#main'));
+    const third = await fresh();
+    await ready(third);
+    // Logging out ends it everywhere.
+    await third.click('#lock');
+    await third.waitForSelector('#login:not([hidden])');
+    await second.waitForSelector('#login:not([hidden])');
+    if (shots) await third.screenshot({ path: path.join(shots, 'login.png'), fullPage: true });
+    const fourth = await fresh();
+    await fourth.waitForSelector('#login:not([hidden])');
+    // Without the tick a new tab asks for the password.
+    await fourth.fill('#pw', 'password-123');
+    await fourth.click('#login .ink');
+    await ready(fourth);
+    await (await fresh()).waitForSelector('#login:not([hidden])');
+    // With it, but not opened for more than two months.
+    const last = await fresh();
+    await last.waitForSelector('#login:not([hidden])');
+    await last.fill('#pw', 'password-123');
+    await last.check('#stay');
+    await last.click('#login .ink');
+    await ready(last);
+    await ctx.clock.setFixedTime(new Date('2027-03-28T10:00:00+01:00'));
+    await (await fresh()).waitForSelector('#login:not([hidden])');
+    assert.deepEqual(hub.errors, []);
   },
   async 'the copy on this device is encrypted, and only the right key opens it'() {
     const { page } = await open();

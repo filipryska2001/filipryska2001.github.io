@@ -69,6 +69,48 @@ function rest() {
     .join('');
   $('more').hidden = A.length <= shown;
 }
+// Starts a new Garmin reading and waits for it: when you open the app or come back to it after a while, and when you
+// press the button.
+let reading = false,
+  readNote = '';
+const garminRead = () => S.app.get('summary')?.updatedAt,
+  // Changes when the job is done, also when Garmin did not answer.
+  readMark = () => garminRead() + ' ' + S.app.get('sync')?.since,
+  garminHas = () => JSON.stringify([S.app.get('garmin')?.acts, S.app.get('series')]);
+async function readNow(force) {
+  if (reading || document.hidden || !db?.ask || db.old() || db.trouble()) return;
+  const read = Date.parse(garminRead());
+  if (!force && Date.now() - read < 9e5) return;
+  const was = readMark(),
+    had = garminHas();
+  reading = true;
+  readNote = '';
+  // A look by itself stays quiet until it is sure that a reading starts.
+  if (force) synced();
+  try {
+    if (await db.ask(force, read)) {
+      readNote = ' Reading it again now. This takes about half a minute.';
+      synced();
+      // About two minutes of waiting, not counting the time in the background.
+      for (let n = 0; n < 24 && readMark() === was; ) {
+        await new Promise((ok) => setTimeout(ok, 5000));
+        if (document.hidden) continue;
+        n++;
+        await db.retry();
+      }
+      readNote =
+        readMark() === was
+          ? ' The new reading takes longer than usual. It will show up here by itself.'
+          : force && garminHas() === had && !S.app.get('sync')?.error
+            ? ' There was nothing new. Open Garmin Connect on your phone to sync your watch.'
+            : '';
+    }
+  } catch {
+    readNote = force ? ' A new reading could not start. Try again in a minute.' : '';
+  }
+  reading = false;
+  synced();
+}
 // Says when Garmin was last read, and stands out when that is too long ago or the app cannot reach GitHub.
 function synced() {
   const at = new Date(S.app.get('summary')?.updatedAt ?? NaN),
@@ -78,17 +120,18 @@ function synced() {
     // Until GitHub has answered, the page cannot know what is missing, so it does not warn yet.
     old = !!db?.old?.() && !e,
     // The job reads from about 6 to 23 in Denmark, so a gap over night is normal.
-    late = !old && !(hours <= 6) && (now.getUTCHours() >= 8 || hours > 24),
+    late = !old && !reading && !(hours <= 6) && (now.getUTCHours() >= 8 || hours > 24),
     d = iso(at),
     time = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     when = d === today() ? 'today' : d === add(today(), -1) ? 'yesterday' : 'on ' + fd(d);
   let text = isNaN(at) ? 'Garmin has not been read yet.' : `Garmin was last read ${when} at ${time}.`;
   // The job says why it could not read Garmin. Older data has no such reason.
-  const fault = !old && S.app.get('sync')?.error;
+  const fault = !old && !reading && S.app.get('sync')?.error;
   if (fault === 'key')
     text += ' Garmin refused the key, so new trainings do not come in. Make a new key and save it on GitHub.';
   else if (fault === 'away') text += ' Garmin does not answer right now. The app tries again in an hour.';
   else if (late) text += ' New trainings may be missing.';
+  text += readNote;
   const ends = Store.ends(),
     left = ends ? gap(today(), iso(ends)) : NaN;
   if (left >= 0 && left <= 28)
@@ -99,6 +142,8 @@ function synced() {
         ? 'Your access key has expired. Log out and choose Set up again.'
         : 'The app cannot reach your data right now, so this may be old. ' + text;
   if (old && performance.now() - opened > 1500) text = 'This is from last time. Checking for newer data.';
+  $('reread').hidden = old || !!e || fault === 'key' || !db?.ask;
+  $('reread').disabled = reading;
   $('upd').textContent = text + ' ';
   $('upd').className = late || e || fault ? 'late' : '';
   if ((late || fault) && !e) {
@@ -122,7 +167,8 @@ function synced() {
     $('upd').append(b);
   }
 }
-let opened = 0;
+let opened = 0,
+  looked = false;
 function draw() {
   // One part with odd data must not take the rest of the page down.
   for (const part of [Arrived.draw, Gym.tidy, next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
@@ -459,6 +505,11 @@ function start(store) {
       // Drawn right here and not in the next frame: a page in the background gets no frames, and then it would say
       // that it is loading until you look at it.
       draw();
+      // The first data from GitHub, after the copy from last time.
+      if (!looked && !db.old()) {
+        looked = true;
+        readNow();
+      }
     },
     () => location.reload(),
   );
@@ -512,6 +563,7 @@ const enter = async (t, form) => {
   } catch (e) {
     if (e.status === 401) Store.leave();
     if (Store.denied(e)) {
+      Store.unstay();
       show(form);
       $(form === 'login' ? 'lerr' : 'serr').textContent = why(e);
     } else sorry(e, t, form);
@@ -556,6 +608,8 @@ const why = (e) =>
 const wait = (f, on) => {
   f.querySelector('.ink').disabled = on;
 };
+// A private window may not be able to keep it. Then you log in with the password next time.
+const remember = (on, t) => (on ? Store.stay(t).catch(() => {}) : Store.unstay());
 $('login').onsubmit = async (e) => {
   e.preventDefault();
   $('lerr').textContent = '';
@@ -572,6 +626,7 @@ $('login').onsubmit = async (e) => {
     return;
   }
   $('pw').value = '';
+  await remember($('stay').checked, t);
   await enter(t, 'login');
   wait(e.target, false);
 };
@@ -587,7 +642,9 @@ $('setup').onsubmit = async (e) => {
   try {
     await Store.check(t);
     await Store.lock(t, $('p1').value);
+    const on = $('stay2').checked;
     e.target.reset();
+    await remember(on, t);
     await enter(t, 'setup');
   } catch (x) {
     $('serr').textContent = why(x);
@@ -628,6 +685,8 @@ addEventListener('storage', (e) => {
 });
 addEventListener('online', () => !$('sorry').hidden && $('retry').click());
 document.addEventListener('visibilitychange', watch);
+document.addEventListener('visibilitychange', () => setTimeout(readNow, 3000));
+$('reread').onclick = () => readNow(true);
 addEventListener('pageshow', watch);
 setInterval(watch, 60000);
 for (const e of ['pointerdown', 'keydown'])
@@ -639,9 +698,10 @@ for (const e of ['pointerdown', 'keydown'])
     },
     true,
   );
-(() => {
-  const t = Store.session(),
-    end = t && Store.ended(),
+(async () => {
+  // An open tab that was logged out stays logged out. A new tab or a restarted browser may come back by itself.
+  const t = Store.session() || (await Store.back()),
+    end = Store.session() && Store.ended(),
     form = Store.known() ? 'login' : 'setup';
   if (t && !end) return enter(t, form);
   if (end) {

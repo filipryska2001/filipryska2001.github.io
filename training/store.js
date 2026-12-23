@@ -9,6 +9,9 @@ const Store = (() => {
     SEEN = 'training-seen',
     OUT = 'training-out',
     COPY = 'training-copy',
+    STAY = 'training-stay',
+    // "Stay signed in" ends when this device has not opened the app for this long.
+    STAY_AGE = 60 * 864e5,
     // An older copy is more confusing than helpful, and private data should not lie around.
     COPY_AGE = 14 * 864e5,
     // An open page logs out after this long without a tap. A look once a day, at any hour, never reaches it.
@@ -138,6 +141,58 @@ const Store = (() => {
     // Keys saved before this date was kept: count from now, which is only a little late.
     if (!s.made) localStorage.setItem(KEY, JSON.stringify({ ...s, made: Date.now() }));
     return t;
+  }
+  // "Stay signed in on this device" keeps the access key without the password. It is encrypted with a key that the
+  // browser holds and never gives out, so a copy of the stored text is of no use elsewhere. Whoever can use this
+  // browser can open the app, so it is only on when you ask for it, and logging out throws it away.
+  const vault = (f) =>
+    new Promise((ok, no) => {
+      const r = indexedDB.open('training', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('keys');
+      r.onerror = () => no(r.error);
+      r.onsuccess = () => {
+        const tx = r.result.transaction('keys', 'readwrite'),
+          q = f(tx.objectStore('keys'));
+        tx.oncomplete = () => (r.result.close(), ok(q.result));
+        tx.onabort = () => (r.result.close(), no(tx.error));
+      };
+    });
+  const staying = () => {
+    try {
+      const { at } = JSON.parse(localStorage.getItem(STAY)) ?? {};
+      return Date.now() - at < STAY_AGE;
+    } catch {
+      return false;
+    }
+  };
+  async function stay(t) {
+    const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+      iv = crypto.getRandomValues(new Uint8Array(12)),
+      ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(t));
+    await vault((s) => s.put(k, 'stay'));
+    localStorage.setItem(STAY, JSON.stringify({ iv: b64(iv), ct: b64(ct), at: Date.now() }));
+  }
+  const unstay = () => {
+    if (!localStorage.getItem(STAY)) return;
+    localStorage.removeItem(STAY);
+    vault((s) => s.delete('stay')).catch(() => {});
+  };
+  // Gives the access key when this device stays signed in.
+  async function back() {
+    try {
+      if (!staying()) throw 0;
+      const s = JSON.parse(localStorage.getItem(STAY)),
+        k = await vault((x) => x.get('stay')),
+        t = new TextDecoder().decode(
+          await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(s.iv) }, k, un(s.ct)),
+        );
+      // Logged out in another tab in the meantime.
+      if (!staying()) return;
+      localStorage.setItem(STAY, JSON.stringify({ ...s, at: Date.now() }));
+      return t;
+    } catch {
+      unstay();
+    }
   }
   function open(t) {
     let data = {},
@@ -350,6 +405,30 @@ const Store = (() => {
       },
       era: () => era,
       old: () => old,
+      // Asks the Garmin job for a reading. Saving this small file starts it at once, while GitHub skips many of the
+      // hourly runs. `read` is when Garmin was last read. Gives false when there is no need for a new reading yet.
+      ask: async (force, read) => {
+        const url = base + '/contents/sync/ask',
+          f = await call(t, url).catch((e) => {
+            if (e.status !== 404) throw e;
+          }),
+          last = f ? Date.parse(new TextDecoder().decode(un(f.content))) : NaN,
+          ago = Date.now() - last;
+        // Another device asked a moment ago and the answer is on its way.
+        if (ago >= 0 && ago < 18e4 && !(read > last)) return true;
+        if (!force && ago >= 0 && ago < 6e5) return false;
+        await call(t, url, {
+          method: 'PUT',
+          body: JSON.stringify({
+            message: 'Ask for a Garmin reading',
+            content: btoa(new Date().toISOString()),
+            ...(f ? { sha: f.sha } : {}),
+          }),
+        }).catch((e) => {
+          if (![409, 422].includes(e.status)) throw e;
+        });
+        return true;
+      },
       retry: () => (old ? renew().catch(() => {}) : fresh()),
       trouble: () => trouble,
       drop() {
@@ -374,7 +453,7 @@ const Store = (() => {
   const ended = () =>
     !sessionStorage.getItem(SES) || +localStorage.getItem(OUT) > +sessionStorage.getItem(SINCE)
       ? 'out'
-      : Date.now() - (sessionStorage.getItem(SEEN) ?? Date.now()) > IDLE
+      : !staying() && Date.now() - (sessionStorage.getItem(SEEN) ?? Date.now()) > IDLE
         ? 'idle'
         : '';
   return {
@@ -386,6 +465,10 @@ const Store = (() => {
     check,
     lock,
     unlock,
+    stay,
+    unstay,
+    staying,
+    back,
     open,
     known: () => !!localStorage.getItem(KEY),
     keep: (t) => {
@@ -402,6 +485,7 @@ const Store = (() => {
     // Other tabs notice this and close too.
     leaveAll: () => {
       localStorage.setItem(OUT, Date.now());
+      unstay();
       wipe();
     },
     // GitHub does not let a web page read when a key ends, so this counts a year from the setup, as the link asks for.
@@ -416,4 +500,4 @@ const Store = (() => {
   };
 })();
 // With a login in this tab the page starts as the dashboard itself, still empty, instead of as the login box.
-if (Store.session() && !Store.ended()) document.documentElement.className = 'in';
+if (Store.session() ? !Store.ended() : Store.staying()) document.documentElement.className = 'in';

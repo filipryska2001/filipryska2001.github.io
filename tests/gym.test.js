@@ -1,6 +1,7 @@
 // Browser test of logging gym sets and the time trial line, with made-up data.
 // Run: node tests/gym.test.js [port] [folder for screenshots]
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const assert = require('node:assert/strict');
 const fs = require('fs'),
   http = require('http'),
@@ -58,7 +59,7 @@ const gym = (date, more) => ({
     locale: 'en-GB',
   });
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
-  await ctx.route('https://api.github.com/**', (route) => {
+  await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),
       headers = {
         'access-control-allow-origin': '*',
@@ -69,6 +70,7 @@ const gym = (date, more) => ({
         route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body) });
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return answer(200, await recent(q));
     if (q.method() === 'GET')
       return answer(200, { sha: 's' + sha, content: Buffer.from(file).toString('base64') });
     if (fail) return answer(500, {});

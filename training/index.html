@@ -20,24 +20,24 @@
     <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=6" />
-    <link rel="stylesheet" href="gym.css?v=6" />
-    <link rel="stylesheet" href="detail.css?v=6" />
-    <link rel="stylesheet" href="charts.css?v=6" />
+    <link rel="stylesheet" href="style.css?v=7" />
+    <link rel="stylesheet" href="gym.css?v=7" />
+    <link rel="stylesheet" href="detail.css?v=7" />
+    <link rel="stylesheet" href="charts.css?v=7" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=6"></script>
-    <script defer src="plan.js?v=6"></script>
-    <script defer src="charts.js?v=6"></script>
-    <script defer src="coach.js?v=6"></script>
-    <script defer src="gym.js?v=6"></script>
-    <script defer src="detail.js?v=6"></script>
-    <script defer src="arrived.js?v=6"></script>
-    <script defer src="review.js?v=6"></script>
-    <script defer src="goal.js?v=6"></script>
-    <script defer src="app.js?v=6"></script>
-    <script src="store.js?v=6"></script>
+    <script defer src="util.js?v=7"></script>
+    <script defer src="plan.js?v=7"></script>
+    <script defer src="charts.js?v=7"></script>
+    <script defer src="coach.js?v=7"></script>
+    <script defer src="gym.js?v=7"></script>
+    <script defer src="detail.js?v=7"></script>
+    <script defer src="arrived.js?v=7"></script>
+    <script defer src="review.js?v=7"></script>
+    <script defer src="goal.js?v=7"></script>
+    <script defer src="app.js?v=7"></script>
+    <script src="store.js?v=7"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -98,10 +98,14 @@
           <input type="text" autocomplete="username" value="training" hidden /><label
             >Password<input type="password" id="pw" autocomplete="current-password" required
           /></label>
+          <label class="tick"><input type="checkbox" id="stay" />Stay signed in on this device</label>
           <p class="err" id="lerr" role="alert"></p>
           <div class="btns">
             <button class="ink">Log in</button><button type="button" id="forget">Set up again</button>
           </div>
+          <p class="help">
+            Stay signed in only on your own phone or computer. Log out ends it.
+          </p>
           <p class="help">Set up again connects this device with a new access key and a new password.</p>
           <p class="help">
             Forgot your password? Nobody can look it up, so choose Set up again. Your trainings stay safe on
@@ -131,6 +135,7 @@
           ><label
             >Repeat the password<input type="password" id="p2" autocomplete="new-password" required
           /></label>
+          <label class="tick"><input type="checkbox" id="stay2" />Stay signed in on this device</label>
           <p class="err" id="serr" role="alert"></p>
           <div class="btns"><button class="ink">Finish setup</button></div>
           <div id="again" hidden>
@@ -188,6 +193,7 @@
         <section id="came" aria-label="Your latest training" hidden></section>
         <p id="today"></p>
         <p id="upd"></p>
+        <button id="reread" type="button" hidden>Update now</button>
       </header>
       <main id="ghost" aria-hidden="true">
         <div class="card"></div>

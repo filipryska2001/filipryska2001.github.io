@@ -2,6 +2,7 @@
 // stand-in for GitHub's API. Any page error, blocked request or sideways scroll fails the test.
 // Run: node tests/flows.test.js [port] [folder for screenshots]
 const { chromium } = require('playwright');
+const recent = require('./ask.js');
 const assert = require('node:assert/strict');
 const fs = require('fs'),
   http = require('http'),
@@ -68,7 +69,7 @@ async function walk(browser, width) {
     locale: 'en-GB',
   });
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
-  await ctx.route('https://api.github.com/**', (route) => {
+  await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),
       headers = {
         'access-control-allow-origin': '*',
@@ -80,6 +81,7 @@ async function walk(browser, width) {
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     if (q.headers().authorization !== 'Bearer good') return answer(401, {});
     if (!q.url().includes('/contents/')) return answer(200, { private: true });
+    if (q.url().includes('/sync/ask')) return answer(200, await recent(q));
     if (q.method() === 'GET')
       return answer(200, { sha: 's' + sha, content: Buffer.from(file).toString('base64') });
     const d = q.postDataJSON();
