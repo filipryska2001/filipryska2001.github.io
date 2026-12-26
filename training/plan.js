@@ -1,4 +1,4 @@
-// The plan: how a training changes it, the next training, the week view.
+// The plan: how a training changes it, the next training. The week and month views are in calendar.js.
 // What to store when a session leaves its day. oldDate is the day Garmin still has it on, so it must not change
 // again while an earlier move is waiting for the sync.
 // A reason that names a day may be wrong on another one, so it is marked and reason() leaves those sentences out.
@@ -99,36 +99,6 @@ function adapt(plan, a, acts = S.acts, now = today(), want = a.of || '') {
     }
   }
   return out;
-}
-function lanes() {
-  const t = today();
-  const n = gap(mon(t), week) / 7;
-  $('wkname').innerHTML =
-    `${n === 0 ? 'This week' : n === 1 ? 'Next week' : n === -1 ? 'Last week' : n > 0 ? `In ${n} weeks` : `${-n} weeks ago`} <small>${fd(week)} to ${fd(add(week, 6))}</small>`;
-  $('now').hidden = !n;
-  $('lanes').innerHTML = [0, 1, 2, 3, 4, 5, 6]
-    .map((i) => {
-      const d = add(week, i),
-        ps = [...S.plan].filter(([, p]) => p.date === d),
-        claimed = new Set([...S.plan.values()].map((p) => p.doneBy)),
-        ex = [...S.acts].filter(([id, a]) => a.date === d && !claimed.has(id));
-      const b =
-        ps
-          .map(([id, p]) => {
-            const s = state(p);
-            return `<button class="bib ${E(s)}" data-s="${E(id)}"><b>${E(p.title)}</b><i style="background:${col(p.kind)}"></i>${E(hm(+p.min))}<span class="st">${{ done: 'Done', skipped: 'Dropped', missed: 'Not done', planned: p.garmin === 'synced' ? 'In Garmin' : 'Waiting for Garmin' }[s] || ''}</span></button>`;
-          })
-          .join('') +
-        ex
-          .map(
-            ([id, a]) =>
-              `<button class="bib done" data-act="${E(id)}"><b>${E(named(a))}</b><i style="background:${col(a.kind)}"></i>${E(hm(+a.min))}<span class="st">Done</span></button>`,
-          )
-          .join('');
-      return `<div class="lane${d === t ? ' today' : ''}"><div class="day"><span>${d === t ? 'Today' : fd(d, { weekday: 'short' })}</span><span class="num">${D(d).getDate()}</span></div>${b || '<p class="rest">Rest</p>'}</div>`;
-    })
-    .join('');
-  if (S.app.size) Review.draw();
 }
 const wd = (d, now = today()) =>
   d === now

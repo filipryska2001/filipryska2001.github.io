@@ -550,7 +550,7 @@ async function play(browser, seed, only) {
       return b.act + ' ' + (c?.feel || '');
     },
     async look() {
-      const b = await tap('#prev, #next7, #now, #more, #older, #nold, .pt');
+      const b = await tap('#prev, #next7, #now, #vweek, #vmonth, #more, #older, #nold, .pt');
       return b?.text;
     },
     async offer() {

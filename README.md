@@ -20,7 +20,7 @@ The mountain photo in `training/` is "Sharp mountain ridge against blue sky" by 
 Run these before every push. They use made-up data and a stand-in for GitHub, so nothing real is touched. Give the browser tests a free port.
 
 - `node tests/coach.test.js` and `node tests/charts.test.js`: the rules and the calculations.
-- `node tests/<name>.test.js 8125` for training, flows, gym, detail, arrived and reliability: the app in a browser.
+- `node tests/<name>.test.js 8125` for training, flows, calendar, gym, detail, arrived and reliability: the app in a browser.
 - `node tests/monkey.test.js 8125`: random taps. Set `TRAINING_SYNC` to the private `sync.py` to include the Garmin job.
 - `node tests/judge.js`: compares every number in the charts with the raw data.
 

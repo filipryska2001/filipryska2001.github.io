@@ -82,12 +82,13 @@ const Review = (() => {
   const box = document.createElement('div');
   box.id = 'wrev';
   $('lanes').after(box);
-  function draw() {
+  // Not under a month, because it is about one week.
+  function draw(off) {
     const t = today(),
       w = due(S.plan, week, t),
       first = [...S.acts.values()].reduce((m, a) => (a.date < m ? a.date : m), t);
     // Before the first training there is nothing to look back at.
-    box.hidden = !w || w < mon(first) || !S.acts.size;
+    box.hidden = off || !w || w < mon(first) || !S.acts.size;
     if (box.hidden) return;
     const r = build(S.plan, S.acts, w, t, +S.app.get('summary')?.weekTarget || 160),
       line = (k, v) => (v ? `<p><b>${k}</b> ${E(v)}</p>` : '');

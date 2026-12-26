@@ -180,6 +180,20 @@ function draw() {
       });
     }
 }
+// Two weeks of day buttons, with a way to earlier and later ones.
+function dayPages(id, from) {
+  const t = today(),
+    p = S.plan.get(id),
+    turn = (to, name, path) =>
+      `<button data-turn="${to}" data-id="${E(id)}" aria-label="${name}"${to === from ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" /></svg></button>`,
+    back = add(from, -14) > t ? add(from, -14) : t;
+  return (
+    `<div class="turn"><p class="label" id="mvl">Move it to another day <small>${fd(from)} to ${fd(add(from, 13))}</small></p>` +
+    turn(back, 'Earlier days', 'M15 5l-7 7 7 7') +
+    turn(add(from, 14), 'Later days', 'M9 5l7 7-7 7') +
+    `</div><div class="days" role="group" aria-labelledby="mvl">${dayButtons(id, p, from, 14)}</div>`
+  );
+}
 function openS(id) {
   const p = S.plan.get(id);
   if (!p) return;
@@ -198,7 +212,7 @@ function openS(id) {
       p.garminName &&
         `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>`,
       live &&
-        `<p class="label" id="mvl">Move it to another day</p><div class="days" role="group" aria-labelledby="mvl">${dayButtons(id, p, from, 14)}</div>`,
+        `<div id="mvd">${dayPages(id, from)}</div>`,
       live &&
         p.date === t &&
         '<p class="dim small">If you wear your watch, this is marked as done for you within the hour.</p>',
@@ -297,19 +311,6 @@ function openL(p, id = '') {
 $('f-eff').oninput = eff;
 $('f-kind').onchange = fields;
 $('log').onclick = () => openL();
-$('prev').onclick = () => {
-  week = add(week, -7);
-  lanes();
-};
-$('next7').onclick = () => {
-  week = add(week, 7);
-  lanes();
-};
-$('now').onclick = () => {
-  week = mon(today());
-  lanes();
-  $('prev').focus({ preventScroll: true });
-};
 $('more').onclick = () => {
   shown += 20;
   rest();
@@ -413,6 +414,13 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if ('close' in d) b.closest('dialog').close();
   if (d.s) openS(d.s);
+  if (d.turn) {
+    const name = b.getAttribute('aria-label');
+    $('mvd').innerHTML = dayPages(d.id, d.turn);
+    // The focus stays on the arrow, or goes to the other one when there is nothing earlier.
+    const on = [...$('mvd').querySelectorAll('[data-turn]:enabled')];
+    (on.find((x) => x.getAttribute('aria-label') === name) || on[0]).focus();
+  }
   if (d.day) {
     $('sd').close();
     move(d.id, d.day);
@@ -519,7 +527,7 @@ let day = today();
 setInterval(() => {
   if (today() !== day) {
     day = today();
-    week = mon(day);
+    Calendar.home();
     draw();
   } else if (!$('app').hidden) synced();
 }, 60000);

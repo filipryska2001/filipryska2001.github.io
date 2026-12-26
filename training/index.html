@@ -20,24 +20,25 @@
     <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=7" />
-    <link rel="stylesheet" href="gym.css?v=7" />
-    <link rel="stylesheet" href="detail.css?v=7" />
-    <link rel="stylesheet" href="charts.css?v=7" />
+    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="gym.css?v=8" />
+    <link rel="stylesheet" href="detail.css?v=8" />
+    <link rel="stylesheet" href="charts.css?v=8" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=7"></script>
-    <script defer src="plan.js?v=7"></script>
-    <script defer src="charts.js?v=7"></script>
-    <script defer src="coach.js?v=7"></script>
-    <script defer src="gym.js?v=7"></script>
-    <script defer src="detail.js?v=7"></script>
-    <script defer src="arrived.js?v=7"></script>
-    <script defer src="review.js?v=7"></script>
-    <script defer src="goal.js?v=7"></script>
-    <script defer src="app.js?v=7"></script>
-    <script src="store.js?v=7"></script>
+    <script defer src="util.js?v=8"></script>
+    <script defer src="plan.js?v=8"></script>
+    <script defer src="charts.js?v=8"></script>
+    <script defer src="coach.js?v=8"></script>
+    <script defer src="gym.js?v=8"></script>
+    <script defer src="detail.js?v=8"></script>
+    <script defer src="arrived.js?v=8"></script>
+    <script defer src="review.js?v=8"></script>
+    <script defer src="goal.js?v=8"></script>
+    <script defer src="calendar.js?v=8"></script>
+    <script defer src="app.js?v=8"></script>
+    <script src="store.js?v=8"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -203,6 +204,10 @@
         <section class="card week">
           <div class="wk">
             <h2 id="wkname" aria-live="polite">This week</h2>
+            <div class="seg" role="group" aria-label="Show">
+              <button id="vweek" aria-pressed="true">Week</button
+              ><button id="vmonth" aria-pressed="false">Month</button>
+            </div>
             <button id="now">Today</button>
             <button id="prev" aria-label="Previous week">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button
@@ -211,6 +216,11 @@
             </button>
           </div>
           <div id="lanes"></div>
+          <p id="calhint" class="dim small" hidden>
+            <span class="mouse">Drag a training to another day.</span
+            ><span class="finger">Hold a training for a moment, then drag it to another day.</span> Hold it on
+            an arrow at the top to go further.
+          </p>
           <p id="goal" class="dim" hidden></p>
         </section>
         <section class="figs" id="figs" aria-label="Key figures"></section>

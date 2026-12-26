@@ -434,7 +434,8 @@ button:active {
   width: 46px;
   padding: 0;
 }
-.wk svg {
+.wk svg,
+.turn svg {
   width: 22px;
   height: 22px;
   margin: auto;
@@ -527,6 +528,190 @@ button:active {
 }
 .bib.done .st::before {
   content: '✓ ';
+}
+/* Week or month, side by side. */
+.seg {
+  display: flex;
+  background: var(--soft);
+  border-radius: var(--r);
+}
+.wk .seg button {
+  width: auto;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+}
+.wk .seg button[aria-pressed='true'] {
+  background: var(--blue);
+  color: #fff;
+}
+#lanes.month {
+  gap: 4px;
+}
+.wday {
+  font-weight: 500;
+  font-size: var(--s);
+  color: var(--dim);
+  padding-left: 8px;
+}
+.cell {
+  min-width: 0;
+  min-height: 104px;
+  border-radius: var(--r);
+  padding: 6px;
+  background: var(--soft);
+}
+.cell.past {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.cell.today {
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
+.cell .num {
+  display: block;
+  font: 700 var(--h4)/1.1 var(--cond);
+  padding-left: 2px;
+}
+.cell.other .num {
+  color: var(--dim);
+  font-weight: 500;
+}
+.chip {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin-top: 5px;
+  padding: 5px 6px 5px 8px;
+  border: 0;
+  border-left: 4px solid var(--k);
+  border-radius: 6px;
+  background: var(--card);
+  box-shadow: var(--near);
+  text-align: left;
+  font: 500 var(--xs)/1.25 var(--text);
+}
+.chip b {
+  display: block;
+  font: 600 var(--p)/1.1 var(--cond);
+}
+.chip .short {
+  display: none;
+}
+.chip small {
+  font-size: var(--xs);
+}
+.chip.done {
+  background: var(--blue);
+  color: #fff;
+}
+.chip:is(.skipped, .missed) {
+  background: none;
+  box-shadow: none;
+  color: var(--dim);
+}
+.chip.skipped b {
+  text-decoration: line-through;
+}
+/* Dragging a training to another day. */
+[data-drag] {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.held {
+  opacity: 0.35;
+}
+.going {
+  opacity: 0.7;
+}
+.parked {
+  position: absolute;
+  visibility: hidden;
+}
+#lanes .over {
+  background: var(--mist);
+  box-shadow: inset 0 0 0 3px var(--blue);
+}
+.wk button.over {
+  background: var(--blue);
+  color: #fff;
+}
+.ghost {
+  position: fixed;
+  z-index: 50;
+  left: 12px;
+  top: 12px;
+  width: 150px;
+  pointer-events: none;
+  padding: 8px 12px;
+  border-left: 5px solid var(--k);
+  border-radius: var(--r);
+  background: var(--card);
+  box-shadow: 0 8px 26px rgb(6 40 74/0.35);
+}
+.ghost b {
+  font: 600 var(--h4)/1.1 var(--cond);
+}
+.ghost small {
+  font-size: var(--s);
+  font-weight: 600;
+  color: var(--blue);
+}
+/* Above the finger, so you can read it. */
+.ghost.touch {
+  left: -75px;
+  top: -96px;
+}
+.ghost.left {
+  left: -162px;
+}
+.ghost > * {
+  display: block;
+}
+#calhint {
+  margin-top: 12px;
+}
+#calhint .finger {
+  display: none;
+}
+@media (pointer: coarse) {
+  #calhint .mouse {
+    display: none;
+  }
+  #calhint .finger {
+    display: inline;
+  }
+}
+/* The days in the workout window, two weeks at a time. */
+.turn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.turn .label {
+  flex: 1;
+  margin: 0;
+}
+.turn small {
+  display: block;
+  color: var(--dim);
+  font-size: var(--s);
+}
+.turn button {
+  width: 46px;
+  padding: 0;
+}
+.turn button:disabled {
+  opacity: 0.35;
 }
 /* One panel with thin lines between the figures, however many there are. */
 .figs {
@@ -944,7 +1129,60 @@ input[type='range'] {
     opacity: 0.6;
   }
 }
+@media (max-width: 900px) {
+  /* A month stays a grid on every screen. */
+  #lanes.month {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+  }
+}
 @media (max-width: 560px) {
+  .wk h2 {
+    flex-basis: 100%;
+  }
+  .wk .seg {
+    margin-right: auto;
+  }
+  .wk .seg button {
+    padding: 0 12px;
+  }
+  .wk #now {
+    padding: 0 10px;
+  }
+  #lanes.month {
+    margin-inline: -8px;
+  }
+  .wday {
+    padding: 0;
+    text-align: center;
+    font-size: var(--xs);
+  }
+  .cell {
+    min-height: 74px;
+    padding: 4px 2px;
+  }
+  .cell .num {
+    text-align: center;
+    padding: 0;
+  }
+  .chip {
+    padding: 5px 1px 5px 3px;
+    border-left-width: 3px;
+    min-height: 44px;
+  }
+  .chip b {
+    font-size: 14px;
+  }
+  .chip small.short {
+    display: block;
+    font: 500 12.5px/1.2 var(--cond);
+  }
+  .chip .long {
+    display: none;
+  }
+  .chip .short {
+    display: block;
+  }
   :root {
     --edge: 14px;
     --pad: 16px;
@@ -991,7 +1229,6 @@ input[type='range'] {
     gap: 6px;
   }
   .wk h2 {
-    flex: 1 1 0;
     font-size: var(--h2s);
     white-space: nowrap;
   }
@@ -1176,8 +1413,9 @@ input[type='range'] {
   .wk button {
     width: 44px;
   }
-  .wk #now {
-    padding: 0 8px;
+  .wk #now,
+  .wk .seg button {
+    padding: 0 7px;
   }
   .days button {
     font-size: var(--xs);
