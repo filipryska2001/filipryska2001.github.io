@@ -170,6 +170,33 @@ async function walk(browser, width) {
   assert.equal(saved().plan.run.date, '2026-12-23');
   ok('week');
 
+  // Onto a day with a run that no session has yet: the two become one done training, and undo splits them again.
+  {
+    const d = saved();
+    d.app.garmin.acts.g9 = { date: '2026-12-22', time: '10:00', kind: 'run', name: 'Run', min: 27, km: 5, src: 'garmin' };
+    file = JSON.stringify(d);
+    sha++;
+    await page.reload();
+    await page.waitForSelector('#lanes [data-act="g9"]');
+    await hold(who('run'));
+    await over(day('2026-12-22'));
+    await hand.up();
+    await until('#msg', /Easy 5 km is done, together with your run today/);
+    const p = saved().plan.run;
+    assert.deepEqual([p.status, p.doneBy, p.date], ['done', 'g9', '2026-12-22']);
+    assert.equal(await page.locator('#lanes [data-act="g9"]').count(), 0, 'no longer twice');
+    await page.click('#msg button');
+    await until('#msg', /is back tomorrow/);
+    assert.deepEqual([saved().plan.run.status, saved().plan.run.doneBy], ['planned', null]);
+    delete d.app.garmin.acts.g9;
+    d.plan = saved().plan;
+    file = JSON.stringify(d);
+    sha++;
+    await page.reload();
+    await page.waitForSelector('#lanes [data-s]');
+    ok('merged');
+  }
+
   // To a later week: wait on the arrow, then drop.
   await hold(who('run'));
   await over('#next7');

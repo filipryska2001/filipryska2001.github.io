@@ -198,11 +198,26 @@ async function change(id, make) {
     () => c && say(c.ok, undo),
   );
 }
+// The training on a day that a planned session can go with. A short warm-up is not the session.
+function doneOn(p, day) {
+  const used = new Set([...S.plan.values()].map((q) => q.doneBy));
+  return [...S.acts].find(
+    ([id, a]) => a.date === day && a.kind === p.kind && !used.has(id) && +a.min >= +p.min / 2,
+  )?.[0];
+}
 async function move(id, v) {
   await change(id, (p) => {
     if (!v || v === p.date) return;
     // Garmin may have finished it while this tap was waiting in the queue.
     if (p.status === 'done') throw new Error('changed');
+    // Moved to a day with a training of the same kind that no session has yet: then this is the one you did.
+    const did = doneOn(p, v);
+    if (did)
+      return {
+        f: { ...moved(p, v), status: 'done', doneBy: did, plannedFor: p.date },
+        told: `You moved ${p.title} from ${fd(p.date)} to ${fd(v)}, where it goes with the training you did.`,
+        ok: `${p.title} is done, together with your ${NAME[p.kind].toLowerCase()} ${wd(v)}.`,
+      };
     const h = hint(S.plan, S.acts, id, v, today());
     return {
       f: { ...moved(p, v), status: 'planned' },
