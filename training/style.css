@@ -754,9 +754,6 @@ button:active {
 /* Cards side by side end together: the longer text gets more room, and what is left goes to the rows or the
    chart instead of an empty corner. */
 @media (min-width: 901px) {
-  .lead2 {
-    grid-template-columns: 5fr 7fr;
-  }
   .log2 {
     grid-template-columns: 7fr 5fr;
   }

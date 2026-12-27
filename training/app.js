@@ -17,17 +17,6 @@ function rest() {
           .filter((x) => !changed || !/tomorrow/i.test(x))
           .join('')
           .trim();
-  $('basis').textContent = s.until
-    ? `Worked out from your data up to ${fd(s.until, { day: 'numeric', month: 'long' })}.`
-    : '';
-  for (const [id, g] of [
-    ['good', true],
-    ['fix', false],
-  ])
-    $(id).innerHTML = (s.coach || [])
-      .filter((c) => !!c.good === g)
-      .map((c) => `<li><b>${E(c.title)}</b>${E(c.text)}</li>`)
-      .join('');
   $('lnote').textContent = Gym.source(L.note);
   $('lifts').innerHTML = Gym.rows(L.rows)
     .map(
@@ -92,7 +81,7 @@ async function readNow(force) {
       readNote = ' Reading it again now. This takes about half a minute.';
       synced();
       // About two minutes of waiting, not counting the time in the background.
-      for (let n = 0; n < 24 && readMark() === was; ) {
+      for (let n = 0; n < 24 && readMark() === was;) {
         await new Promise((ok) => setTimeout(ok, 5000));
         if (document.hidden) continue;
         n++;
@@ -171,7 +160,20 @@ let opened = 0,
   looked = false;
 function draw() {
   // One part with odd data must not take the rest of the page down.
-  for (const part of [Arrived.draw, Gym.tidy, next, showMissed, lanes, goal, figs, bars, vo2, nights, rest])
+  for (const part of [
+    Arrived.draw,
+    Gym.tidy,
+    next,
+    Advice.draw,
+    showMissed,
+    lanes,
+    goal,
+    figs,
+    bars,
+    vo2,
+    nights,
+    rest,
+  ])
     try {
       part();
     } catch (e) {
@@ -211,8 +213,7 @@ function openS(id) {
       h && `<p class="tipline">${E(h)}</p>`,
       p.garminName &&
         `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : 'Not in your Garmin calendar yet. Workout:'} ${E(p.garminName)}</p>`,
-      live &&
-        `<div id="mvd">${dayPages(id, from)}</div>`,
+      live && `<div id="mvd">${dayPages(id, from)}</div>`,
       live &&
         p.date === t &&
         '<p class="dim small">If you wear your watch, this is marked as done for you within the hour.</p>',

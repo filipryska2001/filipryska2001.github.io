@@ -1,0 +1,32 @@
+/* The advice card: one thing to do today, then what goes well and what to work on. */
+#advd {
+  font-size: var(--s);
+  font-weight: 500;
+  color: var(--dim);
+}
+.do {
+  margin: 14px 0 18px;
+  padding: 16px 18px;
+  border-radius: var(--r-box);
+  background: var(--soft);
+}
+.do:empty {
+  display: none;
+}
+.do b {
+  display: block;
+  font: 600 var(--h2s) / 1.15 var(--cond);
+  margin-bottom: 4px;
+}
+.why {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--s);
+  color: var(--dim);
+}
+.why a {
+  color: var(--blue);
+}
+#basis {
+  margin-top: 16px;
+}

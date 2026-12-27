@@ -229,7 +229,8 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   const A = [...acts.values()].filter((a) => a.date <= now),
     last = newest(acts, series, now),
     out = { headline: '', today: null, coach: [], until: last },
-    tell = (good, title, text) => out.coach.push({ good, title, text }),
+    // The key says what a point is about, so advice.js can rank it and add the research behind it.
+    tell = (key, good, title, text) => out.coach.push({ key, good, title, text }),
     day = (d) => fd(d, { weekday: 'long', day: 'numeric', month: 'long' });
   if (!last) return out;
   const current = gap(last, now) <= 3,
@@ -262,24 +263,28 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       : `You have done ${hm(done)}${ahead ? `, and the plan has ${hm(ahead)} more this week` : ' and nothing more is planned'}.`;
   if (done >= goal)
     tell(
+      'goal',
       true,
       'You reached your weekly goal',
       `You trained ${hm(done)} this week. Your goal is ${hm(goal)}.`,
     );
   else if (done + ahead >= goal)
-    tell(true, 'This week can reach your goal', `${sum} Your goal is ${hm(goal)}.`);
+    tell('goal', true, 'This week can reach your goal', `${sum} Your goal is ${hm(goal)}.`);
   else if (offered)
     tell(
+      'plan',
       false,
       'Nothing is planned right now',
       `${done ? `You have done ${hm(done)} this week. ` : ''}You can add the next four weeks at the top of the page.`,
     );
-  else if (light) tell(true, 'This is a light week on purpose', `${sum} Your goal is ${hm(goal)}.`);
+  else if (light) tell('goal', true, 'This is a light week on purpose', `${sum} Your goal is ${hm(goal)}.`);
   else if (done + ahead >= goal * 0.9)
-    tell(true, 'This week comes close to your goal', `${sum} Your goal is ${hm(goal)}.`);
-  else if (!done && !ahead) tell(false, 'Nothing is planned this week', `Your goal is ${hm(goal)} a week.`);
+    tell('goal', true, 'This week comes close to your goal', `${sum} Your goal is ${hm(goal)}.`);
+  else if (!done && !ahead)
+    tell('plan', false, 'Nothing is planned this week', `Your goal is ${hm(goal)} a week.`);
   else
     tell(
+      'plan',
       false,
       'The plan is below your goal this week',
       `${sum} That is ${hm(goal - done - ahead)} less than your goal.`,
@@ -309,6 +314,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   if (hard && since <= 7 && easy && !easy.good && easy.ids.has(lastHard)) {
   } else if (hard && since <= 7)
     tell(
+      'hard',
       true,
       'You did a hard run this past week',
       `It was on ${day(hard)}${+lastHard.effort ? `, with an effort of ${lastHard.effort} of 10` : measured(lastHard) ? `, with ${Math.round(lastHard.hardMin)} minutes in the hard heart rate zones 4 and 5` : ''}.${then}`,
@@ -316,11 +322,12 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   // A hard run in the coming days is in the plan already, so there is nothing to work on.
   else if (runs.length && (!hard || since > 10) && !offered && !(soon && gap(now, soon.date) <= 10))
     tell(
+      'nohard',
       false,
       hard ? `Your last hard run was ${since} days ago` : 'No hard run in your data yet',
       soon ? `The next one is ${soon.title} on ${day(soon.date)}.` : 'None is planned right now.',
     );
-  if (easy) tell(easy.good, easy.title, easy.text);
+  if (easy) tell('easy', easy.good, easy.title, easy.text);
   // Bedtime: the last seven recorded nights against the three weeks before.
   const N = (series.nights || []).filter((n) => n.d <= now && Number.isFinite(+n.bed)),
     recent = N.filter((n) => gap(n.d, now) < 10).slice(-7),
@@ -330,11 +337,21 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       diff = a - Math.round(average(older.map((n) => +n.bed))),
       base = `Over your last ${recent.length} recorded nights you fell asleep at ${clock(a)} on average`;
     if (diff >= 20)
-      tell(false, 'You fall asleep later', `${base}, ${hm(diff)} later than in the three weeks before.`);
+      tell(
+        'bed',
+        false,
+        'You fall asleep later',
+        `${base}, ${hm(diff)} later than in the three weeks before.`,
+      );
     else if (diff <= -20)
-      tell(true, 'You fall asleep earlier', `${base}, ${hm(-diff)} earlier than in the three weeks before.`);
-    else if (a <= -30) tell(true, 'Your bedtime is steady', `${base}.`);
-    else tell(false, 'You fall asleep after 23:30', `${base}. Your target is 23:30.`);
+      tell(
+        'bed',
+        true,
+        'You fall asleep earlier',
+        `${base}, ${hm(-diff)} earlier than in the three weeks before.`,
+      );
+    else if (a <= -30) tell('bed', true, 'Your bedtime is steady', `${base}.`);
+    else tell('bed', false, 'You fall asleep after 23:30', `${base}. Your target is 23:30.`);
   }
   // Resting heart rate: three days against the days before. HRV: Garmin's 7-day average against your own range.
   const R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21),
@@ -350,18 +367,21 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       average(r3.map((r) => +r.v)) - average(r0.map((r) => +r.v));
   if (low)
     tell(
+      'hrv',
       false,
       'Your heart rate variability is below your usual range',
       `The 7-day average is ${h.week} ms, and your usual range is ${h.low} to ${h.high}. If you also feel tired, do an easy session in place of a hard one.`,
     );
   if (up >= 4)
     tell(
+      'rhr',
       false,
       'Your resting heart rate is up',
       `It was ${Math.round(average(r3.map((r) => +r.v)))} over the last three days, against ${Math.round(average(r0.map((r) => +r.v)))} before. An easy day is a good choice if you feel tired.`,
     );
   if (known && !low && +h.week <= +h.high && up !== false && up < 4)
     tell(
+      'recovery',
       true,
       'Your recovery numbers look normal',
       `Your heart rate variability is within your usual range, and your resting heart rate is about the same as before.`,
@@ -391,7 +411,12 @@ function summaryNow() {
     const text = sentences(s.today.text).filter((t) => !/tomorrow|day\b/i.test(t.replace(/today/gi, '')));
     return { ...s, today: { ...s.today, text: text.join(' ') } };
   }
-  return { ...s, ...coachText({ plan: S.plan, acts: S.acts, series, goal: +s.weekTarget || 160, now }) };
+  // What to do today is in the advice card, so only a written text shows at the top of the page.
+  return {
+    ...s,
+    ...coachText({ plan: S.plan, acts: S.acts, series, goal: +s.weekTarget || 160, now }),
+    today: null,
+  };
 }
 function showMissed() {
   const m = missedOne(S.plan, S.acts, today());

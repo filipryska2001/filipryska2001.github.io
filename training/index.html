@@ -20,25 +20,27 @@
     <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=10" />
-    <link rel="stylesheet" href="gym.css?v=10" />
-    <link rel="stylesheet" href="detail.css?v=10" />
-    <link rel="stylesheet" href="charts.css?v=10" />
+    <link rel="stylesheet" href="style.css?v=11" />
+    <link rel="stylesheet" href="gym.css?v=11" />
+    <link rel="stylesheet" href="detail.css?v=11" />
+    <link rel="stylesheet" href="charts.css?v=11" />
+    <link rel="stylesheet" href="advice.css?v=11" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=10"></script>
-    <script defer src="plan.js?v=10"></script>
-    <script defer src="charts.js?v=10"></script>
-    <script defer src="coach.js?v=10"></script>
-    <script defer src="gym.js?v=10"></script>
-    <script defer src="detail.js?v=10"></script>
-    <script defer src="arrived.js?v=10"></script>
-    <script defer src="review.js?v=10"></script>
-    <script defer src="goal.js?v=10"></script>
-    <script defer src="calendar.js?v=10"></script>
-    <script defer src="app.js?v=10"></script>
-    <script src="store.js?v=10"></script>
+    <script defer src="util.js?v=11"></script>
+    <script defer src="plan.js?v=11"></script>
+    <script defer src="charts.js?v=11"></script>
+    <script defer src="coach.js?v=11"></script>
+    <script defer src="gym.js?v=11"></script>
+    <script defer src="detail.js?v=11"></script>
+    <script defer src="advice.js?v=11"></script>
+    <script defer src="arrived.js?v=11"></script>
+    <script defer src="review.js?v=11"></script>
+    <script defer src="goal.js?v=11"></script>
+    <script defer src="calendar.js?v=11"></script>
+    <script defer src="app.js?v=11"></script>
+    <script src="store.js?v=11"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -104,9 +106,7 @@
           <div class="btns">
             <button class="ink">Log in</button><button type="button" id="forget">Set up again</button>
           </div>
-          <p class="help">
-            Stay signed in only on your own phone or computer. Log out ends it.
-          </p>
+          <p class="help">Stay signed in only on your own phone or computer. Log out ends it.</p>
           <p class="help">Set up again connects this device with a new access key and a new password.</p>
           <p class="help">
             Forgot your password? Nobody can look it up, so choose Set up again. Your trainings stay safe on
@@ -201,6 +201,23 @@
         <div class="card"></div>
       </main>
       <main id="main" hidden>
+        <section class="card" id="advice" aria-labelledby="advh">
+          <h2 id="advh">Advice for today <small id="advd"></small></h2>
+          <div class="do" id="do"></div>
+          <p class="lead" id="lead"></p>
+          <div class="coach">
+            <div>
+              <h3>Going well</h3>
+              <ul id="good"></ul>
+            </div>
+            <div>
+              <h3>Work on this</h3>
+              <ul id="fix"></ul>
+            </div>
+          </div>
+          <div class="btns" id="cmore"><button aria-expanded="false">Show more</button></div>
+          <p class="dim small" id="basis"></p>
+        </section>
         <section class="card week">
           <div class="wk">
             <h2 id="wkname" aria-live="polite">This week</h2>
@@ -224,37 +241,19 @@
           <p id="goal" class="dim" hidden></p>
         </section>
         <section class="figs" id="figs" aria-label="Key figures"></section>
-        <section class="two lead2">
-          <div class="card">
-            <h2>Your lifts</h2>
-            <p class="dim small" id="lnote"></p>
-            <table class="lifts" role="table">
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th role="columnheader" scope="col">Lift</th>
-                  <th role="columnheader" scope="col">Last logged</th>
-                  <th role="columnheader" scope="col">Next time</th>
-                </tr>
-              </thead>
-              <tbody id="lifts" role="rowgroup"></tbody>
-            </table>
-          </div>
-          <div class="card">
-            <h2>How you are doing</h2>
-            <p class="lead" id="lead"></p>
-            <p class="dim small" id="basis"></p>
-            <div class="coach">
-              <div>
-                <h3>Going well</h3>
-                <ul id="good"></ul>
-              </div>
-              <div>
-                <h3>Work on this</h3>
-                <ul id="fix"></ul>
-              </div>
-            </div>
-            <div class="btns" id="cmore"><button aria-expanded="false">Show more</button></div>
-          </div>
+        <section class="card">
+          <h2>Your lifts</h2>
+          <p class="dim small" id="lnote"></p>
+          <table class="lifts" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Lift</th>
+                <th role="columnheader" scope="col">Last logged</th>
+                <th role="columnheader" scope="col">Next time</th>
+              </tr>
+            </thead>
+            <tbody id="lifts" role="rowgroup"></tbody>
+          </table>
         </section>
         <section class="two trend2">
           <div class="card">

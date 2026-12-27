@@ -258,7 +258,11 @@ async function walk(browser, width) {
   // A phone shows one point per side, and a button for the others only when there are any.
   const wide = page.viewportSize(),
     points = () => page.locator('.coach li:visible').count(),
-    all = await page.locator('.coach li').count();
+    trim = () =>
+      page.evaluate(() => document.querySelectorAll('.coach li + li').forEach((li) => li.remove()));
+  assert.ok((await text('#do')).length > 20, 'what to do today');
+  await trim();
+  const all = await page.locator('.coach li').count();
   await page.setViewportSize({ width: 390, height: 844 });
   assert.ok(!(await page.isVisible('#cmore button')) && (await points()) === all, 'nothing more to show');
   await page.evaluate(() =>
