@@ -39,7 +39,8 @@ const Calendar = (() => {
           key: `data-s="${E(id)}"${canMove(p) ? ' data-drag' : ''}`,
           title: p.title,
           kind: p.kind,
-          min: +p.min,
+          // What you really did, once it is done.
+          min: +(S.acts.get(p.doneBy) || p).min,
           hard: p.hard,
           s: going.has(id) ? 'planned going' : state(p),
           st: going.has(id) ? 'Saving' : where(p),
