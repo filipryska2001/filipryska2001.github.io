@@ -165,6 +165,7 @@ function draw() {
     Gym.tidy,
     next,
     Advice.draw,
+    Body.draw,
     showMissed,
     lanes,
     goal,
@@ -707,6 +708,7 @@ for (const e of ['pointerdown', 'keydown'])
     },
     true,
   );
+Body.start();
 (async () => {
   // An open tab that was logged out stays logged out. A new tab or a restarted browser may come back by itself.
   const t = Store.session() || (await Store.back()),

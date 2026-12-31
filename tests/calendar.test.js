@@ -145,6 +145,9 @@ async function walk(browser, width) {
     hold = async (s, wait) => {
       await page.locator('.week').evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 90));
       hand.at = await spot(s);
+      // The message above the menu can lie over it for a while. Then you wait until it is gone.
+      if (await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('#msg'), hand.at))
+        await page.waitForFunction(() => !document.querySelector('#msg').textContent, null, { timeout: 20000 });
       await hand.down(...hand.at, wait);
     },
     over = async (s) => hand.to(...(await spot(s))),

@@ -1,0 +1,394 @@
+/* The coach views: the same mountain by night, with dark glass cards. */
+#tabs {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  translate: -50%;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 24px;
+  background: #071a2e;
+  box-shadow: 0 8px 28px rgb(6 40 74/0.35);
+}
+#tabs a {
+  width: clamp(58px, 17.6vw, 80px);
+  height: 54px;
+  border-radius: 19px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #b8cfe3;
+  font-size: var(--xs);
+  font-weight: 500;
+  text-decoration: none;
+}
+#tabs a[aria-current] {
+  background: #24517c;
+  color: #fff;
+}
+#tabs svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#app {
+  padding-bottom: 76px;
+}
+#msg:not(.top) {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+#train {
+  display: contents;
+}
+#train[hidden],
+.hero[hidden] {
+  display: none;
+}
+#bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(rgb(5 20 44/0.86), rgb(12 48 88/0.66) 55%, rgb(5 22 42/0.92));
+}
+.night #bg::after {
+  opacity: 1;
+}
+html:has(.night) {
+  background: #0b2440;
+}
+#coachv {
+  --ink: #f2f8ff;
+  --dim: #b8cfe3;
+  --line: rgb(190 220 250/0.18);
+  --blue: #86c8ff;
+  --f0: #3c5f80;
+  --f1: #5cc8d8;
+  --f2: #a3a5ff;
+  --f3: #ff7ba6;
+  width: min(1200px, 100% - 2 * var(--edge));
+  margin-inline: auto;
+  padding: calc(clamp(22px, 4vw, 44px) + env(safe-area-inset-top)) 0 32px;
+  color: var(--ink);
+}
+#coachv section[hidden] {
+  display: none;
+}
+#coachv h1 {
+  font: 400 clamp(31px, 4.4vw, 50px) / 1.1 var(--text);
+  letter-spacing: -0.02em;
+  max-width: none;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+#coachv em {
+  font-style: normal;
+  color: var(--blue);
+  display: block;
+}
+#coachv h2 {
+  font-size: var(--h2s);
+}
+#coachv p {
+  max-width: 68ch;
+}
+.cg {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+}
+.cc {
+  grid-column: 1/-1;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgb(8 26 48/0.78);
+}
+@media (min-width: 820px) {
+  .c7 {
+    grid-column: span 7;
+  }
+  .c6 {
+    grid-column: span 6;
+  }
+  .c5 {
+    grid-column: span 5;
+  }
+}
+#btip {
+  border-color: var(--f3);
+}
+#btip button {
+  margin-top: 12px;
+}
+#coachv button {
+  font: 500 var(--p) / 1.2 var(--text);
+  border: 1px solid rgb(134 200 255/0.45);
+  border-radius: 22px;
+  background: rgb(134 200 255/0.12);
+  color: var(--ink);
+}
+#coachv button[aria-pressed='true'],
+#coachv #bsave {
+  background: var(--blue);
+  color: #07203a;
+}
+#coachv a {
+  color: var(--blue);
+}
+#coachv :focus-visible {
+  outline-color: var(--blue);
+}
+.mut,
+#coachv small {
+  color: var(--dim);
+  font-size: var(--s);
+}
+.ch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+#bfig {
+  display: flex;
+  justify-content: center;
+  gap: clamp(6px, 4vw, 50px);
+}
+#bfig svg {
+  width: 46%;
+  max-width: 230px;
+  height: auto;
+}
+#bfig text {
+  font: 500 13px var(--text);
+  fill: var(--dim);
+  stroke: none;
+}
+#bfig path {
+  stroke: #0a1f38;
+  stroke-width: 1.3;
+}
+#bfig .sil {
+  fill: #24405e;
+  stroke: none;
+}
+#bfig .non {
+  fill: #345373;
+}
+#bfig .f0,
+.key .f0 {
+  fill: var(--f0);
+  background: var(--f0);
+}
+#bfig .f1,
+.key .f1 {
+  fill: var(--f1);
+  background: var(--f1);
+}
+#bfig .f2,
+.key .f2 {
+  fill: var(--f2);
+  background: var(--f2);
+}
+#bfig .f3,
+.key .f3 {
+  fill: var(--f3);
+  background: var(--f3);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 8px 0 14px;
+  color: var(--dim);
+  font-size: var(--s);
+}
+.key i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 4px;
+  vertical-align: -1px;
+}
+#bday {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--blue);
+}
+#bparts,
+.its {
+  list-style: none;
+  padding: 0;
+}
+#bparts li {
+  display: grid;
+  grid-template-columns: 6.6em minmax(0, 1fr) 2.4em;
+  gap: 1px 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+#bparts i {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgb(190 220 250/0.14);
+}
+#bparts i b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+#bparts strong {
+  font-weight: 600;
+  text-align: right;
+}
+#bparts small {
+  grid-column: 2/-1;
+}
+:is(#bparts, #bheat) .f0 {
+  background: var(--f0);
+}
+:is(#bparts, #bheat) .f1,
+#bfeel .f1 {
+  background: var(--f1);
+  color: #07203a;
+}
+:is(#bparts, #bheat) .f2,
+#bfeel .f2 {
+  background: var(--f2);
+  color: #07203a;
+}
+:is(#bparts, #bheat) .f3,
+#bfeel .f3 {
+  background: var(--f3);
+  color: #07203a;
+}
+.scr {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+#bheat {
+  width: 100%;
+  min-width: 600px;
+  border-spacing: 3px;
+  font-size: var(--s);
+}
+#bheat th {
+  font-weight: 400;
+  color: var(--dim);
+}
+#bheat th.on {
+  color: #fff;
+  font-weight: 600;
+}
+#bheat th[scope='row'] {
+  width: 96px;
+  text-align: left;
+  position: sticky;
+  left: 0;
+  background: #0c2340;
+}
+#bheat td {
+  height: 28px;
+  text-align: center;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.its li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.its h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font: 600 var(--l) / 1.3 var(--text);
+}
+.its h3 span {
+  flex: none;
+  font-weight: 500;
+  font-size: var(--m);
+  color: var(--blue);
+}
+#yblocks,
+.light {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+#yblocks > div,
+.light > div {
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+#yblocks .cur {
+  border: 2px solid var(--blue);
+}
+#yblocks ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 8px;
+}
+#yblocks li {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+#ygoals {
+  width: 100%;
+  border-collapse: collapse;
+}
+#ygoals :is(th, td) {
+  padding: 9px 8px 9px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  text-align: left;
+  font-weight: 400;
+}
+#ygoals tr:first-child th {
+  border: 0;
+  color: var(--dim);
+  font-size: var(--s);
+}
+#ygoals b {
+  color: var(--blue);
+  font-weight: 600;
+}
+#scap {
+  font-size: 40px;
+  line-height: 1.15;
+}
+.light > div {
+  border-width: 2px;
+}
+@media (max-width: 560px) {
+  .cc {
+    padding: 16px;
+  }
+  #ygoals {
+    font-size: var(--m);
+  }
+}
+/* While you drag a training, every day below must be reachable. */
+.dragging #tabs {
+  visibility: hidden;
+}

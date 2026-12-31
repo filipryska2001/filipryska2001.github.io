@@ -19,10 +19,12 @@ The mountain photo in `training/` is "Sharp mountain ridge against blue sky" by 
 
 Run these before every push. They use made-up data and a stand-in for GitHub, so nothing real is touched. Give the browser tests a free port.
 
-- `node tests/coach.test.js`, `node tests/advice.test.js` and `node tests/charts.test.js`: the rules and the calculations.
+- `node tests/coach.test.js`, `node tests/advice.test.js`, `node tests/body.test.js` and `node tests/charts.test.js`: the rules and the calculations.
 - `node tests/<name>.test.js 8125` for training, flows, calendar, gym, detail, arrived and reliability: the app in a browser.
 - `node tests/monkey.test.js 8125`: random taps. Set `TRAINING_SYNC` to the private `sync.py` to include the Garmin job.
 - `node tests/judge.js`: compares every number in the charts with the raw data.
+
+The coach views (Body, Week, Year, Safety) are in `training/body.js` and `training/body.css`. The tiredness is an estimate, and the goals for the year are read from `app.coach` in the private data.
 
 The advice of the day is in `training/advice.js`: the rules, their order (`RANK`) and the studies behind them (`STUDIES`).
 It is worked out in the browser each time the page is drawn, so it needs no job of its own.
