@@ -24,6 +24,8 @@ Run these before every push. They use made-up data and a stand-in for GitHub, so
 - `node tests/monkey.test.js 8125`: random taps. Set `TRAINING_SYNC` to the private `sync.py` to include the Garmin job.
 - `node tests/judge.js`: compares every number in the charts with the raw data.
 
+The look is in `training/dusk.css`, which comes last: colours of the tiles, letters, layout on a wide screen and the motion. The version before it is commit b41598d, also kept as the branch `light-look`, so `git revert` of the commit that added it brings the light look back.
+
 The coach views (Body, Week, Year, Safety) are in `training/body.js` and `training/body.css`. The tiredness is an estimate, and the goals for the year are read from `app.coach` in the private data.
 
 The advice of the day is in `training/advice.js`: the rules, their order (`RANK`) and the studies behind them (`STUDIES`).

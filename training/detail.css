@@ -118,7 +118,7 @@
   padding: 8px 10px;
   border-radius: var(--r-bar);
   color: #fff;
-  background: var(--blue);
+  background: var(--fill);
   font-size: var(--s);
   line-height: 1.25;
 }
@@ -126,7 +126,7 @@
   background: var(--calm);
 }
 .split .steady {
-  color: var(--ink);
+  color: #0d2438;
   background: #c3e1f7;
 }
 .split b {

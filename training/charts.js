@@ -212,7 +212,7 @@ function figs() {
     h = (!(n && gap(n.d, today()) > 7) && s.hrv) || {},
     unit = (t) => `<small> ${t}</small>`,
     units = (t) => t.replace(/ (h|min)/g, (_, u) => unit(u));
-  const F = [[units(hm(m)), 'Trained this week', `Goal is ${hm(goal)}`]];
+  const F = [[units(hm(m)), 'Trained this week', `Goal is ${hm(goal)}`, Math.min(100, (m / goal) * 100)]];
   if (v.last)
     F.push([
       v.last.v.toFixed(1) + '<small class="long"> ml/kg/min</small>',
@@ -241,7 +241,8 @@ function figs() {
           : ''),
     ]);
   $('figs').innerHTML = F.map(
-    (f) => `<div><p>${f[1]}</p><div class="num">${f[0]}</div><p class="dim">${f[2]}</p></div>`,
+    (f) =>
+      `<div><p>${f[1]}</p><div class="num">${f[0]}</div><p class="dim">${f[2]}</p>${f[3] == null ? '' : `<i class="ring" style="--p:${f[3]}" aria-hidden="true"></i>`}</div>`,
   ).join('');
 }
 

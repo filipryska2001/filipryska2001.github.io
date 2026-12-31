@@ -163,7 +163,7 @@
 #gbar .ink {
   flex-grow: 2;
   color: #fff;
-  border-color: var(--blue);
+  border-color: var(--fill);
 }
 /* Little height, like a phone on its side or a page zoomed in: the bar takes one row, or scrolls along. */
 @media (max-height: 500px) {

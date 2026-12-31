@@ -459,6 +459,18 @@ const Body = (() => {
           ? ` ${E(fix.p.title)} on ${long(fix.p.date)} is the best one to ${fix.to ? `move, to ${long(fix.to)}` : 'leave out'}.</p><button data-s="${E(fix.id)}">Open ${E(fix.p.title)}</button>`
           : ' Keep the easy days really easy.</p>');
   }
+  // The small one on the first page: the same body, and what is most tired.
+  function drawMini() {
+    const now = Date.now(),
+      F = tired(loads(S.plan, S.acts, now), now, feel),
+      top = [...PARTS].sort((a, b) => F[b] - F[a]).slice(0, 4),
+      n = PARTS.filter((m) => F[m] < FRESH).length;
+    $('mini').hidden = !S.app.size;
+    $('mini').innerHTML =
+      `<h2>Your body right now</h2><div class="mfig" aria-hidden="true">${figure(FR, F, 'Front')}${figure(BK, F, 'Back')}</div>` +
+      `<p class="mnum"><span class="num">${n}<small> of ${PARTS.length}</small></span> body parts are fresh</p>` +
+      `<ul>${top.map((m) => `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong></li>`).join('')}</ul>`;
+  }
   function drawFeel() {
     $('bfeel').innerHTML = PARTS.map(
       (m) =>
@@ -696,16 +708,30 @@ const Body = (() => {
     // Your answer counts for one day. What you tapped but did not save yet stays.
     const s = S.app.get('sore');
     if (!dirty) feel = s?.date === today() ? { ...s.parts } : {};
-    if (view === 'body') (drawBody(), drawFeel());
+    // The charts grow in once, when a view opens with its data.
+    if (!moved && S.app.size) enter();
+    if (view === 'train') drawMini();
+    else if (view === 'body') (drawBody(), drawFeel());
     else if (view === 'plan') drawWeek();
     else if (view === 'year') drawYear();
     else if (view === 'safe') drawSafe();
+  }
+  let moved = false,
+    calm;
+  function enter() {
+    moved = true;
+    const c = document.documentElement.classList;
+    c.remove('enter');
+    void document.body.offsetWidth;
+    c.add('enter');
+    clearTimeout(calm);
+    calm = setTimeout(() => c.remove('enter'), 1600);
   }
   function show(top) {
     const h = location.hash.slice(1);
     view = VIEWS.includes(h) ? h : 'train';
     const coach = view !== 'train';
-    document.body.classList.toggle('night', coach);
+    moved = false;
     document.querySelector('.hero').hidden = coach;
     $('train').hidden = coach;
     $('coachv').hidden = !coach;

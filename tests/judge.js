@@ -593,7 +593,9 @@ async function judge(browser, port, raw, today, { widths = [320, 360, 390, 820, 
   const T = truth(raw, today),
     bad = [];
   let n = 0;
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Copenhagen', locale: 'en-GB' }); // prettier-ignore
+  const ctx = await browser.newContext({
+    // The charts grow in when a view opens. The numbers are checked where they end up.
+    reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Copenhagen', locale: 'en-GB' }); // prettier-ignore
   await ctx.clock.setFixedTime(new Date(today + 'T13:00:00Z'));
   await ctx.route('https://api.github.com/**', async (r) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; // prettier-ignore

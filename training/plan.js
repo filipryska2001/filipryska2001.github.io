@@ -124,7 +124,8 @@ function next() {
     return;
   }
   // The day stays together on one line.
-  $('head').innerHTML = `${E(p.title)} <span class="when">${E(wd(p.date))}</span>`;
+  $('head').innerHTML =
+    `${E(p.title).replace(/\d+ × \d+( min)?/, '<span class="nb">$&</span>')} <span class="when">${E(wd(p.date))}</span>`;
   const also = P.slice(1).filter(([, q]) => q.date === p.date);
   $('nsub').textContent =
     `About ${hm(+p.min)}. ${reason(id)}` +

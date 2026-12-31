@@ -6,7 +6,7 @@
     <title>Training dashboard</title>
     <meta name="robots" content="noindex,nofollow" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#96cff7" />
+    <meta name="theme-color" content="#1b2750" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'"
@@ -17,32 +17,33 @@
     <link rel="icon" href="icon-96.png?v=2" sizes="96x96" type="image/png" />
     <link rel="icon" href="icon.svg?v=2" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="icon-180.png?v=2" />
-    <link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="fonts/barlow-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=12" />
-    <link rel="stylesheet" href="gym.css?v=12" />
-    <link rel="stylesheet" href="detail.css?v=12" />
-    <link rel="stylesheet" href="charts.css?v=12" />
-    <link rel="stylesheet" href="advice.css?v=12" />
-    <link rel="stylesheet" href="body.css?v=12" />
+    <link rel="stylesheet" href="style.css?v=13" />
+    <link rel="stylesheet" href="gym.css?v=13" />
+    <link rel="stylesheet" href="detail.css?v=13" />
+    <link rel="stylesheet" href="charts.css?v=13" />
+    <link rel="stylesheet" href="advice.css?v=13" />
+    <link rel="stylesheet" href="body.css?v=13" />
+    <link rel="stylesheet" href="dusk.css?v=13" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=12"></script>
-    <script defer src="plan.js?v=12"></script>
-    <script defer src="charts.js?v=12"></script>
-    <script defer src="coach.js?v=12"></script>
-    <script defer src="gym.js?v=12"></script>
-    <script defer src="detail.js?v=12"></script>
-    <script defer src="advice.js?v=12"></script>
-    <script defer src="arrived.js?v=12"></script>
-    <script defer src="body.js?v=12"></script>
-    <script defer src="review.js?v=12"></script>
-    <script defer src="goal.js?v=12"></script>
-    <script defer src="calendar.js?v=12"></script>
-    <script defer src="app.js?v=12"></script>
-    <script src="store.js?v=12"></script>
+    <script defer src="util.js?v=13"></script>
+    <script defer src="plan.js?v=13"></script>
+    <script defer src="charts.js?v=13"></script>
+    <script defer src="coach.js?v=13"></script>
+    <script defer src="gym.js?v=13"></script>
+    <script defer src="detail.js?v=13"></script>
+    <script defer src="advice.js?v=13"></script>
+    <script defer src="arrived.js?v=13"></script>
+    <script defer src="body.js?v=13"></script>
+    <script defer src="review.js?v=13"></script>
+    <script defer src="goal.js?v=13"></script>
+    <script defer src="calendar.js?v=13"></script>
+    <script defer src="app.js?v=13"></script>
+    <script src="store.js?v=13"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -181,22 +182,27 @@
           <p class="kick">Next training</p>
           <h1 id="head">Loading</h1>
           <p id="nsub"></p>
-          <div id="pick">
-            <p id="plabel">Pick the day you want to do it</p>
-            <div id="days" class="days" role="group" aria-labelledby="plabel">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <div class="tile nx">
+            <div id="pick">
+              <p id="plabel">Pick the day you want to do it</p>
+              <div id="days" class="days" role="group" aria-labelledby="plabel">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
             </div>
+            <div class="nact">
+              <button class="main" id="nopen">See the workout</button><span id="nsets"></span
+              ><button id="ndone">I did this</button><span id="nst"></span>
+            </div>
+            <p id="today"></p>
+            <div id="missed" hidden></div>
           </div>
-          <div class="nact">
-            <button class="main" id="nopen">See the workout</button><span id="nsets"></span
-            ><button id="ndone">I did this</button><span id="nst"></span>
-          </div>
-          <div id="missed" hidden></div>
+          <a class="tile" id="mini" href="#body" hidden></a>
         </section>
         <section id="came" aria-label="Your latest training" hidden></section>
-        <p id="today"></p>
-        <p id="upd"></p>
-        <button id="reread" type="button" hidden>Update now</button>
+        <div class="meta">
+          <p id="upd"></p>
+          <button id="reread" type="button" hidden>Update now</button>
+        </div>
       </header>
       <div id="train">
         <main id="ghost" aria-hidden="true">
@@ -204,7 +210,8 @@
           <div class="card"></div>
         </main>
         <main id="main" hidden>
-          <section class="card" id="advice" aria-labelledby="advh">
+          <section class="figs" id="figs" aria-label="Key figures"></section>
+          <section class="card s7" id="advice" aria-labelledby="advh">
             <h2 id="advh">Advice for today <small id="advd"></small></h2>
             <div class="do" id="do"></div>
             <p class="lead" id="lead"></p>
@@ -220,6 +227,20 @@
             </div>
             <div class="btns" id="cmore"><button aria-expanded="false">Show more</button></div>
             <p class="dim small" id="basis"></p>
+          </section>
+          <section class="card s5">
+            <h2>Training time per week</h2>
+            <p class="dim take" id="wsub"></p>
+            <div class="leg">
+              <span><i style="background: var(--run)"></i>Running</span
+              ><span><i style="background: var(--gym)"></i>Gym</span
+              ><span id="woth"><i style="background: var(--oth)"></i>Other</span
+              ><span><i class="dash"></i><span id="wgoal">Goal</span></span>
+            </div>
+            <p class="cap" id="wcap"></p>
+            <div class="bars" id="bars"></div>
+            <div class="xl" id="barx" aria-hidden="true"></div>
+            <p class="read" id="bars-read"></p>
           </section>
           <section class="card week">
             <div class="wk">
@@ -243,47 +264,7 @@
             </p>
             <p id="goal" class="dim" hidden></p>
           </section>
-          <section class="figs" id="figs" aria-label="Key figures"></section>
-          <section class="card">
-            <h2>Your lifts</h2>
-            <p class="dim small" id="lnote"></p>
-            <table class="lifts" role="table">
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th role="columnheader" scope="col">Lift</th>
-                  <th role="columnheader" scope="col">Last logged</th>
-                  <th role="columnheader" scope="col">Next time</th>
-                </tr>
-              </thead>
-              <tbody id="lifts" role="rowgroup"></tbody>
-            </table>
-          </section>
-          <section class="two trend2">
-            <div class="card">
-              <h2>Training time per week</h2>
-              <p class="dim take" id="wsub"></p>
-              <div class="leg">
-                <span><i style="background: var(--run)"></i>Running</span
-                ><span><i style="background: var(--gym)"></i>Gym</span
-                ><span id="woth"><i style="background: var(--oth)"></i>Other</span
-                ><span><i class="dash"></i><span id="wgoal">Goal</span></span>
-              </div>
-              <p class="cap" id="wcap"></p>
-              <div class="bars" id="bars"></div>
-              <div class="xl" id="barx" aria-hidden="true"></div>
-              <p class="read" id="bars-read"></p>
-            </div>
-            <div class="card">
-              <h2>VO2 max</h2>
-              <p class="dim take" id="vsub"></p>
-              <p class="cap" id="vcap">
-                Higher is better. The numbers are your best, lowest and latest, and most month ends.
-              </p>
-              <svg id="vo2"></svg>
-              <p class="read" id="vo2-read"></p>
-            </div>
-          </section>
-          <section class="card">
+          <section class="card s7">
             <h2>When you sleep</h2>
             <p class="dim take" id="ssub"></p>
             <div id="nbox">
@@ -300,17 +281,38 @@
               <button type="button" id="nold" hidden></button>
             </div>
           </section>
-          <section class="two log2">
-            <div class="card">
-              <h2>Training log</h2>
-              <ul class="log" id="list"></ul>
-              <div class="btns"><button id="more">Show more</button></div>
-            </div>
-            <div class="card">
-              <h2>What changed in the plan</h2>
-              <ul class="log" id="changes"></ul>
-              <div class="btns"><button id="older">Show more</button></div>
-            </div>
+          <section class="card s5">
+            <h2>VO2 max</h2>
+            <p class="dim take" id="vsub"></p>
+            <p class="cap" id="vcap">
+              Higher is better. The numbers are your best, lowest and latest, and most month ends.
+            </p>
+            <svg id="vo2"></svg>
+            <p class="read" id="vo2-read"></p>
+          </section>
+          <section class="card s5">
+            <h2>Your lifts</h2>
+            <p class="dim small" id="lnote"></p>
+            <table class="lifts" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">Lift</th>
+                  <th role="columnheader" scope="col">Last logged</th>
+                  <th role="columnheader" scope="col">Next time</th>
+                </tr>
+              </thead>
+              <tbody id="lifts" role="rowgroup"></tbody>
+            </table>
+          </section>
+          <section class="card s4 log2">
+            <h2>Training log</h2>
+            <ul class="log" id="list"></ul>
+            <div class="btns"><button id="more">Show more</button></div>
+          </section>
+          <section class="card s3 log2">
+            <h2>What changed in the plan</h2>
+            <ul class="log" id="changes"></ul>
+            <div class="btns"><button id="older">Show more</button></div>
           </section>
         </main>
       </div>
@@ -318,7 +320,7 @@
         <section id="v-body" hidden>
           <h1 id="bh"></h1>
           <div class="cg">
-            <div class="cc c7">
+            <div class="cc c5 fig">
               <div class="ch">
                 <h2 id="bwhen"></h2>
                 <button id="bnow">Now</button>
@@ -333,20 +335,12 @@
               <input type="range" id="bday" />
               <p class="mut" id="bon"></p>
             </div>
-            <div class="cc c5">
+            <div class="cc c4">
               <h2>Tiredness by body part</h2>
               <p class="mut">0 is fresh, 100 is as tired as it gets. This is an estimate.</p>
               <ul id="bparts"></ul>
             </div>
-            <div class="cc" id="btip" hidden></div>
-            <div class="cc">
-              <h2>The days around today</h2>
-              <p class="mut">Tiredness at 20:00. Coming days follow your plan.</p>
-              <div class="scr" tabindex="0" role="region" aria-label="Tiredness per day">
-                <table id="bheat"></table>
-              </div>
-            </div>
-            <div class="cc c6">
+            <div class="cc c3">
               <h2>How do your muscles really feel?</h2>
               <p class="mut">
                 Tap a body part until it fits. If you feel more tired than the estimate, your own answer
@@ -356,7 +350,15 @@
               <p id="bsay" role="status"></p>
               <button id="bsave" hidden>Save how I feel</button>
             </div>
-            <div class="cc c6">
+            <div class="cc" id="btip" hidden></div>
+            <div class="cc c8">
+              <h2>The days around today</h2>
+              <p class="mut">Tiredness at 20:00. Coming days follow your plan.</p>
+              <div class="scr" tabindex="0" role="region" aria-label="Tiredness per day">
+                <table id="bheat"></table>
+              </div>
+            </div>
+            <div class="cc c4">
               <h2>How the estimate works</h2>
               <p>
                 Your watch does not measure muscles, so this is worked out from your trainings. Runs count by

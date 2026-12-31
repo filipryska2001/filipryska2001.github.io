@@ -41,6 +41,8 @@ const server = http.createServer((q, r) => {
   const saved = () => JSON.parse(file);
   const browser = await chromium.launch();
   const ctx = await browser.newContext({
+    // The charts grow in when a view opens. The numbers are checked where they end up.
+    reducedMotion: 'reduce',
     viewport: { width: 1280, height: 900 },
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
@@ -469,7 +471,7 @@ const server = http.createServer((q, r) => {
       for (const f of document.querySelectorAll('#figs > div')) (rows[Math.round(box(f).top)] ??= []).push(f);
       const n = Object.values(rows).map((r) => r.length);
       if (n.slice(1).some((x) => x === 1)) out.push('a figure stands alone: ' + n);
-      if (Object.values(rows).some((r) => Math.abs(r.reduce((t, f) => t + box(f).width, 0) - full) > 6))
+      if (Object.values(rows).some((r) => Math.abs(box(r.at(-1)).right - box(r[0]).left - full) > 6))
         out.push('a row of figures is not full');
       const chart = document.querySelector('#vo2').closest('.card');
       if (box(chart).bottom - box(document.querySelector('#vo2-read')).bottom > 40)
