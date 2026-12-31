@@ -74,11 +74,13 @@ const api = http2.createSecureServer(tls, async (q, r) => {
     if (process.env.ONLY && !label.includes(process.env.ONLY)) return;
     delay = 0;
     const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
       ignoreHTTPSErrors: true,
       viewport: { width: 1280, height: 900 },
       timezoneId: 'Europe/Copenhagen',
       locale: 'en-GB',
     });
+  await require('./show-all')(ctx);
     // Writes down when the login form, the first calm view and the training itself can be seen.
     await ctx.addInitScript((stalled) => {
       if (stalled) window.requestAnimationFrame = () => 0;

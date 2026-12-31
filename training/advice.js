@@ -249,7 +249,7 @@ const Advice = (() => {
   }
 
   // One thing to do today. The first case that fits wins.
-  function doToday({ plan, acts, now }, F, seen) {
+  function doToday({ plan, acts, now, low = '' }, F, seen) {
     const say = (title, text, study) => ({ title, text, study }),
       P = [...plan.values()].filter((p) => p.status === 'planned'),
       due = P.filter((p) => p.date === now).sort((a, b) => order(a) - order(b))[0],
@@ -282,7 +282,8 @@ const Advice = (() => {
       );
     }
     const hardWhy = hardNow ? 'you already ran hard today' : hardBefore ? 'you ran hard yesterday' : '',
-      why = hardWhy || (F.short ? `you slept only ${hm(F.short * 60)}` : tired);
+      // A readiness score under the limit holds back too, so the ring and this card never disagree.
+      why = hardWhy || (F.short ? `you slept only ${hm(F.short * 60)}` : low || tired);
     if (due?.hard) {
       if (why)
         return say(
@@ -306,8 +307,8 @@ const Advice = (() => {
         m = F.model;
       return say(
         'Run slower than feels natural',
-        (hardWhy
-          ? `${hardWhy[0].toUpperCase() + hardWhy.slice(1)}, so skip ${due.title} if your legs are heavy. `
+        (hardWhy || low
+          ? `${(hardWhy || low)[0].toUpperCase() + (hardWhy || low).slice(1)}, so skip ${due.title} if ${hardWhy ? 'your legs are heavy' : 'you feel tired'}. `
           : '') +
           `Keep ${top ? `your heart rate under ${top}, and slow enough to talk` : 'it slow enough to talk'}.` +
           (m
@@ -383,10 +384,6 @@ const Advice = (() => {
     return out;
   }
 
-  const why = (k) =>
-    STUDIES[k]
-      ? `<span class="why">${E(STUDIES[k][0])} <a href="${E(STUDIES[k][2])}" target="_blank" rel="noopener">${E(STUDIES[k][1])}</a></span>`
-      : '';
   function draw() {
     const now = today(),
       r = build({
@@ -395,11 +392,14 @@ const Advice = (() => {
         series: S.app.get('series') || {},
         goal: +S.app.get('summary')?.weekTarget || 160,
         now,
+        low: Ready.reason(Ready.current()),
       });
     $('advd').textContent = fd(now, { weekday: 'long', day: 'numeric', month: 'long' });
-    $('do').innerHTML = r.today ? `<b>${E(r.today.title)}</b>${E(r.today.text)}${why(r.today.study)}` : '';
+    // The title says it. The reason opens with a tap. The studies behind the rules stay in the code.
+    const more = (c) => `<details><summary>${E(c.title)}</summary><p>${E(c.text)}</p></details>`;
+    $('do').innerHTML = r.today ? more(r.today) : '';
     for (const k of ['good', 'fix']) {
-      $(k).innerHTML = r[k].map((c) => `<li><b>${E(c.title)}</b>${E(c.text)}${why(c.study)}</li>`).join('');
+      $(k).innerHTML = r[k].map((c) => `<li>${more(c)}</li>`).join('');
       $(k).parentElement.hidden = !r[k].length;
     }
     $('basis').textContent = r.until

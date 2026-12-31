@@ -166,6 +166,7 @@ function draw() {
     next,
     Advice.draw,
     Body.draw,
+    Ready.draw,
     showMissed,
     lanes,
     goal,

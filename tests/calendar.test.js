@@ -62,11 +62,13 @@ async function walk(browser, width) {
     phone = width < 600,
     problems = [];
   const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
     viewport: { width, height: phone ? 800 : 900 },
     hasTouch: phone,
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
   await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),

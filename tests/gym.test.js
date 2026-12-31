@@ -53,11 +53,13 @@ const gym = (date, more) => ({
   const saved = () => JSON.parse(file);
   const browser = await chromium.launch();
   const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
     viewport: { width: 360, height: 740 },
     hasTouch: true,
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
   await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),

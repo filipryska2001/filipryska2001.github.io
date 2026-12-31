@@ -44,10 +44,12 @@ async function open(change = () => {}, { now = '2026-12-22T13:00:00+01:00', raw,
     hub.sha++;
   };
   const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
     viewport: { width: 375, height: 800 },
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.setFixedTime(new Date(now));
   await ctx.route('https://fonts.googleapis.com/**', (r) => r.abort());
   await ctx.route('https://api.github.com/**', async (route) => {

@@ -63,11 +63,13 @@ async function walk(browser, width) {
     phone = width < 600,
     problems = [];
   const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
     viewport: { width, height: phone ? 800 : 900 },
     hasTouch: phone,
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.setFixedTime(new Date('2026-12-22T13:00:00+01:00'));
   await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),
@@ -148,8 +150,9 @@ async function walk(browser, width) {
   await until('#head', /^Gym A today$/);
   assert.match(await text('#today'), /Tomorrow is an easy run/);
   const tomorrow = '#days [data-day="2026-12-23"]';
-  assert.equal(await page.isVisible(tomorrow + ' .short'), phone);
-  assert.equal(await text(`${tomorrow} .${phone ? 'short' : 'long'}`), phone ? 'Run' : 'Easy 5 km');
+  assert.ok(await page.isVisible(tomorrow + ' .short'));
+  assert.equal(await text(tomorrow + ' .short'), 'Run');
+  assert.match(await page.getAttribute(tomorrow, 'aria-label'), /Easy 5 km/);
   assert.ok(await page.isHidden('#ndone'), 'a gym day offers the sets');
   assert.match(await text('#missed'), /Easy 4 km on Sunday is still open/);
   assert.ok(await page.isHidden('#now'), 'no way back is needed in the current week');

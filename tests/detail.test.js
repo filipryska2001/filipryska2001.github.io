@@ -91,11 +91,13 @@ const run = (date, min, km, hr, more) => ({
   const saved = () => JSON.parse(file);
   const browser = await chromium.launch(),
     ctx = await browser.newContext({
+      reducedMotion: 'reduce',
       viewport: { width: 320, height: 700 },
       timezoneId: 'Europe/Copenhagen',
       locale: 'en-GB',
     }),
     at = (d) => ctx.clock.setFixedTime(new Date(d + 'T13:00:00+01:00'));
+  await require('./show-all')(ctx);
   await at('2026-12-22');
   await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),

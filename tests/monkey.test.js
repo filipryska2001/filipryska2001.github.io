@@ -165,6 +165,7 @@ async function play(browser, seed, only) {
     locale: 'en-GB',
     reducedMotion: 'reduce',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.install({ time: new Date(now()) });
   // The short waits between tries to save would only cost time here.
   await ctx.addInitScript(() => {

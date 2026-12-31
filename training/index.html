@@ -20,30 +20,32 @@
     <link rel="preload" href="fonts/barlow-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=13" />
-    <link rel="stylesheet" href="gym.css?v=13" />
-    <link rel="stylesheet" href="detail.css?v=13" />
-    <link rel="stylesheet" href="charts.css?v=13" />
-    <link rel="stylesheet" href="advice.css?v=13" />
-    <link rel="stylesheet" href="body.css?v=13" />
-    <link rel="stylesheet" href="dusk.css?v=13" />
+    <link rel="stylesheet" href="style.css?v=14" />
+    <link rel="stylesheet" href="gym.css?v=14" />
+    <link rel="stylesheet" href="detail.css?v=14" />
+    <link rel="stylesheet" href="charts.css?v=14" />
+    <link rel="stylesheet" href="advice.css?v=14" />
+    <link rel="stylesheet" href="body.css?v=14" />
+    <link rel="stylesheet" href="dusk.css?v=14" />
+    <link rel="stylesheet" href="views.css?v=14" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=13"></script>
-    <script defer src="plan.js?v=13"></script>
-    <script defer src="charts.js?v=13"></script>
-    <script defer src="coach.js?v=13"></script>
-    <script defer src="gym.js?v=13"></script>
-    <script defer src="detail.js?v=13"></script>
-    <script defer src="advice.js?v=13"></script>
-    <script defer src="arrived.js?v=13"></script>
-    <script defer src="body.js?v=13"></script>
-    <script defer src="review.js?v=13"></script>
-    <script defer src="goal.js?v=13"></script>
-    <script defer src="calendar.js?v=13"></script>
-    <script defer src="app.js?v=13"></script>
-    <script src="store.js?v=13"></script>
+    <script defer src="util.js?v=14"></script>
+    <script defer src="plan.js?v=14"></script>
+    <script defer src="charts.js?v=14"></script>
+    <script defer src="coach.js?v=14"></script>
+    <script defer src="gym.js?v=14"></script>
+    <script defer src="detail.js?v=14"></script>
+    <script defer src="advice.js?v=14"></script>
+    <script defer src="arrived.js?v=14"></script>
+    <script defer src="body.js?v=14"></script>
+    <script defer src="ready.js?v=14"></script>
+    <script defer src="review.js?v=14"></script>
+    <script defer src="goal.js?v=14"></script>
+    <script defer src="calendar.js?v=14"></script>
+    <script defer src="app.js?v=14"></script>
+    <script src="store.js?v=14"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -182,18 +184,37 @@
           <p class="kick">Next training</p>
           <h1 id="head">Loading</h1>
           <p id="nsub"></p>
+          <section class="tile" id="ready" aria-labelledby="readyh" hidden>
+            <h2 id="readyh">Readiness to train</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <div class="rtop">
+              <div id="rring" role="img"><span class="num" id="rnum"></span></div>
+              <p><b id="rword"></b><span id="rhold"></span></p>
+            </div>
+            <ul id="rrows"></ul>
+            <p class="cap">14 mornings and now</p>
+            <div id="rdays"></div>
+            <p class="xt small dim">
+              This is our own estimate, not Garmin's score, which this app cannot read. It compares sleep,
+              heart rate variability, resting heart rate, training, tired body parts and the day before with
+              your own last 30 days. About 75 is a normal day. A hard run, a short night or sore muscles hold
+              it under 60. We chose the weights, so trust how you feel first.
+            </p>
+          </section>
           <div class="tile nx">
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
             <div id="pick">
-              <p id="plabel">Pick the day you want to do it</p>
+              <p id="plabel">Pick a day</p>
               <div id="days" class="days" role="group" aria-labelledby="plabel">
                 <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               </div>
             </div>
+            <ul id="nsteps" aria-label="The workout"></ul>
             <div class="nact">
               <button class="main" id="nopen">See the workout</button><span id="nsets"></span
               ><button id="ndone">I did this</button><span id="nst"></span>
             </div>
-            <p id="today"></p>
+            <p id="today" class="xt"></p>
             <div id="missed" hidden></div>
           </div>
           <a class="tile" id="mini" href="#body" hidden></a>
@@ -204,17 +225,19 @@
           <button id="reread" type="button" hidden>Update now</button>
         </div>
       </header>
+      <h1 id="vh" hidden></h1>
       <div id="train">
         <main id="ghost" aria-hidden="true">
           <div class="card"></div>
           <div class="card"></div>
         </main>
         <main id="main" hidden>
-          <section class="figs" id="figs" aria-label="Key figures"></section>
-          <section class="card s7" id="advice" aria-labelledby="advh">
+          <section class="figs off" id="figs" data-v="trends" aria-label="Key figures"></section>
+          <section class="card s5" data-v="train" id="advice" aria-labelledby="advh">
             <h2 id="advh">Advice for today <small id="advd"></small></h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
             <div class="do" id="do"></div>
-            <p class="lead" id="lead"></p>
+            <p class="lead xt" id="lead"></p>
             <div class="coach">
               <div>
                 <h3>Going well</h3>
@@ -226,10 +249,12 @@
               </div>
             </div>
             <div class="btns" id="cmore"><button aria-expanded="false">Show more</button></div>
-            <p class="dim small" id="basis"></p>
+            <p class="dim small xt" id="basis"></p>
           </section>
-          <section class="card s5">
-            <h2>Training time per week</h2>
+          <section class="card s7" data-v="train trends">
+            <h2>Training, hours a week</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <p class="stat" id="wstat"></p>
             <p class="dim take" id="wsub"></p>
             <div class="leg">
               <span><i style="background: var(--run)"></i>Running</span
@@ -237,12 +262,23 @@
               ><span id="woth"><i style="background: var(--oth)"></i>Other</span
               ><span><i class="dash"></i><span id="wgoal">Goal</span></span>
             </div>
-            <p class="cap" id="wcap"></p>
+            <p class="cap xt" id="wcap"></p>
             <div class="bars" id="bars"></div>
             <div class="xl" id="barx" aria-hidden="true"></div>
             <p class="read" id="bars-read"></p>
           </section>
-          <section class="card week">
+          <section class="card s5 off" data-v="trends">
+            <h2>VO2 max</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <p class="stat" id="vstat"></p>
+            <p class="dim take" id="vsub"></p>
+            <p class="cap xt" id="vcap">
+              Higher is better. The numbers are your best, lowest and latest, and most month ends.
+            </p>
+            <svg id="vo2"></svg>
+            <p class="read" id="vo2-read"></p>
+          </section>
+          <section class="card week off" data-v="plan">
             <div class="wk">
               <h2 id="wkname" aria-live="polite">This week</h2>
               <div class="seg" role="group" aria-label="Show">
@@ -255,25 +291,27 @@
               ><button id="next7" aria-label="Next week">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
               </button>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
             </div>
             <div id="lanes"></div>
-            <p id="calhint" class="dim small" hidden>
+            <p id="calhint" class="dim small xt" hidden>
               <span class="mouse">Drag a training to another day.</span
               ><span class="finger">Hold a training for a moment, then drag it to another day.</span> Hold it
               on an arrow at the top to go further.
             </p>
-            <p id="goal" class="dim" hidden></p>
+            <p id="goal" class="dim xt" hidden></p>
           </section>
-          <section class="card s7">
-            <h2>When you sleep</h2>
+          <section class="card s7 off" data-v="trends">
+            <h2>Sleep, hours a night</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
             <p class="dim take" id="ssub"></p>
             <div id="nbox">
               <div class="leg">
-                <span><i style="background: var(--gym)"></i>Asleep by 23:30</span
-                ><span><i style="background: var(--oth)"></i>Later than 23:30</span
-                ><span id="ngap"><i class="gap"></i>Gap: awake 15 min or more</span>
+                <span><i style="background: var(--gym)"></i>By 23:30</span
+                ><span><i style="background: var(--oth)"></i>Later</span
+                ><span id="ngap"><i class="gap"></i>Awake</span>
               </div>
-              <p class="cap" id="ncap"></p>
+              <p class="cap xt" id="ncap"></p>
               <div id="navg"></div>
               <div id="nights"></div>
               <div class="xl" id="nx" aria-hidden="true"></div>
@@ -281,18 +319,10 @@
               <button type="button" id="nold" hidden></button>
             </div>
           </section>
-          <section class="card s5">
-            <h2>VO2 max</h2>
-            <p class="dim take" id="vsub"></p>
-            <p class="cap" id="vcap">
-              Higher is better. The numbers are your best, lowest and latest, and most month ends.
-            </p>
-            <svg id="vo2"></svg>
-            <p class="read" id="vo2-read"></p>
-          </section>
-          <section class="card s5">
+          <section class="card s5 off" data-v="trends">
             <h2>Your lifts</h2>
-            <p class="dim small" id="lnote"></p>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <p class="dim small xt" id="lnote"></p>
             <table class="lifts" role="table">
               <thead role="rowgroup">
                 <tr role="row">
@@ -304,13 +334,31 @@
               <tbody id="lifts" role="rowgroup"></tbody>
             </table>
           </section>
-          <section class="card s4 log2">
+          <section class="card s7 off" data-v="plan" aria-labelledby="wh2">
+            <h2 id="wh2">How much time this week?</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <div class="pills" id="wtime"></div>
+            <p class="cap" id="wdid"></p>
+            <ol class="rows" id="wlist"></ol>
+            <p class="xt small dim">
+              The most useful training comes first. Leave two days between hard runs, and no heavy leg work
+              the day before intervals. With a run and gym on one day, run first and lift later.
+            </p>
+          </section>
+          <section class="card s5 off" data-v="plan">
+            <h2>Ready for what comes next?</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <ul class="rows" id="wnext"></ul>
+            <h2 class="sub">Get more out of the gym</h2>
+            <ul class="tips" id="wgym"></ul>
+          </section>
+          <section class="card s7 log2 off" data-v="plan">
             <h2>Training log</h2>
             <ul class="log" id="list"></ul>
             <div class="btns"><button id="more">Show more</button></div>
           </section>
-          <section class="card s3 log2">
-            <h2>What changed in the plan</h2>
+          <section class="card s5 log2 off" data-v="plan">
+            <h2>Changes in the plan</h2>
             <ul class="log" id="changes"></ul>
             <div class="btns"><button id="older">Show more</button></div>
           </section>
@@ -327,67 +375,50 @@
               </div>
               <div id="bfig"></div>
               <p class="key">
-                <span><i class="f0"></i>Fresh, under 25</span><span><i class="f1"></i>A little tired</span
-                ><span><i class="f2"></i>Tired, 50 and up</span
-                ><span><i class="f3"></i>Very tired, 70 and up</span>
+                <span><i class="f0"></i>Fresh</span><span><i class="f1"></i>25+</span
+                ><span><i class="f2"></i>50+</span><span><i class="f3"></i>70+</span
+                ><span id="bown"><i class="you"></i>Your answer</span>
               </p>
-              <label for="bday" class="mut">Drag to see another day</label>
-              <input type="range" id="bday" />
+              <input type="range" id="bday" aria-label="Show another day" />
               <p class="mut" id="bon"></p>
             </div>
             <div class="cc c4">
-              <h2>Tiredness by body part</h2>
-              <p class="mut">0 is fresh, 100 is as tired as it gets. This is an estimate.</p>
+              <h2>Tired, 0 to 100</h2>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <p class="xt small dim">
+                An estimate. Your watch does not measure muscles, so this is worked out from your trainings:
+                runs by easy, middle and hard minutes, gym by sets. Half is gone after about 24 hours for runs
+                and 30 for gym. We chose these numbers, so trust your body first. If you feel more tired than
+                the estimate, your own answer counts.
+              </p>
               <ul id="bparts"></ul>
             </div>
-            <div class="cc c3">
-              <h2>How do your muscles really feel?</h2>
-              <p class="mut">
-                Tap a body part until it fits. If you feel more tired than the estimate, your own answer
-                counts. It is for today only.
-              </p>
-              <div class="pills" id="bfeel"></div>
-              <p id="bsay" role="status"></p>
-              <button id="bsave" hidden>Save how I feel</button>
-            </div>
-            <div class="cc" id="btip" hidden></div>
-            <div class="cc c8">
-              <h2>The days around today</h2>
-              <p class="mut">Tiredness at 20:00. Coming days follow your plan.</p>
-              <div class="scr" tabindex="0" role="region" aria-label="Tiredness per day">
-                <table id="bheat"></table>
+            <div class="c3 stack">
+              <div class="cc" id="btip" hidden></div>
+              <div class="cc" id="bask">
+                <h2>How do you feel?</h2>
+                <p class="mut" id="bmine"></p>
+                <div class="btns">
+                  <button data-open aria-expanded="false" id="bopen">Tap in soreness</button>
+                  <button id="bclear" hidden>Clear</button>
+                </div>
+                <div class="pills xt" id="bfeel"></div>
+                <p id="bsay" role="status"></p>
+                <button id="bsave" hidden>Save how I feel</button>
+              </div>
+              <div class="cc" id="blegs">
+                <h2>Legs, next 7 days</h2>
+                <div id="blegbars"></div>
               </div>
             </div>
-            <div class="cc c4">
-              <h2>How the estimate works</h2>
-              <p>
-                Your watch does not measure muscles, so this is worked out from your trainings. Runs count by
-                easy, middle and hard minutes, most for the calves and thighs. Gym sessions count by the sets
-                you logged, or else the sets in the plan. A gym session outside the plan counts as an average
-                one.
-              </p>
-              <p style="margin-top: 10px">
-                Half of the tiredness is gone after about 24 hours for runs and 30 hours for gym. We chose
-                these numbers to fit the usual two to three days of recovery. They are not fitted to you, so
-                trust your body first.
-              </p>
-            </div>
-          </div>
-        </section>
-        <section id="v-plan" hidden>
-          <h1 id="wh2"></h1>
-          <div class="cg">
-            <div class="cc c7">
-              <h2>How much time do you have?</h2>
-              <p class="mut" id="wdid"></p>
-              <div class="pills" id="wtime"></div>
-              <ol class="its" id="wlist"></ol>
-            </div>
-            <div class="cc c5">
-              <h2>Are you ready for what comes next?</h2>
-              <ul class="its" id="wnext"></ul>
-              <h2 style="margin-top: 22px">Get more out of the gym</h2>
-              <ul class="its" id="wgym"></ul>
+            <div class="cc xtable" id="btable">
+              <button data-open aria-expanded="false">All body parts, day by day</button>
+              <div class="xt">
+                <p class="mut">At 20:00. Coming days follow your plan.</p>
+                <div class="scr" tabindex="0" role="region" aria-label="Tiredness per day">
+                  <table id="bheat"></table>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -397,82 +428,114 @@
             <div class="cc">
               <h2>The steps</h2>
               <div id="yblocks"></div>
+              <div id="yshow"></div>
             </div>
-            <div class="cc c7">
+            <div class="cc c8">
               <h2>Your goals</h2>
-              <table id="ygoals"></table>
-              <p class="mut" id="ynote" style="margin-top: 10px"></p>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <ul id="ygoals"></ul>
+              <p class="mut xt" id="ynote"></p>
             </div>
-            <div class="cc c5">
-              <h2>How to see if it works</h2>
-              <p>
-                Run a 5 km test about every three months, after a lighter week. In the gym, log your sets.
-              </p>
-              <p style="margin-top: 10px">
-                If two tests in a row do not improve, change one thing: more sleep first, then calmer easy
-                runs, then one more set per muscle.
-              </p>
-              <p style="margin-top: 10px">
-                Make about every fourth week lighter, with a third fewer sets and shorter runs. That is common
-                coaching practice, not something studies have settled.
-              </p>
+            <div class="cc c4">
+              <h2>Is it working?</h2>
+              <ul class="tips">
+                <li>
+                  <details>
+                    <summary>5 km test, every 3 months</summary>
+                    <p>
+                      Run it after a lighter week. If two tests in a row do not improve, change one thing:
+                      more sleep first, then calmer easy runs, then one more set per muscle.
+                    </p>
+                  </details>
+                </li>
+                <li>
+                  <details>
+                    <summary>Write down your sets</summary>
+                    <p>Then you see your strength grow.</p>
+                  </details>
+                </li>
+                <li>
+                  <details>
+                    <summary>Every fourth week lighter</summary>
+                    <p>
+                      A third fewer sets and shorter runs. That is common coaching practice, not something
+                      studies have settled.
+                    </p>
+                  </details>
+                </li>
+              </ul>
             </div>
           </div>
         </section>
         <section id="v-safe" hidden>
-          <h1>No plan can rule out an injury. <em>These habits lower the risks we know about.</em></h1>
+          <h1>Train without getting hurt. <em>Pain means stop.</em></h1>
           <div class="cg">
+            <div class="cc c4">
+              <h2>Longest next run</h2>
+              <p class="num" id="scap"></p>
+              <div id="scbar"></div>
+              <p class="mut" id="scapt"></p>
+            </div>
+            <div class="cc c4">
+              <h2>Next hard run</h2>
+              <p class="num" id="shard"></p>
+              <p class="mut" id="shardt"></p>
+            </div>
+            <div class="cc c4">
+              <h2>Your last 7 nights</h2>
+              <p class="num" id="sbed"></p>
+              <div id="sdots"></div>
+            </div>
             <div class="cc c7">
-              <h2>Your rules</h2>
-              <ul class="its" id="slist"></ul>
-            </div>
-            <div class="cc c5">
-              <h2>How far can the next run be?</h2>
-              <p id="scap"></p>
-              <p id="scapt"></p>
-            </div>
-            <div class="cc">
-              <h2>If something hurts</h2>
-              <div class="light">
-                <div style="border-color: var(--f1)">
+              <h2>If something hurts, 0 to 10</h2>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <div class="pain">
+                <div class="p1">
+                  <b>0–2</b>
                   <h3>Go on</h3>
-                  <p>
-                    Normal soreness on both sides, or pain of 0 to 2 out of 10. It is better the next morning.
-                  </p>
                 </div>
-                <div style="border-color: var(--f2)">
+                <div class="p2">
+                  <b>3–4</b>
                   <h3>Do less</h3>
-                  <p>
-                    3 to 4 out of 10, or stiff the next morning. Halve the training, keep it easy, and skip
-                    what causes it.
-                  </p>
                 </div>
-                <div style="border-color: var(--f3)">
+                <div class="p3">
+                  <b>5–10</b>
                   <h3>Stop</h3>
-                  <p>
-                    5 or more, a sharp pain, swelling, a limp, or pain in one exact spot on a bone. Rest, and
-                    see a doctor or physiotherapist.
-                  </p>
                 </div>
               </div>
-              <p class="mut" style="margin-top: 12px">
-                These limits are ours and careful on purpose. In a study of
-                <a
-                  href="https://search.pedro.org.au/search-results/record-detail/18389"
-                  target="_blank"
-                  rel="noopener"
-                  >38 people with Achilles pain</a
-                >, those who kept running with pain checks recovered as well as those who paused. That does
-                not cover other injuries. With chest pain, fainting or unusual breathlessness, stop and call
-                112. This is general advice, not medical advice.
-              </p>
+              <p class="sos">Chest pain, fainting or unusual breathlessness: stop and call 112.</p>
+              <div class="xt small">
+                <p>
+                  <b>Go on:</b> normal soreness on both sides, better the next morning. <b>Do less:</b> also
+                  when you are stiff the next morning. Halve the training and skip what causes it.
+                  <b>Stop:</b> also with a sharp pain, swelling, a limp, or pain in one exact spot on a bone.
+                  See a doctor or physiotherapist.
+                </p>
+                <p class="dim">
+                  These limits are ours and careful on purpose. In a study of
+                  <a
+                    href="https://search.pedro.org.au/search-results/record-detail/18389"
+                    target="_blank"
+                    rel="noopener"
+                    >38 people with Achilles pain</a
+                  >, those who kept running with pain checks recovered as well as those who paused. That does
+                  not cover other injuries. This is general advice, not medical advice.
+                </p>
+              </div>
+            </div>
+            <div class="cc c5">
+              <h2>Your rules</h2>
+              <ul class="tips" id="slist"></ul>
             </div>
           </div>
         </section>
       </main>
       <nav id="tabs" aria-label="Views">
         <a href="#train" aria-current="page"
-          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19l6-10 4 6 3-4 5 8z" /></svg>Training</a
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 7v5l3 2" /></svg
+          >Today</a
         >
         <a href="#body"
           ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -484,7 +547,11 @@
           ><svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="4" y="5" width="16" height="15" rx="3" />
             <path d="M4 10h16M9 3v4M15 3v4" /></svg
-          >Week</a
+          >Plan</a
+        >
+        <a href="#trends"
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M10 20V9M15 20v-5M20 20V5" /></svg
+          >Trends</a
         >
         <a href="#year"
           ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-7 4 4 7-10M15 6h5v5" /></svg>Year</a

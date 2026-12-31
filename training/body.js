@@ -351,17 +351,18 @@ const Body = (() => {
   ];
 
   const tone = (v) => (v >= VERY ? 'f3' : v >= TIRED ? 'f2' : v >= FRESH ? 'f1' : 'f0');
-  function figure(L, F, name) {
+  // own = the parts where your own answer counts. They get a white edge.
+  function figure(L, F, name, own = []) {
     const half =
       `<path class="sil" d="${SIL}"/>` +
       L.map(
         ([d, m]) =>
-          `<path class="${m ? tone(F[m]) : 'non'}" d="${d}">${m ? `<title>${m}: ${F[m]} of 100</title>` : ''}</path>`,
+          `<path class="${m ? tone(F[m]) + (own.includes(m) ? ' own' : '') : 'non'}" d="${d}">${m ? `<title>${m}: ${F[m]} of 100${own.includes(m) ? ', your answer' : ''}</title>` : ''}</path>`,
       ).join('');
     return `<svg viewBox="22 2 156 448" role="img" aria-label="${name} of the body, coloured by tiredness"><ellipse class="non" cx="100" cy="35" rx="18" ry="24"/>${half}<g transform="matrix(-1 0 0 1 200 0)">${half}</g><text x="100" y="445" text-anchor="middle">${name}</text></svg>`;
   }
 
-  const VIEWS = ['train', 'body', 'plan', 'year', 'safe'],
+  const VIEWS = ['train', 'body', 'plan', 'trends', 'year', 'safe'],
     WORDS = ['fine', 'a bit sore', 'sore', 'painful'],
     BACK = 7,
     AHEAD = 14,
@@ -369,13 +370,23 @@ const Body = (() => {
   let view = 'train',
     sel = null, // a day you picked with the slider, or null for right now
     feel = {},
-    dirty = false;
+    dirty = false,
+    at = -1; // the step of the year you tapped
   const why = (k) =>
       k
         ? `<span class="why">${E(STUDIES[k][0])} <a href="${E(STUDIES[k][2])}" target="_blank" rel="noopener">${E(STUDIES[k][1])}</a></span>`
         : '<span class="why">Common coaching practice.</span>',
-    item = (t, x, k, r = '') =>
-      `<li><h3>${E(t)}${r ? `<span>${E(r)}</span>` : ''}</h3><p>${E(x)}</p>${k === undefined ? '' : why(k)}</li>`,
+    // A few words, and the rest with a tap.
+    tip = (t, x, k) =>
+      `<li><details><summary>${E(t)}</summary><p>${E(x)}</p>${k === undefined ? '' : why(k)}</details></li>`,
+    // Name, bar and number on one line, and what is behind it in the opened card.
+    row = (name, pct, end, cls, more) =>
+      `<li class="${cls}"><span>${E(name)}</span><i><b style="width:${Math.max(3, Math.min(100, pct))}%"></b></i><strong>${E(end)}</strong>${more ? `<p class="xt small dim">${more}</p>` : ''}</li>`,
+    // The parts where what you said is more than the estimate.
+    mine = (list, at, says) => {
+      const E0 = tired(list, at);
+      return PARTS.filter((m) => (FEEL[says[m]] || 0) > E0[m]);
+    },
     long = (d) => fd(d, { day: 'numeric', month: 'long' }),
     full = (d) => fd(d, { weekday: 'long', day: 'numeric', month: 'long' }),
     names = (L) =>
@@ -393,11 +404,18 @@ const Body = (() => {
       list = loads(S.plan, S.acts, now),
       mineNow = real ? feel : {},
       F = tired(list, at, mineNow),
+      own = mine(list, at, mineNow),
       sorted = [...PARTS].sort((a, b) => F[b] - F[a]),
       hot = sorted.filter((m) => F[m] >= TIRED),
       warm = sorted.filter((m) => F[m] >= FRESH),
       be = real ? ['is', 'are'] : sel > t ? ['will be', 'will be'] : ['was', 'were'];
-    if (hot.length) {
+    if (own.length && own.length >= warm.length - 1)
+      head(
+        'bh',
+        `You said ${own.length === PARTS.length ? 'your whole body' : names(own.slice(0, 3)).toLowerCase() + (own.length > 3 ? ` and ${own.length - 3} more` : '')} ${own.length === PARTS.length || one(own) ? 'is' : 'are'} ${['', 'a bit sore', 'sore', 'painful'][Math.max(...own.map((m) => feel[m]))]}.`,
+        `The estimate alone says ${Math.max(...own.map((m) => tired(list, at)[m]))} or less.`,
+      );
+    else if (hot.length) {
       const top = hot.slice(0, 3),
         cool = PARTS.length - warm.length;
       head(
@@ -415,28 +433,29 @@ const Body = (() => {
         `No body part ${be[0]} really tired.`,
         `${names(warm.slice(0, 3))} ${be[one(warm) ? 0 : 1]} a little tired.`,
       );
-    else head('bh', `Your whole body ${be[0]} fresh.`, 'All of it is under 25 of 100.');
+    else head('bh', `Your whole body ${be[0]} fresh.`, '');
     $('bwhen').textContent = real ? 'Right now' : full(sel);
     $('bnow').setAttribute('aria-pressed', real);
-    $('bfig').innerHTML = figure(FR, F, 'Front') + figure(BK, F, 'Back');
+    $('bfig').innerHTML = figure(FR, F, 'Front', own) + figure(BK, F, 'Back', own);
+    $('bown').hidden = !own.length;
     const d = real ? t : sel,
       on = list.filter((s) => s.date === d).map((s) => s.title + (s.plan ? ' (planned)' : ''));
     $('bday').value = gap(t, d);
     $('bday').setAttribute('aria-valuetext', full(d));
     $('bon').textContent =
-      (on.length ? on.join(', ') : 'No training') +
-      ` on ${full(d)}.` +
-      (d > t ? ' This is the estimate for 20:00, if you follow your plan.' : '');
+      `${fd(d, { weekday: 'short', day: 'numeric', month: 'short' })}: ` +
+      (on.length ? on.join(', ') : 'no training') +
+      (d > t ? '. Estimate for 20:00.' : '');
     const wait = (m) => {
       const h = F[m] < FRESH ? 0 : ready(list, at, m, mineNow);
       return !h
         ? ''
-        : `<small>Fresh in about ${h < 36 ? h + (h === 1 ? ' hour' : ' hours') : h > 168 ? 'a week or more' : Math.round(h / 24) + ' days'}</small>`;
+        : `<small>fresh in ${h < 36 ? h + ' h' : h > 168 ? 'a week+' : Math.round(h / 24) + ' days'}</small>`;
     };
     $('bparts').innerHTML = sorted
       .map(
         (m) =>
-          `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong>${wait(m)}</li>`,
+          `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong>${own.includes(m) ? `<small class="you">you: ${WORDS[feel[m]]}</small>` : wait(m)}</li>`,
       )
       .join('');
 
@@ -449,27 +468,41 @@ const Body = (() => {
           `<tr><th scope="row">${m}</th>${H.map((f) => `<td class="${tone(f[m])}">${f[m]}</td>`).join('')}</tr>`,
       ).join('');
 
+    // The most tired leg muscle on each evening ahead.
+    $('blegbars').innerHTML = [...Array(7)]
+      .map((_, i) => {
+        const x = add(t, i),
+          f = tired(list, evening(x)),
+          v = Math.max(...LEG.map((m) => f[m]));
+        return `<span${i ? '' : ' class="on"'}><b>${v}</b><i class="${tone(v)}" style="height:${Math.max(3, v)}%"></i><small>${i ? fd(x, { weekday: 'short' }) : 'Today'}</small></span>`;
+      })
+      .join('');
     const row = streak(list, now),
       fix = row && relief(S.plan, S.acts, now, row);
     $('btip').hidden = !row;
     if (row)
       $('btip').innerHTML =
-        `<h2>${row.days.length} days in a row with very tired ${row.m === 'Quads' ? 'thighs' : row.m.toLowerCase()}</h2><p>That is from ${long(row.days[0])} to ${long(row.days.at(-1))}, because hard runs and leg work are close together.` +
+        `<h2>Tired ${row.m === 'Quads' ? 'thighs' : row.m.toLowerCase()}, ${row.days.length} days in a row</h2><p class="mut">${fd(row.days[0])} to ${fd(row.days.at(-1))}</p>` +
         (fix
-          ? ` ${E(fix.p.title)} on ${long(fix.p.date)} is the best one to ${fix.to ? `move, to ${long(fix.to)}` : 'leave out'}.</p><button data-s="${E(fix.id)}">Open ${E(fix.p.title)}</button>`
-          : ' Keep the easy days really easy.</p>');
+          ? `<p>${fix.to ? `Move ${E(fix.p.title)} to ${fd(fix.to, { weekday: 'short', day: 'numeric', month: 'short' })}?` : `Leave out ${E(fix.p.title)} on ${fd(fix.p.date)}?`}</p><button data-s="${E(fix.id)}">Open ${E(fix.p.title)}</button>`
+          : '<p>Keep the easy days really easy.</p>');
   }
   // The small one on the first page: the same body, and what is most tired.
   function drawMini() {
     const now = Date.now(),
-      F = tired(loads(S.plan, S.acts, now), now, feel),
-      top = [...PARTS].sort((a, b) => F[b] - F[a]).slice(0, 4),
+      list = loads(S.plan, S.acts, now),
+      F = tired(list, now, feel),
+      own = mine(list, now, feel),
+      top = [...PARTS].sort((a, b) => F[b] - F[a]).slice(0, 7),
       n = PARTS.filter((m) => F[m] < FRESH).length;
     $('mini').hidden = !S.app.size;
     $('mini').innerHTML =
-      `<h2>Your body right now</h2><div class="mfig" aria-hidden="true">${figure(FR, F, 'Front')}${figure(BK, F, 'Back')}</div>` +
-      `<p class="mnum"><span class="num">${n}<small> of ${PARTS.length}</small></span> body parts are fresh</p>` +
-      `<ul>${top.map((m) => `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong></li>`).join('')}</ul>`;
+      `<h2>Your body</h2><div class="mfig" aria-hidden="true">${figure(FR, F, 'Front', own)}${figure(BK, F, 'Back', own)}</div>` +
+      `<p class="mnum"><span class="num">${n}<small> of ${PARTS.length}</small></span>parts fresh</p>` +
+      `<ul>${top.map((m) => `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong></li>`).join('')}</ul>` +
+      (own.length
+        ? `<p class="mown"><i class="you"></i>${own.length === 1 ? 'Your own answer' : own.length + ' are your own answers'}</p>`
+        : '');
   }
   function drawFeel() {
     $('bfeel').innerHTML = PARTS.map(
@@ -477,12 +510,17 @@ const Body = (() => {
         `<button data-feel="${m}" class="${feel[m] ? 'f' + feel[m] : ''}">${m}: ${WORDS[feel[m] || 0]}</button>`,
     ).join('');
     $('bsave').hidden = !dirty;
+    const said = Object.values(feel).filter(Boolean).length;
+    $('bmine').textContent = said
+      ? `${said} answer${said > 1 ? 's' : ''}, for today only`
+      : 'Your answer beats the estimate.';
+    $('bclear').hidden = !said;
     const v = Math.max(0, ...Object.values(feel));
     $('bsay').textContent =
       v === 3
-        ? 'Skip training that loads the painful part today, and read "If something hurts" under Safety.'
+        ? 'Skip training that loads it. See Safety.'
         : v === 2
-          ? 'Train other body parts today, or keep it easy.'
+          ? 'Train other parts, or keep it easy.'
           : '';
   }
 
@@ -548,7 +586,7 @@ const Body = (() => {
           G[1]
             ? `After that: ${G[1].title}, ${wd(G[1].date)}. It takes most muscles past the useful minimum for a week.`
             : 'It takes most muscles past the useful minimum for a week.',
-          'sets',
+          '',
         ],
         more: [
           'One more easy run',
@@ -558,24 +596,19 @@ const Body = (() => {
       },
       L = WEEKS[v],
       sum = A.reduce((s, a) => s + (+a.min || 0), 0);
-    head(
-      'wh2',
-      `${hm(+v)} this week.`,
-      `${['', '', 'Two', 'Three', 'Four', 'Five'][L.length]} trainings, the most important first.`,
-    );
     $('wtime').innerHTML = Object.keys(WEEKS)
       .map((k) => `<button data-time="${k}" aria-pressed="${k === v}">${hm(+k)}</button>`)
       .join('');
-    $('wdid').textContent = A.length
-      ? `You have trained ${hm(sum)} since Monday.`
-      : 'No trainings yet since Monday.';
-    $('wlist').innerHTML =
-      L.map((k) => item(T[k][0], T[k][1], T[k][2], did[k] ? 'Done this week' : MIN[k] + ' min')).join('') +
-      item(
-        'How to spread them',
-        'Leave two days between hard runs, and no heavy leg work the day before intervals. With a run and gym on one day, run first and lift later.',
-        'day',
-      );
+    $('wdid').textContent = `${hm(sum)} done since Monday`;
+    $('wlist').innerHTML = L.map((k) =>
+      row(
+        T[k][0],
+        (MIN[k] / 45) * 100,
+        did[k] ? '✓' : MIN[k] + ' min',
+        (did[k] ? 'did ' : '') + (/gym|short/.test(k) ? 'gym' : 'run'),
+        E(T[k][1]) + (T[k][2] ? why(T[k][2]) : ''),
+      ),
+    ).join('');
     const list = loads(S.plan, S.acts, now);
     $('wnext').innerHTML =
       P.slice(0, 3)
@@ -585,36 +618,40 @@ const Body = (() => {
             m = (
               p.kind === 'gym' ? ['Quads', 'Glutes', 'Back', 'Chest'] : ['Calves', 'Quads', 'Hamstrings']
             ).reduce((a, b) => (F[b] > F[a] ? b : a));
-          return item(
+          return row(
             p.title,
+            F[m],
+            F[m],
+            tone(F[m]),
             F[m] >= TIRED
-              ? `Your ${m.toLowerCase()} may still be tired by then (${F[m]} of 100). ${p.kind === 'gym' ? 'Take a little less weight, or move it a day.' : p.hard ? 'Move it a day if your legs feel heavy.' : 'Keep it really slow.'}`
-              : `You should be ready for it. Most tired by then: ${m.toLowerCase()}, ${F[m]} of 100.`,
-            undefined,
-            fd(p.date, { weekday: 'short', day: 'numeric', month: 'short' }),
+              ? `Your ${m.toLowerCase()} may still be tired. ${p.kind === 'gym' ? 'Take a little less weight, or move it a day.' : p.hard ? 'Move it a day if your legs feel heavy.' : 'Keep it really slow.'}`
+              : 'You should be ready for it.',
+          ).replace(
+            '</span>',
+            `<small>${fd(p.date, { weekday: 'short', day: 'numeric', month: 'short' })}, ${m.toLowerCase()}</small></span>`,
           );
         })
-        .join('') || '<li><p>Nothing is planned yet. You can add four weeks under Training.</p></li>';
+        .join('') || '<li><p>Nothing is planned yet.</p></li>';
     const calf = G.some((p) => setsOf(p).some(([n]) => /calf|calves/i.test(n)));
     $('wgym').innerHTML =
       (calf
         ? ''
-        : item(
+        : tip(
             'Add calf raises',
             'Three sets of 10 to 15 on one leg, in the breaks of another exercise. It costs almost no time. Your plan has no calf work, and running loads the calves the most.',
             'calf',
           )) +
-      item(
+      tip(
         'Stop before your limit',
         'End each set when you could still do one or two good reps. Then your legs are ready for the next run sooner.',
         'fail',
       ) +
-      item(
+      tip(
         'Go heavy on one lift',
         'Once your technique is steady, do the first exercise with a weight you can lift 4 to 6 times.',
         'heavy',
       ) +
-      item(
+      tip(
         'Pair the small exercises',
         'Do two small exercises in turns to save time. Keep full breaks for squats, deadlifts and bench press.',
         'sets',
@@ -630,24 +667,35 @@ const Body = (() => {
       cur = B.find((b) => t.slice(0, 7) >= b.from && t.slice(0, 7) <= b.to);
     head(
       'yh',
-      `Your ${year}, one step at a time.`,
-      cur ? `Now: ${cur.name.toLowerCase()}.` : B[0] ? `It starts with: ${B[0].name.toLowerCase()}.` : '',
+      `Your ${year}.`,
+      cur ? `Now: ${cur.name.toLowerCase()}.` : B[0] ? `First step: ${B[0].name.toLowerCase()}.` : '',
     );
-    const month = (m) => fd(m + '-01', { month: 'long' });
-    $('yblocks').innerHTML =
-      B.map(
-        (b) =>
-          `<div${b === cur ? ' class="cur"' : ''}><h3>${E(b.name)}</h3><p class="mut">${month(b.from)} to ${month(b.to)}${b === cur ? ', you are here' : ''}</p><ul>${b.list.map((x) => `<li>${E(x)}</li>`).join('')}</ul></div>`,
-      ).join('') || '<p>There are no goals for the year yet. Ask Claude to write them.</p>';
-    $('ygoals').innerHTML = (C.goals || []).length
-      ? `<tr><th scope="col">What</th><th scope="col">${year - 1}</th><th scope="col">Now</th><th scope="col">Goal</th></tr>` +
-        C.goals
-          .map(
-            (g) =>
-              `<tr><th scope="row">${E(g.what)}</th><td>${E(g.was)}</td><td>${E(now[g.key] || g.now || '–')}</td><td><b>${E(g.goal)}</b></td></tr>`,
-          )
-          .join('')
-      : '';
+    const m = (x) => D(x + '-01').getMonth(),
+      pick = B[at] || cur || B[0],
+      day =
+        t.slice(0, 4) === String(year)
+          ? (gap(year + '-01-01', t) / 365) * 100
+          : t < year + '-01-01'
+            ? 0
+            : 100;
+    $('yblocks').innerHTML = B.length
+      ? `<div class="tl">${B.map((b, i) => `<button data-block="${i}" aria-pressed="${b === pick}" style="flex:${m(b.to) - m(b.from) + 1}"><b>${E(b.name)}</b><small>${fd(b.from + '-01', { month: 'short' })}–${fd(b.to + '-01', { month: 'short' })}</small></button>`).join('')}</div><div class="tm" style="--x:${day}%"><i></i><span>${day ? 'Today' : 'Starts ' + fd(year + '-01-01')}</span></div>`
+      : '<p>There are no goals for the year yet. Ask Claude to write them.</p>';
+    $('yshow').innerHTML = pick ? `<ul>${pick.list.map((x) => `<li>${E(x)}</li>`).join('')}</ul>` : '';
+    // Where last year ended, where you are now, and the goal at the end of the bar.
+    const part = (x) => {
+      const r = /^(\d+) of (\d+)/.exec(x || ''),
+        p = /^(\d+)%/.exec(x || '');
+      return r ? r[1] / r[2] : p ? p[1] / 100 : /^all/i.test(x || '') ? 1 : /^\d+$/.test(x || '') ? +x : null;
+    };
+    $('ygoals').innerHTML = (C.goals || [])
+      .map((g) => {
+        const v = now[g.key] || g.now || '',
+          [a, b, z] = [g.was, v, g.goal].map(part),
+          pc = (x) => Math.min(100, (x / z) * 100);
+        return `<li><span>${E(g.what)}</span>${z ? `<i><b class="was" style="width:${pc(a || 0)}%"></b>${b == null ? '' : `<b style="width:${pc(b)}%"></b>`}</i>` : '<i class="none"></i>'}<small>${year - 1}: ${E(g.was)}${v ? ` · now: ${E(v)}` : ''}</small><strong>${E(g.goal)}</strong></li>`;
+      })
+      .join('');
     $('ynote').textContent = C.note || '';
   }
 
@@ -665,40 +713,47 @@ const Body = (() => {
       N = (S.app.get('series')?.nights || []).filter((n) => n.d <= t && gap(n.d, t) < 7 && +n.h > 0),
       low = N.filter((n) => +n.h < 6).length,
       cap = (Math.floor(far * 11 + 1e-6) / 10).toFixed(1);
-    $('scap').textContent = far ? `Up to ${cap} km` : 'Start short';
+    $('scap').innerHTML = far ? `${cap}<small> km</small>` : 'Start short';
+    $('scbar').innerHTML = far ? `<i style="width:${(far / (far * 1.1)) * 100}%"></i>` : '';
     $('scapt').textContent =
       off >= 14
-        ? `Your last run was ${off} days ago. Start with about half of your usual distance, all easy, and leave out intervals for a week. This is a careful habit, not a tested rule.`
+        ? `${off} days without a run: start with half, all easy.`
         : far
-          ? `Your longest run of the past 30 days was ${far.toFixed(1)} km. This is a limit, not a goal.`
-          : 'There is no run from the past 30 days, so begin with 20 to 30 easy minutes.';
+          ? `Longest in 30 days: ${far.toFixed(1)} km`
+          : '20 to 30 easy minutes';
+    $('shard').textContent =
+      !hard || !free ? 'Any day' : fd(free, { weekday: 'short', day: 'numeric', month: 'short' });
+    $('shardt').textContent = hard ? `Last one ${fd(hard.date)}. Two days between.` : 'No hard runs yet';
+    $('sbed').innerHTML = N.length ? `${N.length - low}<small> of ${N.length} over 6 hours</small>` : '–';
+    $('sdots').innerHTML = N.map(
+      (n) =>
+        `<span class="${+n.h < 6 ? 'bad' : ''}"><b>${(+n.h).toFixed(1)}</b><small>${fd(n.d, { weekday: 'short' })}</small></span>`,
+    ).join('');
     $('slist').innerHTML =
-      item(
+      tip(
         'No sudden long run',
         'Stay within 10% of your longest run of the past 30 days, also after a break.',
         'spike',
       ) +
-      item(
+      tip(
         'Two days between hard runs',
-        hard
-          ? `Your last hard run was on ${long(hard.date)}. ${free ? `The next one fits from ${long(free)}.` : 'You are free to run hard again.'}`
-          : 'You have no hard runs in the log yet.',
+        hard ? `Your last hard run was on ${long(hard.date)}.` : 'You have no hard runs in the log yet.',
         'day',
       ) +
-      item(
+      tip(
         'Protect your sleep',
         N.length
           ? `${low ? `${low} of your last ${N.length} nights ${low === 1 ? 'was' : 'were'}` : `None of your last ${N.length} nights was`} under 6 hours. After a short night, make a hard day easy.`
           : 'After a night under 6 hours, make a hard day easy.',
         'bed',
       ) +
-      item(
-        'Keep lifting, but do not count on it as protection',
+      tip(
+        'Keep lifting',
         'Strength training can make you a better runner. That it prevents injuries is less certain, and good technique matters.',
         'prevent',
       ) +
-      item(
-        'Change one thing at a time',
+      tip(
+        'One change at a time',
         'New shoes, more distance and faster intervals should not come in the same week.',
         null,
       );
@@ -712,9 +767,57 @@ const Body = (() => {
     if (!moved && S.app.size) enter();
     if (view === 'train') drawMini();
     else if (view === 'body') (drawBody(), drawFeel());
-    else if (view === 'plan') drawWeek();
+    else if (view === 'plan') (drawWeek(), title());
+    else if (view === 'trends') title();
     else if (view === 'year') drawYear();
     else if (view === 'safe') drawSafe();
+  }
+  // One line on top of the pages without a card of their own for it.
+  function title() {
+    const t = today(),
+      P = [...S.plan.values()].filter((p) => p.status === 'planned' && p.date >= t),
+      n = P.filter((p) => gap(t, p.date) < 14).length,
+      st = vo2Stats(S.app.get('series')?.vo2 || [], t),
+      wk = weekStats([...S.acts.values()], t).full.map((r) => r.sum),
+      n4 = Math.min(4, wk.length >> 1),
+      // Up, down or steady, with room for the small changes that mean nothing.
+      way = (a, b, room) => (Math.abs(a - b) < room ? 'steady' : a > b ? 'up' : 'down'),
+      was = n4 && mean(wk.slice(-2 * n4, -n4));
+    if (view === 'plan')
+      head(
+        'vh',
+        n ? `${n} training${n > 1 ? 's' : ''} ahead.` : 'Nothing planned yet.',
+        n ? 'Drag to move them.' : '',
+      );
+    else
+      head(
+        'vh',
+        n4 ? `Training time is ${way(mean(wk.slice(-n4)), was, Math.max(10, was * 0.1))}.` : 'Your numbers.',
+        st.last && st.base ? `VO2 max is ${way(st.last.v, st.base.v, 0.3)}.` : '',
+      );
+  }
+  // Big numbers run up to their value when a page opens.
+  let counting = [];
+  function count() {
+    // One that still runs jumps to its end first, or its value on the way would count as the end.
+    for (const c of counting) c.n.data = c.end;
+    counting = [];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const L = [...document.querySelectorAll('.num')]
+        .filter((e) => e.offsetParent && !e.closest('.days, .day, .cell, dialog'))
+        .map((e) => e.firstChild)
+        .filter((n) => n?.nodeType === 3 && /^\d+(\.\d+)?$/.test(n.data.trim()))
+        .map((n) => ({ n, end: n.data, v: +n.data, k: (n.data.split('.')[1] || '').length })),
+      from = performance.now(),
+      step = (now) => {
+        const x = Math.min(1, (now - from) / 800),
+          y = 1 - (1 - x) ** 3;
+        if (counting !== L) return;
+        for (const c of L) c.n.data = x < 1 ? (c.v * y).toFixed(c.k) : c.end;
+        if (x < 1) requestAnimationFrame(step);
+      };
+    counting = L;
+    if (L.length) requestAnimationFrame(step);
   }
   let moved = false,
     calm;
@@ -726,22 +829,29 @@ const Body = (() => {
     c.add('enter');
     clearTimeout(calm);
     calm = setTimeout(() => c.remove('enter'), 1600);
+    // After every part of the page is drawn.
+    setTimeout(count);
   }
   function show(top) {
     const h = location.hash.slice(1);
     view = VIEWS.includes(h) ? h : 'train';
-    const coach = view !== 'train';
+    const coach = ['body', 'year', 'safe'].includes(view);
     moved = false;
-    document.querySelector('.hero').hidden = coach;
+    document.querySelector('.hero').hidden = view !== 'train';
+    $('vh').hidden = !['plan', 'trends'].includes(view);
+    for (const e of document.querySelectorAll('[data-v]'))
+      e.classList.toggle('off', !e.dataset.v.split(' ').includes(view));
     $('train').hidden = coach;
     $('coachv').hidden = !coach;
     for (const v of VIEWS) {
-      if (v !== 'train') $('v-' + v).hidden = v !== view;
+      if ($('v-' + v)) $('v-' + v).hidden = v !== view;
       const a = document.querySelector(`#tabs a[href="#${v}"]`);
       if (v === view) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
     draw();
+    // A chart that was hidden has no size, so it is drawn when its page opens.
+    if (S.app.size && !coach) (bars(), vo2(), nights());
     if (top) scrollTo(0, 0);
   }
   function start() {
@@ -765,6 +875,29 @@ const Body = (() => {
       drawFeel();
       $('bfeel').querySelector(`[data-feel="${m}"]`).focus();
     };
+    $('bclear').onclick = () => {
+      feel = {};
+      dirty = true;
+      drawBody();
+      drawFeel();
+      $('bsave').click();
+    };
+    $('yblocks').onclick = (e) => {
+      const b = e.target.closest('[data-block]');
+      if (!b) return;
+      at = +b.dataset.block;
+      drawYear();
+      $('yblocks').querySelector('[aria-pressed="true"]').focus();
+    };
+    // The small i opens what is behind a card.
+    document.addEventListener('click', (e) => {
+      const b =
+        e.target.closest?.('.inf, [data-open]') ||
+        e.target.closest?.('.rtop')?.parentElement.querySelector('.inf');
+      if (!b) return;
+      const on = b.closest('.card, .cc, .tile').classList.toggle('open');
+      b.setAttribute('aria-expanded', on);
+    });
     $('bsave').onclick = async () => {
       const parts = Object.fromEntries(Object.entries(feel).filter(([, v]) => v)),
         sent = JSON.stringify(feel);

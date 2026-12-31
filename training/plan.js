@@ -116,7 +116,7 @@ function next() {
       .sort((a, b) => (a[1].date === b[1].date ? order(a[1]) - order(b[1]) : a[1].date < b[1].date ? -1 : 1)),
     [id, p] = P[0] || [],
     offered = offer(!p);
-  for (const x of ['pick', 'nopen', 'ndone', 'nst', 'nsets']) $(x).hidden = !p;
+  for (const x of ['pick', 'nopen', 'ndone', 'nst', 'nsets', 'nsteps']) $(x).hidden = !p;
   if (!p) {
     if (offered) return;
     $('head').textContent = 'Nothing planned yet';
@@ -128,7 +128,7 @@ function next() {
     `${E(p.title).replace(/\d+ × \d+( min)?/, '<span class="nb">$&</span>')} <span class="when">${E(wd(p.date))}</span>`;
   const also = P.slice(1).filter(([, q]) => q.date === p.date);
   $('nsub').textContent =
-    `About ${hm(+p.min)}. ${reason(id)}` +
+    `About ${hm(+p.min)}.` +
     (also.length
       ? ` ${also.map(([, q]) => q.title).join(' and ')} ${also.length > 1 ? 'are' : 'is'} on the same day.`
       : '');
@@ -141,6 +141,17 @@ function next() {
   $('nsets').innerHTML =
     sets || (p.date === t ? also.map(([k, q]) => Gym.button(k, q, true)).find(Boolean) || '' : '');
   $('ndone').hidden = p.date !== t || !!sets;
+  // The workout at a glance. A phone has the button for it.
+  $('nsteps').innerHTML = (p.steps || [])
+    .filter((x) => !/skip/i.test(x))
+    .slice(0, 5)
+    .map((x) => {
+      const g = p.kind === 'gym' && Gym.read(x);
+      return g
+        ? `<li><span>${E(g.n)}</span><b>${g.goal ? `${g.of} × ${g.goal}` : `${g.of} sets`}</b></li>`
+        : `<li><span>${E(x)}</span></li>`;
+    })
+    .join('');
   $('days').innerHTML = dayButtons(id, p, t, Math.max(7, Math.min(14, gap(t, p.date) + 1)));
 }
 // Day buttons to move a session with, the same at the top of the page and in the workout window.

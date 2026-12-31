@@ -354,17 +354,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     else tell('bed', false, 'You fall asleep after 23:30', `${base}. Your target is 23:30.`);
   }
   // Resting heart rate: three days against the days before. HRV: Garmin's 7-day average against your own range.
-  const R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21),
-    r3 = R.slice(-3),
-    r0 = R.slice(0, -3),
-    h = series.hrv || {},
-    known = +h.week > 0 && +h.low > 0,
-    low = known && +h.week < +h.low,
-    up =
-      r3.length === 3 &&
-      r0.length >= 7 &&
-      gap(r3[2].d, now) <= 3 &&
-      average(r3.map((r) => +r.v)) - average(r0.map((r) => +r.v));
+  const { r3, r0, h, known, low, up } = signs(series, now);
   if (low)
     tell(
       'hrv',
@@ -396,6 +386,22 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       text: `You slept ${hm(Math.round(night.h * 60))}. If you feel tired, move ${due.title} to another day.`,
     };
   return out;
+}
+
+// The signs of a body that has not recovered. The advice and the readiness score both use them.
+function signs(series, now) {
+  const R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21),
+    r3 = R.slice(-3),
+    r0 = R.slice(0, -3),
+    h = series.hrv || {},
+    known = +h.week > 0 && +h.low > 0,
+    low = known && +h.week < +h.low,
+    up =
+      r3.length === 3 &&
+      r0.length >= 7 &&
+      gap(r3[2].d, now) <= 3 &&
+      average(r3.map((r) => +r.v)) - average(r0.map((r) => +r.v));
+  return { r3, r0, h, known, low, up };
 }
 
 // The parts that touch the page.

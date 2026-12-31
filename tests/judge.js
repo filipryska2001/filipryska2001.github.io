@@ -178,12 +178,10 @@ function compare(d, T, W, older, note) {
     want.push('VO2 max');
     const f = fig('VO2 max');
     same('figure VO2 max', parseFloat(f[1]).toFixed(1), vLast.v.toFixed(1));
-    const m = /best ([\d.]+), (\d+ \w+(?: \d{4})?)$/.exec(f[2]) || [];
-    same('figure VO2 max best', m[1], vBest.v.toFixed(1));
-    same('figure VO2 max best date', m[2], far(vBest.d, today));
+    same('figure VO2 max best', /Best ([\d.]+)$/.exec(f[2])?.[1], vBest.v.toFixed(1));
     same(
       'figure VO2 max old reading',
-      /Last reading (\d+ \w+)/.exec(f[2])?.[1],
+      /From (\d+ \w+)/.exec(f[2])?.[1],
       apart(vLast.d, today) > 28 ? short(vLast.d) : undefined,
     );
   }
@@ -196,10 +194,11 @@ function compare(d, T, W, older, note) {
       lastNight.d === today ? 'Sleep last night' : 'Sleep, night to ' + short(lastNight.d),
     );
     near('figure sleep hours', mins(f[1]), lastNight.h * 60, 0.6);
-    same('figure asleep at', toMin(/Asleep at (\d\d:\d\d)/.exec(f[2])?.[1] || ''), lastNight.bed);
+    if (lastNight.s == null)
+      same('figure asleep at', toMin(/Asleep at (\d\d:\d\d)/.exec(f[2])?.[1] || ''), lastNight.bed);
     same(
       'figure sleep score',
-      /score (\d+) of 100/.exec(f[2])?.[1],
+      /Score (\d+)$/.exec(f[2])?.[1],
       lastNight.s == null ? undefined : String(lastNight.s),
     );
   }
@@ -208,28 +207,21 @@ function compare(d, T, W, older, note) {
     want.push('Heart rate variability');
     const f = fig('Heart rate variability');
     same('figure variability', parseInt(f[1]), +h.week);
-    same('figure variability range', f[2], `7-day average. ${h.status}, normal is ${h.low} to ${h.high}`);
+    same('figure variability range', f[2], `7 days. Normal ${h.low} to ${h.high}`);
   }
   if (rest.length) {
     want.push('Resting heart rate');
     const f = fig('Resting heart rate'),
       end = rest.at(-1).d,
       two = rest.filter((r) => apart(r.d, end) < 14).map((r) => +r.v),
-      m = /Average over (\d+) days (\d+)/.exec(f[2]);
+      m = /Usual (\d+)$/.exec(f[2]);
     same('figure resting heart rate', parseInt(f[1]), +rest.at(-1).v);
     same(
       'figure resting heart rate old',
-      / on (\d+ \w+)/.exec(f[2])?.[1],
+      /From (\d+ \w+)/.exec(f[2])?.[1],
       apart(end, today) > 2 ? short(end) : undefined,
     );
-    if (two.length > 1) {
-      near('figure resting heart rate average', +m?.[2], avg(two), 0.51);
-      same(
-        'figure resting heart rate days',
-        +m?.[1],
-        apart(rest.find((r) => apart(r.d, end) < 14).d, end) + 1,
-      );
-    }
+    if (two.length > 1) near('figure resting heart rate average', +m?.[1], avg(two), 0.51);
   }
   same('which key figures there are', [...figs.keys()].join(), want.join());
 
@@ -595,7 +587,12 @@ async function judge(browser, port, raw, today, { widths = [320, 360, 390, 820, 
   let n = 0;
   const ctx = await browser.newContext({
     // The charts grow in when a view opens. The numbers are checked where they end up.
-    reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, timezoneId: 'Europe/Copenhagen', locale: 'en-GB' }); // prettier-ignore
+    reducedMotion: 'reduce',
+    viewport: { width: 390, height: 844 },
+    timezoneId: 'Europe/Copenhagen',
+    locale: 'en-GB',
+  });
+  await require('./show-all')(ctx); // prettier-ignore
   await ctx.clock.setFixedTime(new Date(today + 'T13:00:00Z'));
   await ctx.route('https://api.github.com/**', async (r) => {
     const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; // prettier-ignore

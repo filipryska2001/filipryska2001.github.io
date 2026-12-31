@@ -71,11 +71,13 @@ async function phone(acts, plans, { width = 360, height = 640 } = {}) {
     hub.sha++;
   };
   const ctx = await browser.newContext({
+    reducedMotion: 'reduce',
     viewport: { width, height },
     hasTouch: true,
     timezoneId: 'Europe/Copenhagen',
     locale: 'en-GB',
   });
+  await require('./show-all')(ctx);
   await ctx.clock.setFixedTime(new Date(NOW));
   await ctx.route('https://api.github.com/**', async (route) => {
     const q = route.request(),

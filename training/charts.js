@@ -212,33 +212,27 @@ function figs() {
     h = (!(n && gap(n.d, today()) > 7) && s.hrv) || {},
     unit = (t) => `<small> ${t}</small>`,
     units = (t) => t.replace(/ (h|min)/g, (_, u) => unit(u));
-  const F = [[units(hm(m)), 'Trained this week', `Goal is ${hm(goal)}`, Math.min(100, (m / goal) * 100)]];
+  const F = [[units(hm(m)), 'Trained this week', `Goal ${hm(goal)}`, Math.min(100, (m / goal) * 100)]];
   if (v.last)
     F.push([
       v.last.v.toFixed(1) + '<small class="long"> ml/kg/min</small>',
       'VO2 max',
-      `${v.old ? `Last reading ${fd(v.last.d)}` : 'Oxygen you can use'}. 12-month best ${v.peak.v.toFixed(1)}, ${fdy(v.peak.d, today())}`,
+      `${v.old ? `From ${fd(v.last.d)}. ` : ''}Best ${v.peak.v.toFixed(1)}`,
     ]);
   if (n)
     F.push([
       units(hm(+n.h * 60)),
       n.d === today() ? 'Sleep last night' : `Sleep, night to ${fd(n.d)}`,
-      `Asleep at ${clock(+n.bed)}` + (n.s == null ? '' : `, sleep score ${E(n.s)} of 100`),
+      n.s == null ? `Asleep at ${clock(+n.bed)}` : `Score ${E(n.s)}`,
     ]);
   if (h.week)
-    F.push([
-      E(h.week) + unit('ms'),
-      'Heart rate variability',
-      `7-day average. ${E(h.status)}, normal is ${E(h.low)} to ${E(h.high)}`,
-    ]);
+    F.push([E(h.week) + unit('ms'), 'Heart rate variability', `7 days. Normal ${E(h.low)} to ${E(h.high)}`]);
   if (rest)
     F.push([
       E(rest.v) + unit('bpm'),
       'Resting heart rate',
-      `Beats per minute${gap(rest.d, today()) > 2 ? ' on ' + fd(rest.d) : ''}.` +
-        (r.length > 1
-          ? ` Average over ${gap(r[0].d, rest.d) + 1} days ${Math.round(mean(r.map((x) => +x.v)))}`
-          : ''),
+      (gap(rest.d, today()) > 2 ? `From ${fd(rest.d)}. ` : '') +
+        (r.length > 1 ? `Usual ${Math.round(mean(r.map((x) => +x.v)))}` : ''),
     ]);
   $('figs').innerHTML = F.map(
     (f) =>
@@ -249,7 +243,11 @@ function figs() {
 // Keeps "1 h 5 min" and "8 Feb" on one line.
 const tie = (t) =>
   t.replace(/(\d) (?=h\b|min\b|[A-Z][a-z]{2})/g, '$1\u00a0').replace(/\bh (?=\d+\smin)/g, 'h\u00a0');
-const takeaway = (id, [main, more]) => {
+// The number people look for stands large in `stat`. Then the sentences wait behind a tap.
+const takeaway = (id, [main, more], stat = '') => {
+  const big = { wsub: 'wstat', vsub: 'vstat' }[id];
+  if (big) $(big).innerHTML = stat;
+  $(id).classList.toggle('xt', id === 'ssub' ? !!more : !!stat);
   $(id).innerHTML = `<b>${E(tie(main))}</b> ${E(tie(more))}`;
 };
 // Lets you explore a chart with a mouse, a finger or the arrow keys. The chart is one tab stop, and the line
@@ -260,6 +258,8 @@ function explore(el, label, texts, at, mark) {
   el.go = (i, on = true) => {
     el.i = Math.max(0, Math.min(end, i));
     out.textContent = tie(texts[el.i]);
+    // Only the point you picked is read out.
+    out.classList.toggle('xt', !on);
     el.setAttribute('aria-valuenow', el.i + 1);
     el.setAttribute('aria-valuetext', texts[el.i]);
     mark(on ? el.i : -1);
@@ -311,7 +311,14 @@ function bars() {
     mx = Math.max(goal * 1.2, ...R.map((r) => r.sum)),
     el = $('bars');
   const [main, more] = weekText(st, goal);
-  takeaway('wsub', [main, more]);
+  const some = st.full.slice(-4);
+  takeaway(
+    'wsub',
+    [main, more],
+    st.full.length < 2
+      ? ''
+      : `<span class="num">${(mean(some.map((r) => r.sum)) / 60).toFixed(1)}<small> h</small></span> average, last ${some.length} full weeks`,
+  );
   $('wgoal').textContent = `Goal, ${(goal / 60).toFixed(1).replace('.0', '')} hours`; // same unit as on the bars
   $('woth').hidden = !R.some((r) => r.oth);
   $('wcap').textContent = st.rows[11].known ? 'The numbers are hours trained.' : '';
@@ -407,7 +414,13 @@ function vo2() {
   const g = $('vo2'),
     st = vo2Stats(S.app.get('series')?.vo2 || [], today()),
     { v, last: l } = st;
-  takeaway('vsub', vo2Text(st));
+  takeaway(
+    'vsub',
+    vo2Text(st),
+    l && st.base
+      ? `<span class="num">${l.v.toFixed(1)}</span> ${((x) => (Math.abs(x) < 0.3 ? 'steady' : `${x > 0 ? '▲' : '▼'} ${Math.abs(x).toFixed(1)}`))(Math.round((l.v - st.base.v) * 10) / 10)} since ${fdy(st.base.d, today())}`
+      : '',
+  );
   const few = v.length < 2 || v[0].d === l.d;
   g.toggleAttribute('hidden', few);
   $('vo2-read').hidden = $('vcap').hidden = few;
