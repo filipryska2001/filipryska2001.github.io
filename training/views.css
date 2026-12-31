@@ -10,9 +10,6 @@ html:not(.all) :is(.off, .xt) {
 html:not(.all) .open .xt {
   display: revert;
 }
-html:not(.all) .open .pills.xt {
-  display: flex;
-}
 #bg {
   background:
     radial-gradient(60% 34% at 50% 63%, rgb(255 170 214/0.34), transparent 75%),
@@ -378,7 +375,14 @@ i.you,
   text-align: right;
 }
 #bparts .you {
+  display: block;
+  text-align: left;
   color: var(--ink);
+  font-size: var(--xs);
+  line-height: 1.2;
+}
+#coachv #bfeel .marked {
+  border-color: #fff;
 }
 #bparts i {
   height: 6px;

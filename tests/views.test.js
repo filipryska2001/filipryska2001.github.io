@@ -131,15 +131,20 @@ const month = (f) => [...Array(30)].map((_, i) => ({ d: day(29 - i), ...f(i) }))
     assert.equal(await page.locator('#rdays span').count(), 14);
     // No sources in the advice of the day.
     assert.equal(await page.locator('#advice a').count(), 0);
-    // Painful calves: the map marks your answer, the score and the advice hold back.
+    // Painful calves: a mark beside the number, which stays as it is. The score and the advice hold back.
     await go('body');
     assert.ok(!(await sees('#bfeel')));
+    const calves = () => page.locator('#bparts li', { hasText: 'Calves' }).locator('strong').textContent();
+    const was = await calves();
     await page.click('#bopen');
-    for (let i = 0; i < 3; i++) await page.click('[data-feel="Calves"]');
+    await page.click('[data-feel="Calves"]');
+    assert.ok(!(await sees('#bsave')), 'one tap marks nothing');
+    await page.click('[data-level="3"]');
     await page.click('#bsave');
     await page.waitForFunction(() => $('bsave').hidden);
     assert.ok((await page.locator('#bfig .own').count()) > 0);
-    assert.match(await page.textContent('#bparts li'), /Calves.*you: painful/);
+    assert.equal(await calves(), was);
+    assert.match(await page.locator('#bparts .you').textContent(), /you: painful/);
     await go('train');
     await page.waitForTimeout(1000);
     assert.ok(+(await page.textContent('#rnum')) < 45);

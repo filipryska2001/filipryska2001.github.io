@@ -118,8 +118,10 @@ const Body = (() => {
     FRESH = 25,
     TIRED = 50,
     VERY = 70,
-    // What your own answer counts as.
-    FEEL = [0, 35, 60, 85];
+    // A good or bad night makes recovery this much faster or slower at most. Small on purpose, and our own choice: 48
+    // hours without sleep did not delay the return of leg strength (Dattilo 2020, pubmed.ncbi.nlm.nih.gov/31469710),
+    // and heart rate variability did not follow how muscles recover (Flatt 2019, pubmed.ncbi.nlm.nih.gov/31635206).
+    SWAY = 0.1;
   const scale = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v * f])),
     ms = (date, time = '00:00') => {
       const [h, m] = String(time).split(':').map(Number),
@@ -183,7 +185,33 @@ const Body = (() => {
     );
   }
   // Every training that counts, with the moment it ended. Planned ones are taken as done, missed ones are not there.
-  function loads(plan, acts, now) {
+  // How fast you recover on each of the last days: 1 is normal for you. Worked out from the night before (hours and score
+  // count half), the heart rate variability and the resting heart rate, each against your own last 30 days.
+  function pace(series, now, days = 10) {
+    const out = {},
+      part = { sleep: 2, hrv: 1, rhr: 1 };
+    for (let i = 0; i < days; i++) {
+      const d = add(iso(new Date(now)), -i),
+        R = Ready.night(series, d).rows,
+        w = R.reduce((t, r) => t + part[r.key], 0);
+      if (!w) continue;
+      const x = R.reduce((t, r) => t + (r.points - Ready.USUAL) * part[r.key], 0) / w;
+      out[d] = 1 + Math.max(-1, Math.min(1, x / 25)) * SWAY;
+    }
+    return out;
+  }
+  // Hours between two moments, where an hour of a day with good recovery counts a little more.
+  function hours(from, to, speed) {
+    let h = (to - from) / HOUR;
+    for (const [d, k] of Object.entries(speed || {})) {
+      const a = D(d).getTime(),
+        b = D(add(d, 1)).getTime(),
+        inside = Math.min(to, b) - Math.max(from, a);
+      if (inside > 0) h += (inside / HOUR) * (k - 1);
+    }
+    return h;
+  }
+  function loads(plan, acts, now, series) {
     const by = finished(plan, acts),
       avg = usual(plan),
       day = iso(new Date(now)),
@@ -208,26 +236,28 @@ const Body = (() => {
           title: p.title,
           plan: p,
         });
-    return out.sort((a, b) => a.end - b.end);
+    out.sort((a, b) => a.end - b.end);
+    if (series) out.speed = pace(series, now);
+    return out;
   }
-  // 0 is fresh and 100 as tired as it gets, for every body part at one moment. feel = { part: 0 to 3 }.
-  function tired(list, t, feel = {}) {
-    const out = {};
-    for (const m of PARTS) {
-      let x = 0;
-      for (const s of list)
-        if (s.end <= t && s.load[m]) x += s.load[m] * 0.5 ** ((t - s.end) / HOUR / s.half);
-      out[m] = Math.max(Math.round(100 * (1 - Math.exp(-x / FULL))), FEEL[feel[m]] || 0);
+  // 0 is fresh and 100 as tired as it gets, for every body part at one moment.
+  function tired(list, t) {
+    const out = Object.fromEntries(PARTS.map((m) => [m, 0]));
+    for (const s of list) {
+      if (s.end > t) continue;
+      const left = 0.5 ** (hours(s.end, t, list.speed) / s.half);
+      for (const m of PARTS) out[m] += (s.load[m] || 0) * left;
     }
+    for (const m of PARTS) out[m] = Math.round(100 * (1 - Math.exp(-out[m] / FULL)));
     return out;
   }
   // Hours until a part is fresh again when nothing new comes.
-  function ready(list, t, m, feel = {}) {
-    const past = list.filter((s) => s.end <= t),
-      own = -Math.log(1 - (FEEL[feel[m]] || 0) / 100);
-    for (let h = 0; h <= 168; h++)
-      if (tired(past, t + h * HOUR)[m] < FRESH && 1 - Math.exp(-own * 0.5 ** (h / HALF.gym)) < FRESH / 100)
-        return h;
+  function ready(list, t, m) {
+    const past = Object.assign(
+      list.filter((s) => s.end <= t),
+      { speed: list.speed },
+    );
+    for (let h = 0; h <= 168; h++) if (tired(past, t + h * HOUR)[m] < FRESH) return h;
     return 169;
   }
   const evening = (d) => ms(d, '20:00'),
@@ -247,7 +277,7 @@ const Body = (() => {
     return best;
   }
   // One gym session to move or leave out, so that the row gets shorter. Moving is better than leaving out.
-  function relief(plan, acts, now, row) {
+  function relief(plan, acts, now, row, series) {
     const day = iso(new Date(now)),
       size = (L) => streak(L, now)?.days.length || 0,
       // Between two that help as much, the one that leaves a day without any training wins.
@@ -262,7 +292,7 @@ const Body = (() => {
         const to = n ? add(p.date, n) : '';
         if (to && (to < day || clash(plan, acts, id, to, day))) continue;
         const next = new Map(plan).set(id, to ? { ...p, date: to } : { ...p, status: 'skipped' }),
-          s = size(loads(next, acts, now)),
+          s = size(loads(next, acts, now, series)),
           v = +busy(id, p.date);
         if (s < row.days.length && (!best || s < best.s || (s === best.s && v < best.v)))
           best = { id, p, to, s, v };
@@ -371,6 +401,7 @@ const Body = (() => {
     sel = null, // a day you picked with the slider, or null for right now
     feel = {},
     dirty = false,
+    asked = '', // the part you are answering for
     at = -1; // the step of the year you tapped
   const why = (k) =>
       k
@@ -382,11 +413,9 @@ const Body = (() => {
     // Name, bar and number on one line, and what is behind it in the opened card.
     row = (name, pct, end, cls, more) =>
       `<li class="${cls}"><span>${E(name)}</span><i><b style="width:${Math.max(3, Math.min(100, pct))}%"></b></i><strong>${E(end)}</strong>${more ? `<p class="xt small dim">${more}</p>` : ''}</li>`,
-    // The parts where what you said is more than the estimate.
-    mine = (list, at, says) => {
-      const E0 = tired(list, at);
-      return PARTS.filter((m) => (FEEL[says[m]] || 0) > E0[m]);
-    },
+    allLoads = (now) => loads(S.plan, S.acts, now, S.app.get('series') || {}),
+    // What you said, as a mark beside the number. It never changes the number.
+    said = () => PARTS.filter((m) => feel[m]),
     long = (d) => fd(d, { day: 'numeric', month: 'long' }),
     full = (d) => fd(d, { weekday: 'long', day: 'numeric', month: 'long' }),
     names = (L) =>
@@ -401,21 +430,14 @@ const Body = (() => {
       t = today(),
       real = !sel || sel === t,
       at = real ? now : evening(sel),
-      list = loads(S.plan, S.acts, now),
-      mineNow = real ? feel : {},
-      F = tired(list, at, mineNow),
-      own = mine(list, at, mineNow),
+      list = allLoads(now),
+      F = tired(list, at),
+      own = real ? said() : [],
       sorted = [...PARTS].sort((a, b) => F[b] - F[a]),
       hot = sorted.filter((m) => F[m] >= TIRED),
       warm = sorted.filter((m) => F[m] >= FRESH),
       be = real ? ['is', 'are'] : sel > t ? ['will be', 'will be'] : ['was', 'were'];
-    if (own.length && own.length >= warm.length - 1)
-      head(
-        'bh',
-        `You said ${own.length === PARTS.length ? 'your whole body' : names(own.slice(0, 3)).toLowerCase() + (own.length > 3 ? ` and ${own.length - 3} more` : '')} ${own.length === PARTS.length || one(own) ? 'is' : 'are'} ${['', 'a bit sore', 'sore', 'painful'][Math.max(...own.map((m) => feel[m]))]}.`,
-        `The estimate alone says ${Math.max(...own.map((m) => tired(list, at)[m]))} or less.`,
-      );
-    else if (hot.length) {
+    if (hot.length) {
       const top = hot.slice(0, 3),
         cool = PARTS.length - warm.length;
       head(
@@ -447,7 +469,7 @@ const Body = (() => {
       (on.length ? on.join(', ') : 'no training') +
       (d > t ? '. Estimate for 20:00.' : '');
     const wait = (m) => {
-      const h = F[m] < FRESH ? 0 : ready(list, at, m, mineNow);
+      const h = F[m] < FRESH ? 0 : ready(list, at, m);
       return !h
         ? ''
         : `<small>fresh in ${h < 36 ? h + ' h' : h > 168 ? 'a week+' : Math.round(h / 24) + ' days'}</small>`;
@@ -455,7 +477,7 @@ const Body = (() => {
     $('bparts').innerHTML = sorted
       .map(
         (m) =>
-          `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong>${own.includes(m) ? `<small class="you">you: ${WORDS[feel[m]]}</small>` : wait(m)}</li>`,
+          `<li><span>${m}${own.includes(m) ? `<small class="you">you: ${WORDS[feel[m]]}</small>` : ''}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong>${wait(m)}</li>`,
       )
       .join('');
 
@@ -478,7 +500,7 @@ const Body = (() => {
       })
       .join('');
     const row = streak(list, now),
-      fix = row && relief(S.plan, S.acts, now, row);
+      fix = row && relief(S.plan, S.acts, now, row, S.app.get('series') || {});
     $('btip').hidden = !row;
     if (row)
       $('btip').innerHTML =
@@ -490,9 +512,9 @@ const Body = (() => {
   // The small one on the first page: the same body, and what is most tired.
   function drawMini() {
     const now = Date.now(),
-      list = loads(S.plan, S.acts, now),
-      F = tired(list, now, feel),
-      own = mine(list, now, feel),
+      list = allLoads(now),
+      F = tired(list, now),
+      own = said(),
       top = [...PARTS].sort((a, b) => F[b] - F[a]).slice(0, 7),
       n = PARTS.filter((m) => F[m] < FRESH).length;
     $('mini').hidden = !S.app.size;
@@ -500,21 +522,24 @@ const Body = (() => {
       `<h2>Your body</h2><div class="mfig" aria-hidden="true">${figure(FR, F, 'Front', own)}${figure(BK, F, 'Back', own)}</div>` +
       `<p class="mnum"><span class="num">${n}<small> of ${PARTS.length}</small></span>parts fresh</p>` +
       `<ul>${top.map((m) => `<li><span>${m}</span><i><b class="${tone(F[m])}" style="width:${Math.max(2, F[m])}%"></b></i><strong>${F[m]}</strong></li>`).join('')}</ul>` +
-      (own.length
-        ? `<p class="mown"><i class="you"></i>${own.length === 1 ? 'Your own answer' : own.length + ' are your own answers'}</p>`
-        : '');
+      (own.length ? `<p class="mown"><i class="you"></i>You marked ${own.length}</p>` : '');
   }
+  // Two taps for each answer, the part and then how it feels, and nothing counts until you save.
   function drawFeel() {
-    $('bfeel').innerHTML = PARTS.map(
-      (m) =>
-        `<button data-feel="${m}" class="${feel[m] ? 'f' + feel[m] : ''}">${m}: ${WORDS[feel[m] || 0]}</button>`,
-    ).join('');
+    $('bfeel').innerHTML =
+      `<div class="pills">${PARTS.map((m) => `<button data-feel="${m}" aria-pressed="${m === asked}"${feel[m] ? ' class="marked"' : ''}>${m}${feel[m] ? ': ' + WORDS[feel[m]] : ''}</button>`).join('')}</div>` +
+      (asked
+        ? `<p>${asked}?</p><div class="pills" role="group" aria-label="${asked}">${WORDS.map((w, i) => `<button data-level="${i}" aria-pressed="${i === (feel[asked] || 0)}">${w[0].toUpperCase() + w.slice(1)}</button>`).join('')}</div>`
+        : '');
+    const n = said().length;
     $('bsave').hidden = !dirty;
-    const said = Object.values(feel).filter(Boolean).length;
-    $('bmine').textContent = said
-      ? `${said} answer${said > 1 ? 's' : ''}, for today only`
-      : 'Your answer beats the estimate.';
-    $('bclear').hidden = !said;
+    $('bsave').textContent = n ? `Save ${n} answer${n > 1 ? 's' : ''}` : 'Save';
+    $('bmine').textContent = dirty
+      ? 'Not saved yet'
+      : n
+        ? `${n} marked, for today only`
+        : 'A note beside the number.';
+    $('bclear').hidden = !n;
     const v = Math.max(0, ...Object.values(feel));
     $('bsay').textContent =
       v === 3
@@ -609,7 +634,7 @@ const Body = (() => {
         E(T[k][1]) + (T[k][2] ? why(T[k][2]) : ''),
       ),
     ).join('');
-    const list = loads(S.plan, S.acts, now);
+    const list = allLoads(now);
     $('wnext').innerHTML =
       P.slice(0, 3)
         .map((p) => {
@@ -866,17 +891,25 @@ const Body = (() => {
       drawBody();
     };
     $('bfeel').onclick = (e) => {
-      const m = e.target.dataset?.feel;
-      if (!m) return;
-      feel[m] = ((feel[m] || 0) + 1) % 4;
-      dirty = true;
-      sel = null;
+      const { feel: m, level } = e.target.dataset || {};
+      if (m) asked = asked === m ? '' : m;
+      else if (level) {
+        if (+level === (feel[asked] || 0)) return;
+        if (+level) feel[asked] = +level;
+        else delete feel[asked];
+        dirty = true;
+        sel = null;
+      } else return;
+      const back = m || asked;
       drawBody();
       drawFeel();
-      $('bfeel').querySelector(`[data-feel="${m}"]`).focus();
+      $('bfeel')
+        .querySelector(level ? `[data-level="${level}"]` : `[data-feel="${back}"]`)
+        ?.focus();
     };
     $('bclear').onclick = () => {
       feel = {};
+      asked = '';
       dirty = true;
       drawBody();
       drawFeel();
@@ -902,7 +935,11 @@ const Body = (() => {
       const parts = Object.fromEntries(Object.entries(feel).filter(([, v]) => v)),
         sent = JSON.stringify(feel);
       const ok = await act(() => save('app/sore', { date: today(), parts }), 'Saved for today.');
-      if (ok && JSON.stringify(feel) === sent) dirty = false;
+      if (ok && JSON.stringify(feel) === sent) {
+        dirty = false;
+        asked = '';
+        drawBody();
+      }
       drawFeel();
     };
     $('wtime').onclick = (e) => {
@@ -917,5 +954,20 @@ const Body = (() => {
     addEventListener('hashchange', () => show(true));
     show();
   }
-  return { PARTS, STUDIES, WEEKS, lifted, loads, tired, ready, streak, relief, soFar, draw, start };
+  return {
+    PARTS,
+    STUDIES,
+    pace,
+    hours,
+    WEEKS,
+    lifted,
+    loads,
+    tired,
+    ready,
+    streak,
+    relief,
+    soFar,
+    draw,
+    start,
+  };
 })();

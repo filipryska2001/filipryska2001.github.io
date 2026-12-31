@@ -20,32 +20,32 @@
     <link rel="preload" href="fonts/barlow-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=14" />
-    <link rel="stylesheet" href="gym.css?v=14" />
-    <link rel="stylesheet" href="detail.css?v=14" />
-    <link rel="stylesheet" href="charts.css?v=14" />
-    <link rel="stylesheet" href="advice.css?v=14" />
-    <link rel="stylesheet" href="body.css?v=14" />
-    <link rel="stylesheet" href="dusk.css?v=14" />
-    <link rel="stylesheet" href="views.css?v=14" />
+    <link rel="stylesheet" href="style.css?v=15" />
+    <link rel="stylesheet" href="gym.css?v=15" />
+    <link rel="stylesheet" href="detail.css?v=15" />
+    <link rel="stylesheet" href="charts.css?v=15" />
+    <link rel="stylesheet" href="advice.css?v=15" />
+    <link rel="stylesheet" href="body.css?v=15" />
+    <link rel="stylesheet" href="dusk.css?v=15" />
+    <link rel="stylesheet" href="views.css?v=15" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=14"></script>
-    <script defer src="plan.js?v=14"></script>
-    <script defer src="charts.js?v=14"></script>
-    <script defer src="coach.js?v=14"></script>
-    <script defer src="gym.js?v=14"></script>
-    <script defer src="detail.js?v=14"></script>
-    <script defer src="advice.js?v=14"></script>
-    <script defer src="arrived.js?v=14"></script>
-    <script defer src="body.js?v=14"></script>
-    <script defer src="ready.js?v=14"></script>
-    <script defer src="review.js?v=14"></script>
-    <script defer src="goal.js?v=14"></script>
-    <script defer src="calendar.js?v=14"></script>
-    <script defer src="app.js?v=14"></script>
-    <script src="store.js?v=14"></script>
+    <script defer src="util.js?v=15"></script>
+    <script defer src="plan.js?v=15"></script>
+    <script defer src="charts.js?v=15"></script>
+    <script defer src="coach.js?v=15"></script>
+    <script defer src="gym.js?v=15"></script>
+    <script defer src="detail.js?v=15"></script>
+    <script defer src="advice.js?v=15"></script>
+    <script defer src="arrived.js?v=15"></script>
+    <script defer src="body.js?v=15"></script>
+    <script defer src="ready.js?v=15"></script>
+    <script defer src="review.js?v=15"></script>
+    <script defer src="goal.js?v=15"></script>
+    <script defer src="calendar.js?v=15"></script>
+    <script defer src="app.js?v=15"></script>
+    <script src="store.js?v=15"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -377,7 +377,7 @@
               <p class="key">
                 <span><i class="f0"></i>Fresh</span><span><i class="f1"></i>25+</span
                 ><span><i class="f2"></i>50+</span><span><i class="f3"></i>70+</span
-                ><span id="bown"><i class="you"></i>Your answer</span>
+                ><span id="bown"><i class="you"></i>You marked it</span>
               </p>
               <input type="range" id="bday" aria-label="Show another day" />
               <p class="mut" id="bon"></p>
@@ -386,10 +386,12 @@
               <h2>Tired, 0 to 100</h2>
               <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
               <p class="xt small dim">
-                An estimate. Your watch does not measure muscles, so this is worked out from your trainings:
-                runs by easy, middle and hard minutes, gym by sets. Half is gone after about 24 hours for runs
-                and 30 for gym. We chose these numbers, so trust your body first. If you feel more tired than
-                the estimate, your own answer counts.
+                An estimate, always worked out from your trainings and recovery. Your watch does not measure
+                muscles. Runs count by easy, middle and hard minutes, gym by sets. Half is gone after about 24
+                hours for runs and 30 for gym. A good night makes that up to 10% faster and a bad one up to
+                10% slower, from your sleep, heart rate variability and resting heart rate. We chose these
+                numbers, so trust your body first. What you mark yourself stands beside the number and never
+                changes it.
               </p>
               <ul id="bparts"></ul>
             </div>
@@ -399,12 +401,12 @@
                 <h2>How do you feel?</h2>
                 <p class="mut" id="bmine"></p>
                 <div class="btns">
-                  <button data-open aria-expanded="false" id="bopen">Tap in soreness</button>
+                  <button data-open aria-expanded="false" id="bopen">Mark a sore part</button>
                   <button id="bclear" hidden>Clear</button>
                 </div>
-                <div class="pills xt" id="bfeel"></div>
+                <div class="xt" id="bfeel"></div>
                 <p id="bsay" role="status"></p>
-                <button id="bsave" hidden>Save how I feel</button>
+                <button id="bsave" hidden>Save</button>
               </div>
               <div class="cc" id="blegs">
                 <h2>Legs, next 7 days</h2>

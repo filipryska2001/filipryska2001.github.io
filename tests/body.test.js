@@ -7,7 +7,7 @@ const fs = require('fs'),
 const ctx = vm.createContext({ console, addEventListener() {}, document: { addEventListener() {} } });
 const el = () => ({ after() {}, append() {}, setAttribute() {}, addEventListener() {} });
 Object.assign(ctx.document, { createElement: el, getElementById: el });
-for (const f of ['util', 'plan', 'charts', 'coach', 'gym', 'detail', 'goal', 'advice', 'body'])
+for (const f of ['util', 'plan', 'charts', 'coach', 'gym', 'detail', 'goal', 'advice', 'body', 'ready'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../training', f + '.js'), 'utf8'), ctx, {
     filename: f,
   });
@@ -85,12 +85,21 @@ test('a gym session outside the plan counts as an average one', () => {
   const a = { id: 'x', date: d(4), time: '09:00', kind: 'gym', name: 'Gym', min: 55, src: 'garmin' };
   assert.ok(Body.tired(Body.loads(M({}), M({ a }), NOW), NOW).Chest > 25);
 });
-test('your own answer raises the estimate and never lowers it', () => {
-  const L = Body.loads(M({}), M({ a: run(4) }), NOW),
-    F = Body.tired(L, NOW);
-  assert.equal(Body.tired(L, NOW, { Calves: 0 }).Calves, F.Calves);
-  assert.equal(Body.tired(L, NOW, { Chest: 2 }).Chest, 60);
-  assert.ok(Body.ready(L, NOW, 'Chest', { Chest: 2 }) > 0);
+test('a good night speeds recovery up a little, a bad one slows it down a little', () => {
+  const nights = (h, s) =>
+    [...Array(20)].map((_, i) => ({
+      d: i < 16 ? '2030-02-' + String(i + 13).padStart(2, '0') : d(i - 15),
+      h: i > 15 ? h : 7.5,
+      s: i > 15 ? s : 80,
+    }));
+  const f = (series) => Body.tired(Body.loads(M({}), M({ a: run(2) }), NOW, series), NOW).Calves;
+  const usual = f(undefined),
+    good = f({ nights: nights(10, 98) }),
+    bad = f({ nights: nights(3, 30) });
+  assert.ok(good < usual && usual < bad, [good, usual, bad].join());
+  assert.ok(bad - good <= 12, 'the effect stays small');
+  assert.equal(f({}), usual);
+  for (const v of Object.values(Body.pace({ nights: nights(1, 1) }, NOW))) assert.ok(v >= 0.9 && v <= 1.1);
 });
 test('ready is 0 for a fresh part and grows with the load', () => {
   const L = Body.loads(M({}), M({ a: run(4, { hardMin: 28, easyMin: 0 }) }), NOW);

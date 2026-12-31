@@ -26,9 +26,8 @@ const Ready = (() => {
   // Garmin's training load, or a rough stand-in from the minutes for trainings without one.
   const strain = (a) => +a.load || (+a.min || 0) * (a.kind === 'gym' ? 1.2 : a.kind === 'run' ? 4 : 2);
 
-  // o = { now: the day, plan, acts, series, F: tiredness per body part (0 to 100), feel: your own answers }.
-  // Training of the day itself counts, so the score drops after you trained.
-  function score({ now, plan = new Map(), acts, series = {}, F = {}, feel = {} }) {
+  // The signs of one night: sleep, heart rate variability and resting heart rate, each against what is normal for you.
+  function night(series, now) {
     const rows = [],
       gone = [],
       // The value of one day against the 30 days before it.
@@ -86,6 +85,13 @@ const Ready = (() => {
     if (R.at && R.was.length >= ENOUGH)
       put('rhr', USUAL - (+R.at.v - mean(R.was)) * 6, String(R.at.v), String(Math.round(mean(R.was))));
     else miss('rhr', R.last);
+    return { rows, gone, split, put, miss, short: !!H.at && +H.at.h < 6 };
+  }
+
+  // o = { now: the day, plan, acts, series, F: tiredness per body part (0 to 100), feel: your own answers }.
+  // Training of the day itself counts, so the score drops after you trained.
+  function score({ now, plan = new Map(), acts, series = {}, F = {}, feel = {} }) {
+    const { rows, gone, split, put, miss, short } = night(series, now);
     // Without anything from last night there is nothing new to say about today.
     if (!rows.length) return { score: null, word: '', rows, gone, hold: '' };
 
@@ -149,7 +155,7 @@ const Ready = (() => {
         hurt.length && [REST - 1, `${hurt[0]}: painful`],
         hard(now) && [CALM - 1, 'Hard run today'],
         hard(y) && [CALM - 1, 'Hard run yesterday'],
-        H.at && +H.at.h < 6 && [CALM - 1, 'Short night'],
+        short && [CALM - 1, 'Short night'],
         sign.low && [CALM - 1, 'Variability is low'],
         sign.up >= 4 && [CALM - 1, 'Resting heart rate is up'],
         sore(2).length && [CALM - 1, `${sore(2)[0]}: sore`],
@@ -192,7 +198,7 @@ const Ready = (() => {
       plan: S.plan,
       acts: S.acts,
       series: S.app.get('series') || {},
-      F: Body.tired(Body.loads(S.plan, S.acts, now), now, feel),
+      F: Body.tired(Body.loads(S.plan, S.acts, now, S.app.get('series') || {}), now),
       feel,
     });
   }
@@ -200,7 +206,11 @@ const Ready = (() => {
   function history(days = 14) {
     const t = today(),
       now = Date.now(),
-      list = Body.loads(S.plan, S.acts, now).filter((x) => !x.plan);
+      all = Body.loads(S.plan, S.acts, now, S.app.get('series') || {}),
+      list = Object.assign(
+        all.filter((x) => !x.plan),
+        { speed: all.speed },
+      );
     return [...Array(days - 1)].map((_, i) => {
       const d = add(t, i - days + 1),
         acts = new Map([...S.acts].filter(([, a]) => a.date < d)),
@@ -257,5 +267,5 @@ const Ready = (() => {
         `<span title="${E(fd(x.d))}: ${x.n ?? 'no score'}"${x.d === today() ? ' class="on"' : ''}><b>${x.n ?? '–'}</b><i style="height:${x.n == null ? 2 : Math.max(4, x.n)}%" class="${x.n == null ? '' : x.n >= CALM ? 'ok' : x.n >= REST ? 'calm' : 'low'}"></i><small>${D(x.d).getDate()}</small></span>`,
     ).join('');
   }
-  return { score, reason, current, history, draw, word, WEIGHT, CALM };
+  return { score, night, USUAL, reason, current, history, draw, word, WEIGHT, CALM };
 })();
