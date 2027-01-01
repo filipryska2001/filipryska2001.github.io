@@ -543,7 +543,13 @@ const show = (id) => {
   $('gate').hidden = false;
   $('app').hidden = true;
   $('again').hidden = !Store.known();
-  $({ login: 'pw', setup: 'tok', sorry: 'retry' }[id]).focus();
+  $('joined').hidden = !Store.joining();
+  // On an iPhone the app on the home screen keeps its own login, apart from Safari.
+  $('forhome').hidden = !Store.joining() || navigator.standalone !== false;
+  if (Store.joining() && matchMedia('(pointer: coarse)').matches) $('stay').checked = true;
+  // A phone without a login most likely gets it from the computer, so there the link comes first.
+  const first = !Store.known() && matchMedia('(pointer: coarse)').matches ? 'jlink' : 'tok';
+  $({ login: 'pw', setup: first, sorry: 'retry' }[id]).focus({ preventScroll: first === 'jlink' });
 };
 // GitHub wants a different name for every key, so the name carries the time.
 $('mk').href =
@@ -715,7 +721,7 @@ Body.start();
   const t = Store.session() || (await Store.back()),
     end = Store.session() && Store.ended(),
     form = Store.known() ? 'login' : 'setup';
-  if (t && !end) return enter(t, form);
+  if (t && !end && !Store.joining()) return enter(t, form);
   if (end) {
     Store.leave();
     Store.wipe();
@@ -725,6 +731,7 @@ Body.start();
         if (k.startsWith('training-')) sessionStorage.removeItem(k);
   }
   show(form);
+  if (Store.halfLink()) $(form === 'login' ? 'lerr' : 'serr').textContent = Phone.half;
   if (end === 'idle' && form === 'login')
     $('lerr').textContent = 'You were logged out because this page was not used for a day and a half.';
 })();

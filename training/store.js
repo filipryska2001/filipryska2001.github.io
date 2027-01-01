@@ -10,6 +10,7 @@ const Store = (() => {
     OUT = 'training-out',
     COPY = 'training-copy',
     STAY = 'training-stay',
+    JOIN = 'training-join',
     // "Stay signed in" ends when this device has not opened the app for this long.
     STAY_AGE = 60 * 864e5,
     // An older copy is more confusing than helpful, and private data should not lie around.
@@ -132,12 +133,86 @@ const Store = (() => {
       KEY,
       JSON.stringify({ salt: b64(salt), iv: b64(iv), ct: b64(ct), made: Date.now() }),
     );
+    drop();
   }
-  async function unlock(pw) {
-    const s = JSON.parse(localStorage.getItem(KEY));
-    const t = new TextDecoder().decode(
+  const unwrap = async (pw, s) =>
+    new TextDecoder().decode(
       await crypto.subtle.decrypt({ name: 'AES-GCM', iv: un(s.iv) }, await key(pw, un(s.salt)), un(s.ct)),
     );
+  // A login from another device comes in the address, after the #, which browsers never send to a server. It is the
+  // same encrypted text that the other device keeps, so it opens only with the password. It waits here until that
+  // password is given, and only then takes the place of what this device had.
+  let join = null,
+    halfLink = false;
+  const saved = () => {
+    try {
+      return JSON.parse(localStorage.getItem(KEY));
+    } catch {
+      return null;
+    }
+  };
+  const sec = (s) => Math.floor((s?.made || 0) / 1000);
+  const drop = () => {
+    join = null;
+    sessionStorage.removeItem(JOIN);
+  };
+  // Gives true when this device waits for the password, false when it already has this login or a newer one.
+  function offer(text) {
+    const code = text.trim().match(/#in=([\w-]+)$/)?.[1];
+    let u;
+    try {
+      u = un(code.replace(/-/g, '+').replace(/_/g, '/'));
+    } catch {}
+    // 4 bytes for the date, 16 salt, 12 iv, 2 for the length, and the encrypted key.
+    if (!u || u.length < 51 || new DataView(u.buffer).getUint16(32) !== u.length - 34)
+      throw new Error('link');
+    const made = new DataView(u.buffer).getUint32(0) * 1000,
+      s = { salt: b64(u.slice(4, 20)), iv: b64(u.slice(20, 32)), ct: b64(u.slice(34)), made };
+    if (saved() && sec(saved()) >= sec(s)) return false;
+    join = s;
+    sessionStorage.setItem(JOIN, JSON.stringify(s));
+    return true;
+  }
+  const pack = (s) => {
+    const ct = un(s.ct),
+      u = new Uint8Array(34 + ct.length),
+      v = new DataView(u.buffer);
+    v.setUint32(0, sec(s));
+    u.set(un(s.salt), 4);
+    u.set(un(s.iv), 20);
+    v.setUint16(32, ct.length);
+    u.set(ct, 34);
+    const code = b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return location.origin + location.pathname + '#in=' + code;
+  };
+  try {
+    join = JSON.parse(sessionStorage.getItem(JOIN));
+  } catch {}
+  if (location.hash.startsWith('#in=')) {
+    const text = location.hash;
+    history.replaceState(null, '', location.pathname);
+    try {
+      offer(text);
+    } catch {
+      halfLink = true;
+    }
+  }
+  async function unlock(pw) {
+    if (join) {
+      try {
+        const t = await unwrap(pw, join);
+        localStorage.setItem(KEY, JSON.stringify(join));
+        wipe();
+        drop();
+        return t;
+      } catch (e) {
+        // The password may be the one this device already had.
+        if (!saved()) throw e;
+      }
+    }
+    const s = JSON.parse(localStorage.getItem(KEY));
+    const t = await unwrap(pw, s);
+    drop();
     // Keys saved before this date was kept: count from now, which is only a little late.
     if (!s.made) localStorage.setItem(KEY, JSON.stringify({ ...s, made: Date.now() }));
     return t;
@@ -166,7 +241,10 @@ const Store = (() => {
     }
   };
   async function stay(t) {
-    const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+    const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+        'encrypt',
+        'decrypt',
+      ]),
       iv = crypto.getRandomValues(new Uint8Array(12)),
       ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(t));
     await vault((s) => s.put(k, 'stay'));
@@ -470,7 +548,17 @@ const Store = (() => {
     staying,
     back,
     open,
-    known: () => !!localStorage.getItem(KEY),
+    known: () => !!join || !!localStorage.getItem(KEY),
+    offer,
+    joining: () => !!join,
+    halfLink: () => halfLink,
+    // The address that logs in another device. The password is asked first, so an open page alone does not give it.
+    link: async (pw) => {
+      await unwrap(pw, saved());
+      return pack({ ...saved(), made: saved().made || Date.now() });
+    },
+    // The address this device was just opened with.
+    joinLink: () => pack(join),
     keep: (t) => {
       sessionStorage.setItem(SES, t);
       if (!sessionStorage.getItem(SINCE)) sessionStorage.setItem(SINCE, Date.now());
@@ -500,4 +588,5 @@ const Store = (() => {
   };
 })();
 // With a login in this tab the page starts as the dashboard itself, still empty, instead of as the login box.
-if (Store.session() ? !Store.ended() : Store.staying()) document.documentElement.className = 'in';
+if (!Store.joining() && (Store.session() ? !Store.ended() : Store.staying()))
+  document.documentElement.className = 'in';

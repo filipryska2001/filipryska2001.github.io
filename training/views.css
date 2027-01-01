@@ -944,3 +944,58 @@ details .why {
     flex: 1;
   }
 }
+/* Logging in on a phone. The code stays black on white, so every camera can read it. */
+#pqr {
+  width: min(300px, 100%);
+  margin: 14px auto 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+#pqr svg {
+  display: block;
+  width: 100%;
+  fill: #000;
+}
+#pshow ol {
+  padding-left: 20px;
+  margin-top: 14px;
+}
+#pshow .small {
+  margin-top: 10px;
+}
+#setup h2 {
+  margin-top: 26px;
+  font-size: 20px;
+}
+#haslink p {
+  margin-top: 14px;
+}
+#addp svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (max-width: 560px) {
+  #addp {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    padding: 0;
+  }
+  #addp svg {
+    display: block;
+  }
+  #addp span {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    display: none;
+  }
+}

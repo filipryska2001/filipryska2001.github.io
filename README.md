@@ -20,7 +20,7 @@ The mountain photo in `training/` is "Sharp mountain ridge against blue sky" by 
 Run these before every push. They use made-up data and a stand-in for GitHub, so nothing real is touched. Give the browser tests a free port.
 
 - `node tests/coach.test.js`, `node tests/advice.test.js`, `node tests/body.test.js`, `node tests/ready.test.js` and `node tests/charts.test.js`: the rules and the calculations.
-- `node tests/<name>.test.js 8125` for training, flows, calendar, gym, detail, arrived, reliability and views: the app in a browser.
+- `node tests/<name>.test.js 8125` for training, flows, calendar, gym, detail, arrived, reliability, views and phone: the app in a browser.
 - `node tests/monkey.test.js 8125`: random taps. Set `TRAINING_SYNC` to the private `sync.py` to include the Garmin job.
 - `node tests/judge.js`: compares every number in the charts with the raw data.
 
@@ -36,3 +36,7 @@ The advice of the day is in `training/advice.js`: the rules, their order (`RANK`
 It is worked out in the browser each time the page is drawn, so it needs no job of its own.
 
 Raise all `?v=` numbers in `training/index.html` together when a css or js file changes.
+
+Logging in on a phone is in `training/phone.js`. "Add phone" shows a code and a link with the access key in the encrypted form that
+`store.js` keeps. It opens only with the password, it sits after the `#` so it is never sent to a server, and a newer
+login never gets replaced by an older link. `training/qr.js` is qrcode-generator 2.0.4 (MIT), unchanged.

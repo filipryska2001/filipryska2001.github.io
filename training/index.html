@@ -20,32 +20,33 @@
     <link rel="preload" href="fonts/barlow-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=18" />
-    <link rel="stylesheet" href="gym.css?v=18" />
-    <link rel="stylesheet" href="detail.css?v=18" />
-    <link rel="stylesheet" href="charts.css?v=18" />
-    <link rel="stylesheet" href="advice.css?v=18" />
-    <link rel="stylesheet" href="body.css?v=18" />
-    <link rel="stylesheet" href="dusk.css?v=18" />
-    <link rel="stylesheet" href="views.css?v=18" />
+    <link rel="stylesheet" href="style.css?v=19" />
+    <link rel="stylesheet" href="gym.css?v=19" />
+    <link rel="stylesheet" href="detail.css?v=19" />
+    <link rel="stylesheet" href="charts.css?v=19" />
+    <link rel="stylesheet" href="advice.css?v=19" />
+    <link rel="stylesheet" href="body.css?v=19" />
+    <link rel="stylesheet" href="dusk.css?v=19" />
+    <link rel="stylesheet" href="views.css?v=19" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=18"></script>
-    <script defer src="plan.js?v=18"></script>
-    <script defer src="charts.js?v=18"></script>
-    <script defer src="coach.js?v=18"></script>
-    <script defer src="gym.js?v=18"></script>
-    <script defer src="detail.js?v=18"></script>
-    <script defer src="advice.js?v=18"></script>
-    <script defer src="arrived.js?v=18"></script>
-    <script defer src="body.js?v=18"></script>
-    <script defer src="ready.js?v=18"></script>
-    <script defer src="review.js?v=18"></script>
-    <script defer src="goal.js?v=18"></script>
-    <script defer src="calendar.js?v=18"></script>
-    <script defer src="app.js?v=18"></script>
-    <script src="store.js?v=18"></script>
+    <script defer src="util.js?v=19"></script>
+    <script defer src="plan.js?v=19"></script>
+    <script defer src="charts.js?v=19"></script>
+    <script defer src="coach.js?v=19"></script>
+    <script defer src="gym.js?v=19"></script>
+    <script defer src="detail.js?v=19"></script>
+    <script defer src="advice.js?v=19"></script>
+    <script defer src="arrived.js?v=19"></script>
+    <script defer src="body.js?v=19"></script>
+    <script defer src="ready.js?v=19"></script>
+    <script defer src="review.js?v=19"></script>
+    <script defer src="goal.js?v=19"></script>
+    <script defer src="calendar.js?v=19"></script>
+    <script defer src="phone.js?v=19"></script>
+    <script defer src="app.js?v=19"></script>
+    <script src="store.js?v=19"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -103,6 +104,7 @@
         <form id="login" hidden>
           <h1>Training dashboard</h1>
           <p>Enter your password to open your training.</p>
+          <p class="help" id="joined" hidden>Use the password from your other device.</p>
           <input type="text" autocomplete="username" value="training" hidden /><label
             >Password<input type="password" id="pw" autocomplete="current-password" required
           /></label>
@@ -110,6 +112,13 @@
           <p class="err" id="lerr" role="alert"></p>
           <div class="btns">
             <button class="ink">Log in</button><button type="button" id="forget">Set up again</button>
+          </div>
+          <div id="forhome" hidden>
+            <p class="help">
+              <b>Want it on your home screen?</b> Copy the link, tap Share and Add to Home Screen. Open
+              Training there and paste it.
+            </p>
+            <div class="btns"><button type="button" id="jcopy">Copy link</button></div>
           </div>
           <p class="help">Stay signed in only on your own phone or computer. Log out ends it.</p>
           <p class="help">Set up again connects this device with a new access key and a new password.</p>
@@ -120,10 +129,24 @@
         </form>
         <form id="setup" hidden>
           <h1>Set up this device</h1>
-          <p>
-            You do this once on each device. Only you can open the data, because it stays in your private
-            GitHub repository.
-          </p>
+          <div id="haslink">
+            <p>
+              <b>Already in on another device?</b> Press <b>Add phone</b> there and scan the code, or paste
+              the link here.
+            </p>
+            <label
+              >Login link<input
+                type="text"
+                id="jlink"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+            /></label>
+            <p class="err" id="jerr" role="alert"></p>
+            <div class="btns"><button type="button" id="juse">Use link</button></div>
+          </div>
+          <h2>First device</h2>
+          <p>Only you can open the data, because it stays in your private GitHub repository.</p>
           <ol>
             <li><a id="mk" target="_blank" rel="noopener">Create an access key on GitHub</a></li>
             <li>Under Repository access, choose Only select repositories and pick <b>training-data</b></li>
@@ -177,7 +200,14 @@
         <div class="top">
           <span class="brand">Training</span>
           <div class="acts">
-            <button class="main" id="log">Log a training</button><button id="lock">Log out</button>
+            <button class="main" id="log">Log a training</button
+            ><button id="addp" aria-label="Add phone">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="7" y="3" width="10" height="18" rx="2.5" />
+                <path d="M11 17.5h2" />
+              </svg>
+              <span>Add phone</span></button
+            ><button id="lock">Log out</button>
           </div>
         </div>
         <section id="next" aria-label="Your next training">
@@ -606,6 +636,34 @@
           <div class="btns">
             <button class="ink" type="submit">Save training</button
             ><button type="button" data-close>Cancel</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="pd" aria-labelledby="pdh">
+        <form id="pf">
+          <h2 id="pdh" tabindex="-1" autofocus>Open on your phone</h2>
+          <div id="pask">
+            <input type="text" autocomplete="username" value="training" hidden />
+            <label
+              >Your password<input type="password" id="ppw" autocomplete="current-password" required
+            /></label>
+            <p class="err" id="perr" role="alert"></p>
+          </div>
+          <div id="pshow" hidden>
+            <div id="pqr" role="img" aria-label="Code to scan with your phone"></div>
+            <ol>
+              <li>Scan this with your phone's camera</li>
+              <li>Enter the same password there</li>
+            </ol>
+            <p class="dim small">
+              No computer near? Save the link in your password app. It opens your training on any device, with
+              your password. Share it with nobody.
+            </p>
+          </div>
+          <div class="btns">
+            <button class="ink" id="pgo" type="submit">Show code</button
+            ><button type="button" id="pcopy" hidden>Copy link</button
+            ><button type="button" data-close>Close</button>
           </div>
         </form>
       </dialog>
