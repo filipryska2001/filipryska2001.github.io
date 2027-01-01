@@ -156,7 +156,7 @@ function read() {
 
 // Compares the two. `note(ok, place, shown, right)` collects the results.
 function compare(d, T, W, older, note) {
-  const { today, weeks, full, goal, nights, vo2, series } = T;
+  const { app, today, weeks, full, goal, nights, vo2, series } = T;
   const same = (where, a, b) => note(a === b, where, a, b),
     near = (where, a, b, by) => note(Math.abs(a - b) <= by, where, a, b), // NaN fails
     apartOk = (where, boxes) =>
@@ -166,6 +166,8 @@ function compare(d, T, W, older, note) {
   // Key figures, found by their label. A figure without data must be missing, never empty.
   const figs = new Map(d.figs.map((f) => [f[0].replace(/^Sleep.*/, 'Sleep'), f])),
     want = ['Trained this week'],
+    // The week's own plan comes before the fixed goal.
+    planGoal = (app.coach?.weeks || []).find((x) => x.w === weeks[11].w)?.min || goal,
     lastNight = [...nights.values()].sort((a, b) => ms(a.d) - ms(b.d)).at(-1),
     h = series.hrv || {},
     rest = (series.rhr || []).slice(-14),
@@ -173,7 +175,7 @@ function compare(d, T, W, older, note) {
     vLast = vo2.at(-1),
     vBest = vo2.find((p) => p.v === Math.max(...vo2.map((q) => q.v)));
   near('figure trained', mins(fig('Trained this week')[1]), weeks[11].sum, 0.6);
-  near('figure goal', mins(fig('Trained this week')[2]), goal, 0.6);
+  near('figure goal', mins(fig('Trained this week')[2]), planGoal, 0.6);
   if (vLast) {
     want.push('VO2 max');
     const f = fig('VO2 max');

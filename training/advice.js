@@ -394,7 +394,7 @@ const Advice = (() => {
         plan: S.plan,
         acts: S.acts,
         series: S.app.get('series') || {},
-        goal: +S.app.get('summary')?.weekTarget || 160,
+        goal: weekGoal(mon(now)),
         now,
         low: Ready.reason(Ready.current()),
       });

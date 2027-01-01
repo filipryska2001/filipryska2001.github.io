@@ -29,8 +29,9 @@ const {
   isHard,
   Review,
   Detail,
+  weekPlan,
 } = vm.runInContext(
-  '({ adapt, clash, clearDay, hint, missedOne, ease, coachText, isFresh, reason, propose, add, mon, gap, tooFast, isHard, Review, Detail })',
+  '({ adapt, clash, clearDay, hint, missedOne, ease, coachText, isFresh, reason, propose, add, mon, gap, tooFast, isHard, Review, Detail, weekPlan })',
   ctx,
 );
 const plain = (x) => JSON.parse(JSON.stringify(x));
@@ -525,4 +526,22 @@ test('clash: a run comes before leg gym, and two leg days in a row get a hint', 
   assert.match(at({ a: gym(5), b: gym(9) }, 'b', 6), /Gym A also trains your legs the day before/);
   assert.match(at({ a: gym(5), b: gym(9) }, 'b', 4), /also trains your legs the day after/);
   assert.equal(at({ a: gym(5), b: gym(9, { steps: ['Bench press'] }) }, 'b', 6), '');
+});
+
+test('a week is compared with its plan, and today counts once it is done', () => {
+  const P = plan({
+      a: gym(4, { load: 25, status: 'done' }),
+      b: run(6, { load: 45, km: 5 }),
+      c: hardRun(8, { load: 90, km: 6 }),
+    }),
+    A = new Map([['g', act(4, { kind: 'gym', load: 30 })]]),
+    coach = { weeks: [{ w: d(4), load: 200, km: 12, min: 150, kind: 'Light' }] },
+    at = (n) => plain(weekPlan(P, A, coach, d(4), d(n)));
+  assert.equal(at(4).load, 200);
+  assert.deepEqual([at(4).soFar.planned, at(4).soFar.done], [25, 30]);
+  assert.equal(at(6).soFar.planned, 25);
+  assert.deepEqual([at(7).soFar.planned, at(7).soFar.plannedKm, at(7).soFar.doneKm], [70, 5, 0]);
+  // Without a coach's week the sessions themselves are the plan.
+  assert.equal(weekPlan(P, A, {}, d(4), d(4)).load, 160);
+  assert.equal(weekPlan(P, A, {}, d(18), d(4)), null);
 });

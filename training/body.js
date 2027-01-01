@@ -721,6 +721,14 @@ const Body = (() => {
         return `<li><span>${E(g.what)}</span>${z ? `<i><b class="was" style="width:${pc(a || 0)}%"></b>${b == null ? '' : `<b style="width:${pc(b)}%"></b>`}</i>` : '<i class="none"></i>'}<small>${year - 1}: ${E(g.was)}${v ? ` · now: ${E(v)}` : ''}</small><strong>${E(g.goal)}</strong></li>`;
       })
       .join('');
+    // The planned time of each 5 km test, and the real one once you ran it.
+    const X = C.five?.tests || [],
+      nextTest = X.find((x) => !x.time && x.d >= t);
+    $('ytestc').hidden = !X.length;
+    $('ytests').innerHTML = X.map(
+      (x) =>
+        `<span class="${x === nextTest ? 'on' : ''}"><small>${fd(x.d)}</small><b>${E(x.time || x.plan)}</b><small>${x.time ? 'plan ' + E(x.plan) : 'planned'}</small></span>`,
+    ).join('');
     $('ynote').textContent = C.note || '';
   }
 
@@ -749,6 +757,21 @@ const Body = (() => {
     $('shard').textContent =
       !hard || !free ? 'Any day' : fd(free, { weekday: 'short', day: 'numeric', month: 'short' });
     $('shardt').textContent = hard ? `Last one ${fd(hard.date)}. Two days between.` : 'No hard runs yet';
+    // Being on plan does not make a jump safe, so this one is always against your own last weeks.
+    const all = [...S.acts.values()].filter((a) => a.date <= t),
+      took = (from, to) =>
+        sumOf(
+          all.filter((a) => gap(a.date, t) >= from && gap(a.date, t) < to),
+          strain,
+        ),
+      base = all.some((a) => gap(a.date, t) >= 28) ? took(7, 35) / 4 : 0,
+      jump = base ? took(0, 7) / base : 0;
+    $('sjump').innerHTML = jump ? `${jump.toFixed(1)}<small> × your last 4 weeks</small>` : '–';
+    $('sjumpt').textContent = !jump
+      ? 'Needs four weeks of trainings'
+      : jump > Ready.JUMP
+        ? 'A jump. Keep the next days easy.'
+        : `Fine. A jump starts at ${Ready.JUMP}.`;
     $('sbed').innerHTML = N.length ? `${N.length - low}<small> of ${N.length} over 6 hours</small>` : '–';
     $('sdots').innerHTML = N.map(
       (n) =>
@@ -792,12 +815,34 @@ const Body = (() => {
     if (!moved && S.app.size) enter();
     if (view === 'train') drawMini();
     else if (view === 'body') (drawBody(), drawFeel());
-    else if (view === 'plan') (drawWeek(), title());
+    else if (view === 'plan') (drawWeek(), drawAgainst(), title());
     else if (view === 'trends') title();
     else if (view === 'year') drawYear();
     else if (view === 'safe') drawSafe();
   }
   // One line on top of the pages without a card of their own for it.
+  // The weeks around this one: the planned load as an outline, what you did inside it.
+  function drawAgainst() {
+    const t = today(),
+      C = S.app.get('coach') || {},
+      W = [-3, -2, -1, 0, 1, 2, 3, 4, 5]
+        .map((n) => weekPlan(S.plan, S.acts, C, add(mon(t), n * 7), t))
+        .filter(Boolean)
+        .filter((x) => !C.weeks || C.weeks.some((y) => y.w === x.w))
+        .slice(0, 8),
+      cur = W.find((x) => x.w === mon(t)),
+      top = Math.max(1, ...W.map((x) => Math.max(x.load, x.soFar.done)));
+    $('against').hidden = !C.weeks || !W.length;
+    if (!W.length) return;
+    $('asub').innerHTML = cur
+      ? `<span class="num">${cur.soFar.done}</span> done of ${cur.load} planned this week`
+      : '';
+    $('abars').innerHTML = W.map((x) => {
+      const past = x.w <= t,
+        pc = (v) => (v / top) * 100;
+      return `<span class="${x === cur ? 'on' : ''}"><b>${x.load}</b><i><u style="height:${pc(x.load)}%"></u>${past ? `<s style="height:${pc(x.soFar.done)}%"></s>` : ''}</i><em>${past ? x.soFar.done : ''}</em><small>${x === cur ? 'Now' : fd(x.w)}</small><small>${E(['Light', 'Test'].includes(x.kind) ? x.kind : '')}</small></span>`;
+    }).join('');
+  }
   function title() {
     const t = today(),
       P = [...S.plan.values()].filter((p) => p.status === 'planned' && p.date >= t),

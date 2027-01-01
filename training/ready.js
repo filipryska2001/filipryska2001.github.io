@@ -16,15 +16,13 @@ const Ready = (() => {
     READY = 75,
     CALM = 60, // under this, a hard session waits
     REST = 45,
+    JUMP = 1.5, // times the average of your last four weeks: more than this is a jump
     ENOUGH = 7, // days it takes to know what is normal for you
     clamp = (n) => Math.max(0, Math.min(100, n)),
     word = (n) => (n >= READY ? 'Ready' : n >= CALM ? 'Good to go' : n >= REST ? 'Take it easy' : 'Rest'),
     // Above, at or below your normal.
     side = (p) => (p >= 84 ? 1 : p <= 64 ? -1 : 0),
     spread = (a, m = mean(a)) => Math.sqrt(mean(a.map((x) => (x - m) ** 2)));
-
-  // Garmin's training load, or a rough stand-in from the minutes for trainings without one.
-  const strain = (a) => +a.load || (+a.min || 0) * (a.kind === 'gym' ? 1.2 : a.kind === 'run' ? 4 : 2);
 
   // The signs of one night: sleep, heart rate variability and resting heart rate, each against what is normal for you.
   function night(series, now) {
@@ -103,16 +101,18 @@ const Ready = (() => {
       sum = (from, to) =>
         A.filter((a) => gap(a.date, now) >= from && gap(a.date, now) < to).reduce((t, a) => t + strain(a), 0),
       usual = sum(7, 35) / 4,
-      week = sum(0, 7);
-    if (usual > 0 && A.some((a) => gap(a.date, now) >= 28)) {
-      const x = week / usual;
-      put(
-        'load',
-        x > 1 ? USUAL - (x - 1) * 45 : USUAL + (1 - x) * 25,
-        x > 1.15 || x < 0.85 ? `${x.toFixed(1)} × usual` : 'As usual',
-        '',
-      );
-    } else miss('load');
+      week = sum(0, 7),
+      { planned } = against(plan, acts, add(now, -6), now, now),
+      known = usual > 0 && A.some((a) => gap(a.date, now) >= 28),
+      // The plan is what you are compared with. A jump over your last four weeks still counts, also when it was planned.
+      jump = known ? week / usual : 0,
+      cut = jump > JUMP ? USUAL - (jump - JUMP) * 45 : 100,
+      side = (x) => (x > 1 ? USUAL - (x - 1) * 45 : USUAL + (1 - x) * 25);
+    if (planned > 0) {
+      put('load', Math.min(side(week / planned), cut), String(Math.round(week)), String(Math.round(planned)));
+      rows.at(-1).than = 'planned';
+    } else if (known) put('load', side(jump), String(Math.round(week)), String(Math.round(usual)));
+    else miss('load');
 
     const hot = Object.entries(F).sort((a, b) => b[1] - a[1]),
       top = hot.slice(0, 3);
@@ -261,7 +261,7 @@ const Ready = (() => {
       r.rows
         .map(
           (x) =>
-            `<li class="s${x.side}"><span>${x.name}</span><b>${E(x.value)}</b><small>${x.usual ? 'usual ' + E(x.usual) : ''}</small><i aria-label="${x.side > 0 ? 'pulls it up' : x.side < 0 ? 'pulls it down' : 'normal'}">${arrow(x.side)}</i></li>`,
+            `<li class="s${x.side}"><span>${x.name}</span><b>${E(x.value)}</b><small>${x.usual ? (x.than || 'usual') + ' ' + E(x.usual) : ''}</small><i aria-label="${x.side > 0 ? 'pulls it up' : x.side < 0 ? 'pulls it down' : 'normal'}">${arrow(x.side)}</i></li>`,
         )
         .join('') +
       r.gone
@@ -276,5 +276,5 @@ const Ready = (() => {
         `<span title="${E(fd(x.d))}: ${x.n ?? 'no score'}"${x.d === today() ? ' class="on"' : ''}><b>${x.n ?? '–'}</b><i style="height:${x.n == null ? 2 : Math.max(4, x.n)}%" class="${x.n == null ? '' : x.n >= CALM ? 'ok' : x.n >= REST ? 'calm' : 'low'}"></i><small>${D(x.d).getDate()}</small></span>`,
     ).join('');
   }
-  return { score, night, USUAL, reason, current, history, draw, word, WEIGHT, CALM };
+  return { score, night, USUAL, JUMP, reason, current, history, draw, word, WEIGHT, CALM };
 })();

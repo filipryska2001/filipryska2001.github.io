@@ -83,6 +83,26 @@ test('a low week that comes later does not change the days before it', () => {
   series.hrv.d = add(NOW, 1);
   assert.equal(score({ series }).hold, '');
 });
+test('load is compared with the plan, and a jump still counts when it was planned', () => {
+  const session = (n, load) => ({
+      date: add(NOW, -n),
+      kind: 'run',
+      title: 'x',
+      status: 'done',
+      min: 30,
+      load,
+    }),
+    row = (o) => score(o).rows.find((r) => r.key === 'load');
+  // Three easy runs of 70 in the last 7 days: just what was planned.
+  const even = row({ plan: new Map([['a', session(2, 140)]]) });
+  assert.deepEqual([even.value, even.usual, even.than, even.points], ['140', '140', 'planned', 75]);
+  assert.ok(row({ plan: new Map([['a', session(2, 70)]]) }).points < 50);
+  const acts = easy();
+  acts.set('big', run(1, { load: 400 }));
+  assert.ok(row({ acts, plan: new Map([['a', session(1, 540)]]) }).points < 75);
+  // A dropped session was not asked of you.
+  assert.equal(row({ plan: new Map([['a', { ...session(2, 140), status: 'skipped' }]]) }).than, undefined);
+});
 test('a nap adds to the night, and a long enough one ends a short night', () => {
   const short = { h: 5.2, s: 50 },
     a = score({ series: last('nights', short) }),

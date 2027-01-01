@@ -226,9 +226,9 @@
             <div id="rdays"></div>
             <p class="xt small dim">
               This is our own estimate, not Garmin's score, which this app cannot read. It compares sleep and
-              naps, heart rate variability, resting heart rate, training, tired body parts and the day before
-              with your own last 30 days. About 75 is a normal day. A hard run, a short night or sore muscles
-              hold it under 60. We chose the weights, so trust how you feel first.
+              naps, heart rate variability, resting heart rate, tired body parts and the day before with your
+              own last 30 days, and training with your plan. About 75 is a normal day. A hard run, a short
+              night or sore muscles hold it under 60. We chose the weights, so trust how you feel first.
             </p>
           </section>
           <div class="tile nx">
@@ -364,6 +364,20 @@
               <tbody id="lifts" role="rowgroup"></tbody>
             </table>
           </section>
+          <section class="card s12 off" data-v="plan" id="against" hidden>
+            <h2>Load a week, against the plan</h2>
+            <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+            <p class="dim take" id="asub"></p>
+            <div class="leg">
+              <span><i class="pl"></i>Planned</span><span><i style="background: var(--run)"></i>Done</span>
+            </div>
+            <div id="abars"></div>
+            <p class="xt small dim">
+              Load is Garmin's number for how much a training takes out of you. For the coming weeks it is our
+              estimate from your earlier trainings. Under the plan is fine after a hard week. Over the plan is
+              no reason to add more.
+            </p>
+          </section>
           <section class="card s7 off" data-v="plan" aria-labelledby="wh2">
             <h2 id="wh2">How much time this week?</h2>
             <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
@@ -462,6 +476,10 @@
               <div id="yblocks"></div>
               <div id="yshow"></div>
             </div>
+            <div class="cc" id="ytestc" hidden>
+              <h2>5 km tests</h2>
+              <div id="ytests"></div>
+            </div>
             <div class="cc c8">
               <h2>Your goals</h2>
               <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
@@ -502,18 +520,23 @@
         <section id="v-safe" hidden>
           <h1>Train without getting hurt. <em>Pain means stop.</em></h1>
           <div class="cg">
-            <div class="cc c4">
+            <div class="cc c3">
               <h2>Longest next run</h2>
               <p class="num" id="scap"></p>
               <div id="scbar"></div>
               <p class="mut" id="scapt"></p>
             </div>
-            <div class="cc c4">
+            <div class="cc c3">
               <h2>Next hard run</h2>
               <p class="num" id="shard"></p>
               <p class="mut" id="shardt"></p>
             </div>
-            <div class="cc c4">
+            <div class="cc c3">
+              <h2>Load, last 7 days</h2>
+              <p class="num" id="sjump"></p>
+              <p class="mut" id="sjumpt"></p>
+            </div>
+            <div class="cc c3">
               <h2>Your last 7 nights</h2>
               <p class="num" id="sbed"></p>
               <div id="sdots"></div>

@@ -202,7 +202,7 @@ function figs() {
   const s = S.app.get('series') || {},
     sum = S.app.get('summary') || {},
     m = inWeek(mon(today())).reduce((t, a) => t + (+a.min || 0), 0),
-    goal = +sum.weekTarget || 160,
+    goal = weekGoal(mon(today())),
     v = vo2Stats(s.vo2 || [], today()),
     n = (s.nights || []).at(-1),
     all = s.rhr || [],

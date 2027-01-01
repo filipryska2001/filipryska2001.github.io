@@ -90,7 +90,7 @@ const Review = (() => {
     // Before the first training there is nothing to look back at.
     box.hidden = off || !w || w < mon(first) || !S.acts.size;
     if (box.hidden) return;
-    const r = build(S.plan, S.acts, w, t, +S.app.get('summary')?.weekTarget || 160),
+    const r = build(S.plan, S.acts, w, t, weekGoal(w)),
       line = (k, v) => (v ? `<p><b>${k}</b> ${E(v)}</p>` : '');
     box.innerHTML =
       `<h3>${w === week ? 'The week in short' : 'Last week in short'}</h3><p>${E(r.did)}</p>` +

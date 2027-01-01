@@ -417,6 +417,50 @@ function signs(series, now) {
   return { r3, r0, h, known, low, up };
 }
 
+// Planned against done. Each session in the plan has its expected load, on the same scale as Garmin's load, and its km.
+// app.coach.weeks holds what each week was planned to be, so a dropped session still counts as planned.
+// Garmin's training load, or a rough stand-in from the minutes for trainings without one.
+const strain = (a) => +a.load || (+a.min || 0) * (a.kind === 'gym' ? 1.2 : a.kind === 'run' ? 4 : 2),
+  // A session without a number of its own, for example one from the four-week suggestion.
+  expected = (p) =>
+    Number.isFinite(+p.load) && p.load != null
+      ? +p.load
+      : Math.round((+p.min || 0) * (p.kind === 'gym' ? 0.5 : p.hard ? 2.5 : 1.4)),
+  sumOf = (L, f) => L.reduce((t, x) => t + f(x), 0);
+// From day `a` to day `b`. What is planned for today counts once it is done, so the morning does not look behind.
+function against(plan, acts, a, b, now) {
+  const P = [...plan.values()].filter(
+      (p) => p.status !== 'skipped' && p.date >= a && p.date <= b && (p.date < now || p.status === 'done'),
+    ),
+    A = [...acts.values()].filter((x) => x.date >= a && x.date <= b && x.date <= now),
+    km = (x) => (x.kind === 'run' ? +x.km || 0 : 0);
+  return {
+    planned: sumOf(P, expected),
+    done: Math.round(sumOf(A, strain)),
+    plannedKm: sumOf(P, km),
+    doneKm: sumOf(A, km),
+    plannedMin: sumOf(P, (p) => +p.min || 0),
+    doneMin: sumOf(A, (x) => +x.min || 0),
+  };
+}
+// One week: the whole plan for it (load, km, min), and `soFar` with planned and done up to now.
+function weekPlan(plan, acts, coach, w, now) {
+  const own = (coach?.weeks || []).find((x) => x.w === w),
+    P = [...plan.values()].filter((p) => p.status !== 'skipped' && mon(p.date) === w);
+  if (!own && !P.length) return null;
+  return {
+    w,
+    kind: own?.kind || '',
+    load: own?.load ?? sumOf(P, expected),
+    km: own?.km ?? sumOf(P, (p) => (p.kind === 'run' ? +p.km || 0 : 0)),
+    min: own?.min ?? sumOf(P, (p) => +p.min || 0),
+    soFar: against(plan, acts, w, add(w, 6), now),
+  };
+}
+// Minutes to aim for in a week: what the coach planned, or your fixed weekly goal without a plan for it.
+const weekGoal = (w) =>
+  (S.app.get('coach')?.weeks || []).find((x) => x.w === w)?.min || +S.app.get('summary')?.weekTarget || 160;
+
 // The parts that touch the page.
 function summaryNow() {
   const s = S.app.get('summary') || {},
@@ -433,7 +477,7 @@ function summaryNow() {
   // What to do today is in the advice card, so only a written text shows at the top of the page.
   return {
     ...s,
-    ...coachText({ plan: S.plan, acts: S.acts, series, goal: +s.weekTarget || 160, now }),
+    ...coachText({ plan: S.plan, acts: S.acts, series, goal: weekGoal(mon(now)), now }),
     today: null,
   };
 }

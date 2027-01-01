@@ -214,7 +214,7 @@ function openS(id) {
       `<ol>${(p.steps || []).map((x) => `<li>${E(x)}</li>`).join('')}</ol><p>${E(reason(id))}</p>`,
       h && `<p class="tipline">${E(h)}</p>`,
       p.garminName &&
-        `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : `Goes to your Garmin calendar ${soon}. Workout:`} ${E(p.garminName)}</p>`,
+        `<p class="dim small">${p.garmin === 'synced' ? 'In your Garmin calendar as' : `Goes to your Garmin calendar ${p.garmin === 'later' ? 'a few weeks before' : soon}. Workout:`} ${E(p.garminName)}</p>`,
       live && `<div id="mvd">${dayPages(id, from)}</div>`,
       live &&
         p.date === t &&

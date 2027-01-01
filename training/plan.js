@@ -132,7 +132,10 @@ function next() {
     (also.length
       ? ` ${also.map(([, q]) => q.title).join(' and ')} ${also.length > 1 ? 'are' : 'is'} on the same day.`
       : '');
-  $('nst').textContent = p.garmin === 'synced' ? 'In your Garmin calendar' : `Goes to Garmin ${soon}`;
+  $('nst').textContent =
+    p.garmin === 'synced'
+      ? 'In your Garmin calendar'
+      : `Goes to Garmin ${p.garmin === 'later' ? 'a few weeks before' : soon}`;
   $('nst').className = p.garmin === 'synced' ? 'ok' : '';
   $('nopen').dataset.s = id;
   $('ndone').dataset.done = id;

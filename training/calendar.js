@@ -27,7 +27,7 @@ const Calendar = (() => {
       done: 'Done',
       skipped: 'Dropped',
       missed: 'Not done',
-      planned: p.garmin === 'synced' ? 'In Garmin' : 'Waiting for Garmin',
+      planned: p.garmin === 'synced' ? 'In Garmin' : p.garmin === 'later' ? '' : 'Waiting for Garmin',
     })[state(p)] || '';
   const canMove = (p) => ['planned', 'missed'].includes(state(p));
   // What is on a day: planned sessions, and trainings that were not in the plan.
