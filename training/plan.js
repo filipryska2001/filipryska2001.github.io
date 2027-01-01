@@ -132,7 +132,7 @@ function next() {
     (also.length
       ? ` ${also.map(([, q]) => q.title).join(' and ')} ${also.length > 1 ? 'are' : 'is'} on the same day.`
       : '');
-  $('nst').textContent = p.garmin === 'synced' ? 'In your Garmin calendar' : `Goes to Garmin ${nextSync()}, if your computer is on with Claude open`;
+  $('nst').textContent = p.garmin === 'synced' ? 'In your Garmin calendar' : `Goes to Garmin ${soon}`;
   $('nst').className = p.garmin === 'synced' ? 'ok' : '';
   $('nopen').dataset.s = id;
   $('ndone').dataset.done = id;
@@ -238,7 +238,7 @@ async function move(id, v) {
         `${p.title} is now ${wd(v)}. ` +
         (h.text
           ? h.text + (h.day ? ` A clearer day is ${wd(h.day).replace(/^on /, '')}.` : '')
-          : `It goes to Garmin ${nextSync()}, if your computer is on with Claude open.`),
+          : `It goes to Garmin ${soon}.`),
     };
   });
 }

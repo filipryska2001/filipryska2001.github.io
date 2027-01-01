@@ -64,11 +64,7 @@ async function note(text) {
   await save('changes/' + id, { at: new Date().toISOString(), text });
   return id;
 }
-// Claude moves changed days into the Garmin calendar three times a day, when the computer is on.
-// "Update now" only reads from Garmin, so the page says when the other way happens.
-const nextSync = (now = new Date()) => {
-  const m = now.getHours() * 60 + now.getMinutes(),
-    at = [465, 825, 1245].find((x) => x > m);
-  return at ? `at about ${clock(at)}` : 'tomorrow at about 07:45';
-};
+// Saving a moved day tells Claude at once (moved.yml in the data repo), who changes the Garmin calendar
+// through the browser on the computer.
+const soon = 'in a few minutes, if your computer is on with Claude open';
 const state = (p) => (p.status === 'planned' && p.date < today() ? 'missed' : p.status);
