@@ -192,7 +192,7 @@ document.addEventListener('click', async (e) => {
           );
         },
         () =>
-          say(`${list.length} trainings are in your plan. Garmin follows at the next sync.`, () =>
+          say(`${list.length} trainings are in your plan. They go to Garmin ${nextSync()}, if your computer is on with Claude open.`, () =>
             offerBack(ids, noteId),
           ),
       );
