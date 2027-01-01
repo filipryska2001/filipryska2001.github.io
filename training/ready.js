@@ -38,7 +38,7 @@ const Ready = (() => {
         return {
           at: L.find((x) => x.d === d),
           last: L.at(-1),
-          was: L.filter((x) => x.d < d).map((x) => +x[k]),
+          was: L.filter((x) => x.d < d && !series.calm?.[x.d]).map((x) => +x[k]),
         };
       },
       put = (key, points, value, usual) =>
@@ -153,6 +153,7 @@ const Ready = (() => {
       sign = signs(series, now),
       caps = [
         hurt.length && [REST - 1, `${hurt[0]}: painful`],
+        series.calm?.[now] && [CALM - 1, series.calm[now].hold],
         hard(now) && [CALM - 1, 'Hard run today'],
         hard(y) && [CALM - 1, 'Hard run yesterday'],
         short && [CALM - 1, 'Short night'],

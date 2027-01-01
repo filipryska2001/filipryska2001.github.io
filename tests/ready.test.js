@@ -48,6 +48,35 @@ test('a normal day is about 75', () => {
   assert.equal(r.rows.length, 6);
   assert.equal(r.gone.length, 0);
 });
+test('a day you told Claude about holds back that day and does not change what is normal', () => {
+  const plain = score({ series: last('hrvs', { v: 40 }) }),
+    s = { ...normal(), calm: { [NOW]: { hold: 'Long night' } } };
+  const r = score({ series: s });
+  assert.equal(r.score, 59);
+  assert.equal(r.hold, 'Long night');
+  // A night that already scores lower is not counted twice.
+  const low = last('hrvs', { v: 40 });
+  Object.assign(low.nights.at(-1), { h: 4, s: 30 });
+  assert.equal(
+    score({ series: { ...low, calm: { [NOW]: { hold: 'Long night' } } } }).score,
+    score({ series: low }).score,
+  );
+  assert.ok(plain.score < 75);
+  // The day after is measured against the other days only.
+  const y = add(NOW, -1),
+    odd = normal(),
+    bad = { nights: { h: 3, s: 20 }, hrvs: { v: 30 }, rhr: { v: 60 } };
+  for (const k in bad)
+    Object.assign(
+      odd[k].find((x) => x.d === y),
+      bad[k],
+    );
+  const was = (x) => x.rows.slice(0, 3).map((q) => q.usual);
+  assert.deepEqual(
+    was(score({ series: { ...odd, calm: { [y]: { hold: 'x' } } } })),
+    was(score({ series: normal() })),
+  );
+});
 test('each sign moves the score the right way', () => {
   const n = score().score;
   assert.ok(score({ series: last('nights', { h: 6.2, s: 55 }) }).score < n);

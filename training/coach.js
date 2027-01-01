@@ -329,7 +329,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
     );
   if (easy) tell('easy', easy.good, easy.title, easy.text);
   // Bedtime: the last seven recorded nights against the three weeks before.
-  const N = (series.nights || []).filter((n) => n.d <= now && Number.isFinite(+n.bed)),
+  const N = (series.nights || []).filter((n) => n.d <= now && Number.isFinite(+n.bed) && !series.calm?.[n.d]),
     recent = N.filter((n) => gap(n.d, now) < 10).slice(-7),
     older = recent.length ? N.filter((n) => n.d < recent[0].d && gap(n.d, recent[0].d) <= 21) : [];
   if (recent.length >= 4 && older.length >= 7) {
@@ -369,7 +369,7 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
       'Your resting heart rate is up',
       `It was ${Math.round(average(r3.map((r) => +r.v)))} over the last three days, against ${Math.round(average(r0.map((r) => +r.v)))} before. An easy day is a good choice if you feel tired.`,
     );
-  if (known && !low && +h.week <= +h.high && up !== false && up < 4)
+  if (!series.calm?.[now] && known && !low && +h.week <= +h.high && up !== false && up < 4)
     tell(
       'recovery',
       true,
@@ -389,11 +389,20 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
 }
 
 // The signs of a body that has not recovered. The advice and the readiness score both use them.
+// series.calm holds single days you told Claude about: { day: { why, hold, title, text } }. Such a day holds back the day
+// itself, and it is left out of what is normal for you, so one night does not change the days after it.
 function signs(series, now) {
-  const R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21),
+  const calm = series.calm || {},
+    R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21 && !calm[r.d]),
     r3 = R.slice(-3),
     r0 = R.slice(0, -3),
-    h = series.hrv || {},
+    // Garmin's 7-day average has that night in it, so then it is worked out again without it.
+    week = (series.hrvs || []).filter((x) => x.d <= now && gap(x.d, now) < 7 && !calm[x.d]),
+    odd = Object.keys(calm).some((d) => d <= now && gap(d, now) < 7),
+    h = {
+      ...series.hrv,
+      ...(odd && week.length >= 3 && { week: Math.round(average(week.map((x) => +x.v))) }),
+    },
     known = +h.week > 0 && +h.low > 0,
     low = known && +h.week < +h.low,
     up =

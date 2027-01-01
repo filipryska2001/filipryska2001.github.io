@@ -84,10 +84,12 @@ const Advice = (() => {
         !Detail.mixed({ name: planned.get(a)?.title }),
       hardRun = (d) => A.find((a) => a.date === d && a.kind === 'run' && isHard(a, planned.get(a))),
       N = (series.nights || []).filter((n) => n.d <= now && +n.h > 0 && gap(n.d, now) < 8).slice(-7),
-      last = N.at(-1);
+      last = N.at(-1),
+      calm = series.calm || {};
     return {
       A,
-      N,
+      N: N.filter((n) => !calm[n.d]),
+      calm: calm[now],
       steady,
       hardRun,
       runs: A.filter((a) => a.kind === 'run'),
@@ -281,9 +283,11 @@ const Advice = (() => {
         'rest',
       );
     }
+    // A day you told Claude about has its own words.
+    if (F.calm && !due && !did.length) return say(F.calm.title, `${F.calm.text}${next}`);
     const hardWhy = hardNow ? 'you already ran hard today' : hardBefore ? 'you ran hard yesterday' : '',
       // A readiness score under the limit holds back too, so the ring and this card never disagree.
-      why = hardWhy || (F.short ? `you slept only ${hm(F.short * 60)}` : low || tired);
+      why = hardWhy || F.calm?.why || (F.short ? `you slept only ${hm(F.short * 60)}` : low || tired);
     if (due?.hard) {
       if (why)
         return say(
