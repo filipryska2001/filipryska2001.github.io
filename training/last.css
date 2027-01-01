@@ -1,0 +1,291 @@
+/* The page "Last workout" */
+.lbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: calc(clamp(14px, 3vw, 34px) + env(safe-area-inset-top));
+}
+.lbar p {
+  max-width: none;
+  flex: 1;
+  margin: 0;
+}
+#coachv .lbar button {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.lbar button:disabled {
+  opacity: 0.35;
+}
+.lbar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#v-last h1 {
+  padding-top: 0;
+}
+#v-last .leg:empty {
+  display: none;
+}
+.lbars,
+.lchecks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.lbars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 5px 10px;
+  padding: 8px 0;
+}
+.lbars strong {
+  font-size: 22px;
+  font-weight: 300;
+  text-align: right;
+}
+#lsets strong {
+  font-size: var(--p);
+  font-weight: 500;
+}
+/* The outline is the plan, and the filled part is what you did. */
+.lbars i {
+  grid-column: 1/-1;
+  position: relative;
+  height: 12px;
+}
+.lbars :is(u, b) {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+}
+.lbars u,
+.leg i.pl {
+  border: 1.5px solid rgb(240 244 255/0.85);
+}
+.lbars b {
+  background: var(--run);
+}
+.lbars b.g {
+  background: var(--gym);
+}
+#lsets i {
+  border-radius: 6px;
+  background: rgb(226 232 255/0.13);
+}
+.lchecks li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.lchecks li:first-child {
+  border: 0;
+}
+.lchecks em {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font: 600 12px/1 var(--text);
+  color: #0b1530;
+  background: var(--c);
+}
+.lchecks .good {
+  --c: var(--gym);
+}
+.lchecks .fair {
+  --c: var(--f2);
+}
+.lchecks .poor {
+  --c: var(--f3);
+}
+.lchecks .none {
+  --c: rgb(226 232 255/0.4);
+}
+.lchecks small {
+  display: block;
+}
+.lchecks strong {
+  font-weight: 500;
+  text-align: right;
+}
+#lsay p + p {
+  margin-top: 12px;
+}
+#lsay b {
+  display: block;
+  color: var(--dim);
+  font-size: var(--s);
+  font-weight: 500;
+}
+#lfeel {
+  grid-template-columns: 1fr 1fr;
+}
+.lnums {
+  display: flex;
+  gap: 28px;
+}
+.lnums .num {
+  display: block;
+  font-size: 44px;
+  line-height: 1.1;
+}
+#lhr {
+  display: block;
+  width: 100%;
+  height: 230px;
+  margin-top: 8px;
+}
+#lhr[hidden] {
+  display: none;
+}
+#lhr text {
+  font: 400 13px var(--text);
+  fill: var(--dim);
+}
+#lhr .val {
+  font-weight: 600;
+  font-size: 14px;
+  fill: var(--ink);
+}
+#lhr path {
+  fill: none;
+  stroke: var(--f3);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#lhr path.weak {
+  stroke: rgb(226 232 255/0.6);
+  stroke-dasharray: 2 6;
+}
+#lhr circle {
+  fill: var(--ink);
+}
+.repb,
+#v-last .leg .repk {
+  fill: rgb(99 179 255/0.24);
+  background: rgb(99 179 255/0.5);
+}
+.easyb,
+#v-last .leg .easyk {
+  fill: rgb(79 220 184/0.2);
+  background: rgb(79 220 184/0.5);
+}
+.blur {
+  fill: rgb(226 232 255/0.06);
+}
+#v-last .leg .weakk {
+  height: 0;
+  border-radius: 0;
+  border-top: 2.5px dotted rgb(226 232 255/0.8);
+  background: none;
+}
+#v-last .split {
+  margin-bottom: 0;
+}
+#lbody {
+  grid-auto-flow: dense;
+}
+/* Repeats as columns: higher is faster, and the band is the planned pace. */
+#lpacec:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#lpace {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  flex: 1 0 200px;
+  margin-top: 26px;
+}
+#lpace span {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+#lpace span i {
+  flex: 1;
+  position: relative;
+  border-radius: 6px 6px 3px 3px;
+  background: var(--run);
+  font-style: normal;
+}
+#lpace .off2 i {
+  background: var(--f2);
+}
+#lpace b {
+  z-index: 2;
+  text-shadow: 0 0 4px #1b2750, 0 0 4px #1b2750;
+  position: absolute;
+  inset: -22px -8px auto;
+  text-align: center;
+  font-size: var(--s);
+  font-weight: 600;
+}
+#lpace .gone i {
+  height: 30%;
+  background: none;
+  border: 1.5px dashed rgb(226 232 255/0.5);
+}
+#lpace .gone b {
+  inset: calc(50% - 10px) -8px auto;
+  font-weight: 400;
+  font-size: var(--xs);
+  color: var(--dim);
+}
+.aim,
+#v-last .leg .aimk {
+  background: rgb(79 220 184/0.16);
+  border-block: 1.5px solid var(--gym);
+}
+.aim {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+}
+#lpacex {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+#lpacex small {
+  flex: 1;
+  text-align: center;
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  #v-last .c4 {
+    grid-column: span 6;
+  }
+  #v-last .c8,
+  #v-last .stack {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .enter .lbars b {
+    transform-origin: left;
+    animation: wide 0.9s 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  .enter #lpace i {
+    transform-origin: bottom;
+    animation: grow 0.8s 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+}
+@media (min-width: 901px) {
+  .lbar p {
+    flex: none;
+  }
+}

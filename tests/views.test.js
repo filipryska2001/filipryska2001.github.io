@@ -96,6 +96,7 @@ const month = (f) => [...Array(30)].map((_, i) => ({ d: day(29 - i), ...f(i) }))
     // Each page has its own cards and no others.
     const PAGES = {
       train: ['#ready', '#head', '#mini', '#advice', '#bars'],
+      last: ['#lh', '#lamount', '#lfeel'],
       body: ['#bfig', '#bparts', '#blegbars'],
       plan: ['#vh', '#lanes', '#wlist', '#list'],
       trends: ['#vh', '#figs', '#bars', '#vo2', '#nights', '#lifts'],
@@ -113,6 +114,19 @@ const month = (f) => [...Array(30)].map((_, i) => ({ d: day(29 - i), ...f(i) }))
       );
       assert.equal(small, 0);
     }
+    // The last workout: the newest one first, back and forth, and how it felt is saved.
+    await go('last');
+    const newest = await page.textContent('#lwhen');
+    assert.match(newest, /^Last workout/);
+    assert.ok(await page.isDisabled('#lnext'));
+    await page.click('#lprev');
+    assert.notEqual(await page.textContent('#lwhen'), newest);
+    await page.click('#lnext');
+    assert.equal(await page.textContent('#lwhen'), newest);
+    await page.click('[data-lfeel="7"]');
+    await page.waitForSelector('[data-lfeel="7"][aria-pressed="true"]');
+    await page.waitForFunction(() => /Saved/.test($('msg').textContent));
+    assert.ok(Object.values(JSON.parse(file).app.garmin.acts).some((a) => a.effort === 7));
     // Charts that were hidden have their full size.
     await go('trends');
     assert.ok(

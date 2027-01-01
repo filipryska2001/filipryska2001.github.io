@@ -392,7 +392,7 @@ const Body = (() => {
     return `<svg viewBox="22 2 156 448" role="img" aria-label="${name} of the body, coloured by tiredness"><ellipse class="non" cx="100" cy="35" rx="18" ry="24"/>${half}<g transform="matrix(-1 0 0 1 200 0)">${half}</g><text x="100" y="445" text-anchor="middle">${name}</text></svg>`;
   }
 
-  const VIEWS = ['train', 'body', 'plan', 'trends', 'year', 'safe'],
+  const VIEWS = ['train', 'last', 'body', 'plan', 'trends', 'year', 'safe'],
     WORDS = ['fine', 'a bit sore', 'sore', 'painful'],
     BACK = 7,
     AHEAD = 14,
@@ -814,6 +814,7 @@ const Body = (() => {
     // The charts grow in once, when a view opens with its data.
     if (!moved && S.app.size) enter();
     if (view === 'train') drawMini();
+    else if (view === 'last') Last.draw();
     else if (view === 'body') (drawBody(), drawFeel());
     else if (view === 'plan') (drawWeek(), drawAgainst(), title());
     else if (view === 'trends') title();
@@ -905,8 +906,9 @@ const Body = (() => {
   function show(top) {
     const h = location.hash.slice(1);
     view = VIEWS.includes(h) ? h : 'train';
-    const coach = ['body', 'year', 'safe'].includes(view);
+    const coach = ['last', 'body', 'year', 'safe'].includes(view);
     moved = false;
+    if (top) Last.home();
     document.querySelector('.hero').hidden = view !== 'train';
     $('vh').hidden = !['plan', 'trends'].includes(view);
     for (const e of document.querySelectorAll('[data-v]'))

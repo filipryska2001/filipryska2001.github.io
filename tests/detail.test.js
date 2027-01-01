@@ -166,7 +166,7 @@ const run = (date, min, km, hr, more) => ({
   await page.click('#list [data-act="fast"]');
   await page.waitForSelector('#td[open]');
   assert.match(await text('#td'), /Easy run .*5\.0 km .*28 min .*5:36 per km .*165 bpm/);
-  assert.match(await text('.split'), /^5 min Easy 9 min Steady 14 min Hard$/);
+  assert.match(await text('#td .split'), /^5 min Easy 9 min Steady 14 min Hard$/);
   assert.match(await text('#td'), /Steady is between easy and hard \(zone 3\)/);
   assert.match(await text('#td'), /The plan asked for an easy run/);
   assert.equal(await page.$$eval('#td tr.on', (a) => a.length), 1);
@@ -208,7 +208,7 @@ const run = (date, min, km, hr, more) => ({
     Detail.open('fit');
   });
   assert.match(await text('#td'), /do not add up to the time of this run/);
-  assert.equal(await page.$('.split'), null);
+  assert.equal(await page.$('#td .split'), null);
   await page.click('#td [data-close]');
   // After a very hard training, the hard session of the next day moves with one tap, and back with another.
   const swap = (f) => page.evaluate((f) => save('plan/b', f, 'update').then(() => db.commit()), f);

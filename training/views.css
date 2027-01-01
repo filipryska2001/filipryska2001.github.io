@@ -695,7 +695,7 @@ details .why {
   gap: var(--gap);
 }
 #tabs a {
-  width: clamp(48px, 15.4vw, 80px);
+  width: clamp(41px, 13vw, 80px);
 }
 .log li {
   padding-block: 4px;

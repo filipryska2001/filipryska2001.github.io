@@ -20,33 +20,35 @@
     <link rel="preload" href="fonts/barlow-300.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="style.css?v=20" />
-    <link rel="stylesheet" href="gym.css?v=20" />
-    <link rel="stylesheet" href="detail.css?v=20" />
-    <link rel="stylesheet" href="charts.css?v=20" />
-    <link rel="stylesheet" href="advice.css?v=20" />
-    <link rel="stylesheet" href="body.css?v=20" />
-    <link rel="stylesheet" href="dusk.css?v=20" />
-    <link rel="stylesheet" href="views.css?v=20" />
+    <link rel="stylesheet" href="style.css?v=21" />
+    <link rel="stylesheet" href="gym.css?v=21" />
+    <link rel="stylesheet" href="detail.css?v=21" />
+    <link rel="stylesheet" href="charts.css?v=21" />
+    <link rel="stylesheet" href="advice.css?v=21" />
+    <link rel="stylesheet" href="body.css?v=21" />
+    <link rel="stylesheet" href="dusk.css?v=21" />
+    <link rel="stylesheet" href="views.css?v=21" />
+    <link rel="stylesheet" href="last.css?v=21" />
     <!-- Up here and deferred, so they load side by side. With a security policy in the page, browsers do not look
          ahead for scripts further down, and those would load one after another. store.js is not deferred, because
          it knows if you are logged in and so what to show while the rest loads. -->
-    <script defer src="util.js?v=20"></script>
-    <script defer src="plan.js?v=20"></script>
-    <script defer src="charts.js?v=20"></script>
-    <script defer src="coach.js?v=20"></script>
-    <script defer src="gym.js?v=20"></script>
-    <script defer src="detail.js?v=20"></script>
-    <script defer src="advice.js?v=20"></script>
-    <script defer src="arrived.js?v=20"></script>
-    <script defer src="body.js?v=20"></script>
-    <script defer src="ready.js?v=20"></script>
-    <script defer src="review.js?v=20"></script>
-    <script defer src="goal.js?v=20"></script>
-    <script defer src="calendar.js?v=20"></script>
-    <script defer src="phone.js?v=20"></script>
-    <script defer src="app.js?v=20"></script>
-    <script src="store.js?v=20"></script>
+    <script defer src="util.js?v=21"></script>
+    <script defer src="plan.js?v=21"></script>
+    <script defer src="charts.js?v=21"></script>
+    <script defer src="coach.js?v=21"></script>
+    <script defer src="gym.js?v=21"></script>
+    <script defer src="detail.js?v=21"></script>
+    <script defer src="advice.js?v=21"></script>
+    <script defer src="arrived.js?v=21"></script>
+    <script defer src="body.js?v=21"></script>
+    <script defer src="last.js?v=21"></script>
+    <script defer src="ready.js?v=21"></script>
+    <script defer src="review.js?v=21"></script>
+    <script defer src="goal.js?v=21"></script>
+    <script defer src="calendar.js?v=21"></script>
+    <script defer src="phone.js?v=21"></script>
+    <script defer src="app.js?v=21"></script>
+    <script src="store.js?v=21"></script>
     <style>
       /* The dashboard before the data is there: the same shapes in the same places, so nothing jumps. */
       .in #gate,
@@ -409,6 +411,68 @@
         </main>
       </div>
       <main id="coachv" hidden>
+        <section id="v-last" hidden>
+          <div class="lbar">
+            <p class="kick" id="lwhen" aria-live="polite"></p>
+            <button id="lprev" aria-label="Workout before">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button
+            ><button id="lnext" aria-label="Workout after">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
+          <h1 id="lh"></h1>
+          <div class="cg" id="lbody">
+            <div class="cc c4">
+              <h2 id="lamounth"></h2>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <ul class="lbars" id="lamount"></ul>
+              <p class="leg" id="lamountl">
+                <span><i class="pl"></i>Planned</span><span><i style="background: var(--run)"></i>Done</span>
+              </p>
+              <p class="xt small dim">
+                Load is Garmin's number for how much a training takes out of you. The planned load is our
+                estimate. Less than planned is no problem, and you do not have to make up for it.
+              </p>
+            </div>
+            <div class="cc c4" id="lcheckc">
+              <h2>How it went</h2>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <ul class="lchecks" id="lchecks"></ul>
+              <p class="xt small dim">
+                ✓ as planned, ▲ a bit off, ▼ off the plan. We chose the limits: 3 seconds per km beside the
+                planned pace, 20 seconds between your fastest and slowest repeat, and 20 beats down in a
+                break. Breaks slower than about 8 minutes per km count as walking.
+              </p>
+            </div>
+            <div class="c4 stack">
+              <div class="cc" id="lsay"></div>
+              <div class="cc">
+                <h2>How hard did it feel?</h2>
+                <div class="feel" id="lfeel" role="group" aria-label="How hard did it feel?"></div>
+              </div>
+            </div>
+            <div class="cc c8">
+              <h2>Heart rate</h2>
+              <button type="button" class="inf" aria-expanded="false" aria-label="More about this">i</button>
+              <div class="lnums" id="lhrn"></div>
+              <p class="leg" id="lhrl"></p>
+              <svg id="lhr"></svg>
+              <div class="split" id="lsplit"></div>
+              <p class="xt small dim" id="lhrx"></p>
+            </div>
+            <div class="cc c4" id="lpacec">
+              <h2 id="lpaceh"></h2>
+              <p class="leg" id="lpacel"></p>
+              <div id="lpace"></div>
+              <div id="lpacex" aria-hidden="true"></div>
+            </div>
+            <div class="cc c4" id="lsetc">
+              <h2>Sets</h2>
+              <ul class="lbars" id="lsets"></ul>
+              <div class="btns" id="lsetb"></div>
+            </div>
+          </div>
+        </section>
         <section id="v-body" hidden>
           <h1 id="bh"></h1>
           <div class="cg">
@@ -591,6 +655,12 @@
             <circle cx="12" cy="12" r="8" />
             <path d="M12 7v5l3 2" /></svg
           >Today</a
+        >
+        <a href="#last"
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="13.5" r="7" />
+            <path d="M10 3h4M12 3v3.5M9 13.5l2.2 2.2 3.8-4" /></svg
+          >Last</a
         >
         <a href="#body"
           ><svg viewBox="0 0 24 24" aria-hidden="true">

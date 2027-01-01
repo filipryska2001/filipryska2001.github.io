@@ -33,6 +33,7 @@ const server = http.createServer((q, r) => {
 // Runs main() of the real sync.py on a file in a temporary folder, with a made-up clock and made-up answers from Garmin.
 const HELPER = `
 import sys, json, pathlib, tempfile, importlib.util, contextlib, io, datetime as real
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]).parent))
 spec = importlib.util.spec_from_file_location("sync", sys.argv[1])
 sync = importlib.util.module_from_spec(spec); sys.dont_write_bytecode = True; spec.loader.exec_module(sync)
 sync.FILE = pathlib.Path(tempfile.mkdtemp()) / "data.json"
@@ -46,7 +47,7 @@ for line in sys.stdin:
     q = json.loads(line)
     Clock.at = q["now"] / 1000
     sync.FILE.write_text(q["text"], encoding="utf-8")
-    def answer(now):
+    def answer(now, known=()):
         if q["fail"]:
             e = Refused(); e.status_code = q["fail"]; raise e
         return q["news"]
