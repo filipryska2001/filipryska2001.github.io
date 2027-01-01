@@ -379,15 +379,18 @@ function coachText({ plan, acts, series = {}, goal = 160, now }) {
   // The line at the top of the page appears only when it can change what you do today.
   const night = N.at(-1),
     due = todo.find((p) => p.date === now);
-  if (due && night?.d === now && +night.h < 6)
+  if (due && night?.d === now && slept(night) < 6)
     out.today = {
       date: now,
       title: 'Short night',
-      text: `You slept ${hm(Math.round(night.h * 60))}. If you feel tired, move ${due.title} to another day.`,
+      text: `You slept ${hm(Math.round(slept(night) * 60))}. If you feel tired, move ${due.title} to another day.`,
     };
   return out;
 }
 
+// Hours asleep in a night and in the naps of the day after it. Sleep needs are counted over 24 hours, and naps of 30 to 60
+// minutes helped athletes, also after a normal night (Mesas 2023, pubmed.ncbi.nlm.nih.gov/36690376).
+const slept = (n) => +n.h + (+n.nap || 0) / 60;
 // The signs of a body that has not recovered. The advice and the readiness score both use them.
 // series.calm holds single days you told Claude about: { day: { why, hold, title, text } }. Such a day holds back the day
 // itself, and it is left out of what is normal for you, so one night does not change the days after it.
@@ -396,9 +399,10 @@ function signs(series, now) {
     R = (series.rhr || []).filter((r) => r.d <= now && gap(r.d, now) <= 21 && !calm[r.d]),
     r3 = R.slice(-3),
     r0 = R.slice(0, -3),
-    // Garmin's 7-day average has that night in it, so then it is worked out again without it.
+    // Garmin's 7-day average is from its newest night and has that one night in it. So for an earlier day, or with such a
+    // night in the week, it is worked out again.
     week = (series.hrvs || []).filter((x) => x.d <= now && gap(x.d, now) < 7 && !calm[x.d]),
-    odd = Object.keys(calm).some((d) => d <= now && gap(d, now) < 7),
+    odd = series.hrv?.d > now || Object.keys(calm).some((d) => d <= now && gap(d, now) < 7),
     h = {
       ...series.hrv,
       ...(odd && week.length >= 3 && { week: Math.round(average(week.map((x) => +x.v))) }),

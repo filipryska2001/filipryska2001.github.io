@@ -93,7 +93,7 @@ const Advice = (() => {
       steady,
       hardRun,
       runs: A.filter((a) => a.kind === 'run'),
-      short: last?.d === now && +last.h < SHORT ? +last.h : 0,
+      short: last?.d === now && slept(last) < SHORT ? slept(last) : 0,
       // The latest run that really was easy: the pace to copy.
       model: A.filter(
         (a) => steady(a) && +a.easyMin >= a.min * 0.6 && +a.hardMin < 5 && gap(a.date, now) <= 120,

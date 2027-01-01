@@ -52,17 +52,21 @@ const Ready = (() => {
         }),
       miss = (key, last) => gone.push({ key, name: NAME[key], last: last?.d || '' });
 
-    const H = split(series.nights, now, 'h'),
+    const H = split(
+        (series.nights || []).map((n) => ({ ...n, all: slept(n) })),
+        now,
+        'all',
+      ),
       Q = split(series.nights, now, 's');
     if (H.at && H.was.length >= ENOUGH) {
-      const h = +H.at.h,
+      const h = H.at.all,
         by = [USUAL + (h - mean(H.was)) * 18];
       if (Q.at && Q.was.length >= ENOUGH) by.push(USUAL + (+Q.at.s - mean(Q.was)) * 1.3);
       // A long average does not make a very short night a good one.
       put(
         'sleep',
         Math.min(mean(by), h < 6 ? 45 : 100),
-        hm(Math.round(h * 60)),
+        hm(Math.round(+H.at.h * 60)) + (H.at.nap ? ` + nap ${hm(+H.at.nap)}` : ''),
         hm(Math.round(mean(H.was) * 60)),
       );
     } else miss('sleep', H.last);
@@ -85,7 +89,7 @@ const Ready = (() => {
     if (R.at && R.was.length >= ENOUGH)
       put('rhr', USUAL - (+R.at.v - mean(R.was)) * 6, String(R.at.v), String(Math.round(mean(R.was))));
     else miss('rhr', R.last);
-    return { rows, gone, split, put, miss, short: !!H.at && +H.at.h < 6 };
+    return { rows, gone, split, put, miss, short: !!H.at && H.at.all < 6 };
   }
 
   // o = { now: the day, plan, acts, series, F: tiredness per body part (0 to 100), feel: your own answers }.
@@ -203,7 +207,7 @@ const Ready = (() => {
       feel,
     });
   }
-  // The mornings before, each with only what was known then.
+  // The mornings before, each with only what was known then, so without the nap later that day.
   function history(days = 14) {
     const t = today(),
       now = Date.now(),
@@ -212,6 +216,7 @@ const Ready = (() => {
         all.filter((x) => !x.plan),
         { speed: all.speed },
       );
+    const series = S.app.get('series') || {};
     return [...Array(days - 1)].map((_, i) => {
       const d = add(t, i - days + 1),
         acts = new Map([...S.acts].filter(([, a]) => a.date < d)),
@@ -219,7 +224,10 @@ const Ready = (() => {
           now: d,
           plan: S.plan,
           acts,
-          series: S.app.get('series') || {},
+          series: {
+            ...series,
+            nights: (series.nights || []).map((n) => (n.d === d ? { ...n, nap: 0 } : n)),
+          },
           F: Body.tired(list, D(d).getTime() + 288e5),
         });
       return { d, n: r.score };

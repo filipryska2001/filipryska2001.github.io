@@ -358,7 +358,7 @@ function compare(d, T, W, older, note) {
         near(at + `gap ${j + 1} end`, time(e.i[j + 1].t), b, fine);
       });
       const c =
-        /: (\d\d:\d\d) to (\d+:\d\d), (.+?) asleep(?:, (.+?) awake)?(?:, score (\d+))?\.(?: Longest time awake (\d\d:\d\d) to (\d\d:\d\d)\.)?$/.exec(
+        /: (\d\d:\d\d) to (\d+:\d\d), (.+?) asleep(?:, (.+?) awake)?(?:, nap (.+?))?(?:, score (\d+))?\.(?: Longest time awake (\d\d:\d\d) to (\d\d:\d\d)\.)?$/.exec(
           t,
         );
       note(c, at + 'line', t, 'a known line');
@@ -367,9 +367,10 @@ function compare(d, T, W, older, note) {
       same(at + 'line end', c[2], x.up);
       near(at + 'line asleep', mins(c[3]), x.h * 60, 0.6);
       near(at + 'line awake', c[4] ? mins(c[4]) : 0, x.aw ?? sum((x.wake || []).map(([a, b]) => b - a)), 0.6);
-      same(at + 'line score', c[5], x.s == null ? undefined : String(x.s));
+      near(at + 'line nap', c[5] ? mins(c[5]) : 0, x.nap || 0, 0.6);
+      same(at + 'line score', c[6], x.s == null ? undefined : String(x.s));
       const most = Math.max(0, ...long.map(([a, b]) => b - a));
-      same(at + 'line longest awake', c[6] ? (toMin(c[7]) - toMin(c[6]) + 1440) % 1440 : 0, most);
+      same(at + 'line longest awake', c[7] ? (toMin(c[8]) - toMin(c[7]) + 1440) % 1440 : 0, most);
     });
     apartOk(
       'night numbers',

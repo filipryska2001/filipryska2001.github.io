@@ -566,7 +566,7 @@ function nights() {
       return (
         `Night to ${fd(d, { weekday: 'short', day: 'numeric', month: 'short' })}: ` +
         (n
-          ? `${clock(n.bed)} to ${n.up}, ${hm(n.h * 60)} asleep${aw ? `, ${hm(aw)} awake` : ''}${n.s == null ? '' : ', score ' + n.s}.${long ? ` Longest time awake ${clock(long[0])} to ${clock(long[1])}.` : ''}`
+          ? `${clock(n.bed)} to ${n.up}, ${hm(n.h * 60)} asleep${aw ? `, ${hm(aw)} awake` : ''}${n.nap ? `, nap ${hm(+n.nap)}` : ''}${n.s == null ? '' : ', score ' + n.s}.${long ? ` Longest time awake ${clock(long[0])} to ${clock(long[1])}.` : ''}`
           : 'not recorded.')
       );
     }),

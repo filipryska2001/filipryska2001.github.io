@@ -77,6 +77,22 @@ test('a day you told Claude about holds back that day and does not change what i
     was(score({ series: normal() })),
   );
 });
+test('a low week that comes later does not change the days before it', () => {
+  const series = { ...normal(), hrv: { week: 60, low: 70, high: 100, d: NOW } };
+  assert.equal(score({ series }).hold, 'Variability is low');
+  series.hrv.d = add(NOW, 1);
+  assert.equal(score({ series }).hold, '');
+});
+test('a nap adds to the night, and a long enough one ends a short night', () => {
+  const short = { h: 5.2, s: 50 },
+    a = score({ series: last('nights', short) }),
+    b = score({ series: last('nights', { ...short, nap: 75 }) });
+  assert.equal(a.hold, 'Short night');
+  assert.notEqual(b.hold, 'Short night');
+  assert.ok(b.rows[0].points > a.rows[0].points);
+  assert.equal(b.rows[0].value, '5 h 12 min + nap 1 h 15 min');
+  assert.equal(b.rows[0].usual, a.rows[0].usual);
+});
 test('each sign moves the score the right way', () => {
   const n = score().score;
   assert.ok(score({ series: last('nights', { h: 6.2, s: 55 }) }).score < n);
